@@ -39,19 +39,19 @@ const SAMPLE_LINES = [
 
 const SAMPLES = {
   movies: [
-    { title: "Incepcja", year: 2010 },
-    { title: "Miś", year: 1981 },
-    { title: "Matrix", year: 1999 },
+    { title: "Incepcja", year: 2010, clues: { studio: "Warner Bros.", director: "Christopher Nolan" } },
+    { title: "Miś", year: 1981, clues: { studio: "Zespół Filmowy Perspektywa", director: "Stanisław Bareja" } },
+    { title: "Matrix", year: 1999, clues: { studio: "Warner Bros.", director: "Lana i Lilly Wachowskie" } },
   ],
   games: [
-    { title: "Minecraft", year: 2011 },
-    { title: "Hollow Knight", year: 2017 },
-    { title: "Wiedźmin 3: Dziki Gon", year: 2015 },
+    { title: "Minecraft", year: 2011, clues: { studio: "Mojang", genre: "sandbox" } },
+    { title: "Hollow Knight", year: 2017, clues: { studio: "Team Cherry", genre: "metroidvania" } },
+    { title: "Wiedźmin 3: Dziki Gon", year: 2015, clues: { studio: "CD Projekt Red", genre: "RPG akcji" } },
   ],
   music: [
-    { title: "Bohemian Rhapsody", year: 1975 },
-    { title: "Przeżyj to sam", year: 1985 },
-    { title: "Wonderwall", year: 1995 },
+    { title: "Bohemian Rhapsody", year: 1975, clues: { genre: "rock" } },
+    { title: "Przeżyj to sam", year: 1985, clues: { genre: "rock" } },
+    { title: "Wonderwall", year: 1995, clues: { genre: "britpop" } },
   ],
 } as const;
 
@@ -99,6 +99,7 @@ export const insertPuzzle = internalMutation({
     titleId: v.id("titles"),
     frames: v.array(v.id("_storage")),
     lines: v.optional(v.array(v.string())),
+    clues: v.optional(v.record(v.string(), v.string())),
     poster: v.id("_storage"),
   },
   handler: async (ctx, args) => {
@@ -124,7 +125,12 @@ export const run = internalAction({
 
       for (const [offset, sample] of SAMPLES[mode].entries()) {
         const date = addDays(today, offset - (SAMPLES[mode].length - 1));
-        const titleId = await ctx.runQuery(internal.seed.findSampleTarget, { mode, date, ...sample });
+        const titleId = await ctx.runQuery(internal.seed.findSampleTarget, {
+          mode,
+          date,
+          title: sample.title,
+          year: sample.year,
+        });
         if (!titleId) continue;
         const seed = `${mode}-${date}`;
         const frames: Id<"_storage">[] = [];
@@ -136,7 +142,15 @@ export const run = internalAction({
           new Blob([placeholderPoster(mode, seed, sample.title, sample.year)], { type: "image/svg+xml" }),
         );
         const lines = mode === "music" ? SAMPLE_LINES : undefined;
-        await ctx.runMutation(internal.seed.insertPuzzle, { mode, date, titleId, frames, lines, poster });
+        await ctx.runMutation(internal.seed.insertPuzzle, {
+          mode,
+          date,
+          titleId,
+          frames,
+          lines,
+          clues: sample.clues,
+          poster,
+        });
         report.push(`${mode}: przykładowa zagadka na ${date}`);
       }
     }

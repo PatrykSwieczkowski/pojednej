@@ -35,11 +35,11 @@ describe("CinemaHall", () => {
 });
 
 describe("CinemaHall notes", () => {
-  it("announces a hint next to the sample note", () => {
+  it("shows hints next to the sample note", () => {
     render(
-      <CinemaHall lights="dim" screen={null} strip={null} ticket={null} note="Przykład" hint="Podpowiedź: lata" />,
+      <CinemaHall lights="dim" screen={null} strip={null} ticket={null} note="Przykład" hints={<p>Studio: Pixar</p>} />,
     );
     expect(screen.getByText("Przykład")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Podpowiedź: lata");
+    expect(screen.getByText("Studio: Pixar")).toBeInTheDocument();
   });
 });

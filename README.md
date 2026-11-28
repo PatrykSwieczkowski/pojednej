@@ -160,16 +160,22 @@ Fonty Big Shoulders i Atkinson Hyperlegible Next w `assets/fonts` (używane w ob
 
 Zagadka muzyczna to 6 linijek tekstu od najtrudniejszej do najłatwiejszej, wpisywanych w panelu admina. Teksty piosenek są chronione prawem autorskim, więc wpisuj tylko krótkie cytaty i sprawdź, czy masz prawo ich używać. Baza `data/music.json` zawiera tylko tytuł, rok i wykonawcę. Przykładowe zagadki z seeda mają linijki zastępcze, a nie prawdziwe teksty.
 
+## Podpowiedzi za reklamę
+
+Podczas gry nad sceną jest przycisk podpowiedzi. Każda kolejna odsłania się po obejrzeniu reklamy z nagrodą. Rok i wykonawcę bierzemy z odpowiedzi, a studio, reżyserię i gatunek wpisujesz w edytorze zagadki w panelu admina (puste pole jest pomijane). Wartość podpowiedzi przychodzi z serwera dopiero po kliknięciu, więc nie da się jej podejrzeć w kodzie strony. Wynik do skopiowania pokazuje liczbę wykorzystanych podpowiedzi (💡).
+
+Reklamy obsługuje Google AdSense przez Ad Placement API (reklamy z nagrodą dla gier w przeglądarce). Żeby je włączyć, załóż konto AdSense, zgłoś domenę i ustaw `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-...` w zmiennych środowiska. Poza produkcją skrypt działa w trybie testowym. Bez tej zmiennej albo gdy sieć nie ma reklamy do pokazania, gracz widzi 5-sekundową zaślepkę „Tu wyświetli się reklama” i potem dostaje podpowiedź.
+
 ## Pomysły do wyłączenia
 
 Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`true` włącza, `false` wyłącza). Każdy dodatek jest osobnym commitem, więc można go też usunąć przez `git revert`.
 
-| Przełącznik     | Co robi                                                                                                                     |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `decadeHint`    | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej           |
-| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale                  |
-| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                          |
-| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                   |
-| `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów |
-| `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                 |
-| `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                        |
+| Przełącznik     | Co robi                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `adHints`       | gracz może odsłonić do trzech podpowiedzi, każdą po obejrzeniu reklamy (filmy: studio, rok, reżyseria; gry: studio, rok, gatunek; muzyka: rok, gatunek, wykonawca) |
+| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale                                                         |
+| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                                                                 |
+| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                                                          |
+| `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów                                        |
+| `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                                                        |
+| `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                                                               |

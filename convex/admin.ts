@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
+import { cleanClues } from "../lib/hints";
 
 const FRAME_COUNT = 6;
 const LINE_LIMIT = 160;
@@ -107,6 +108,7 @@ export const getPuzzle = query({
       titleId: puzzle.titleId,
       frames: await Promise.all(puzzle.frames.map((frame) => storageUrl(ctx, frame))),
       lines: puzzle.lines ?? [],
+      clues: puzzle.clues ?? {},
       poster: await storageUrl(ctx, puzzle.poster),
     };
   },
@@ -146,11 +148,16 @@ export const savePuzzle = mutation({
     titleId: v.id("titles"),
     frames: v.array(v.id("_storage")),
     lines: v.optional(v.array(v.string())),
+    clues: v.optional(v.record(v.string(), v.string())),
     poster: v.optional(v.id("_storage")),
   },
   handler: async (ctx, { secret, id, ...input }) => {
     assertSecret(secret);
-    const data = { ...input, lines: input.mode === "music" ? cleanLines(input.lines) : undefined };
+    const data = {
+      ...input,
+      lines: input.mode === "music" ? cleanLines(input.lines) : undefined,
+      clues: cleanClues(input.mode, input.clues),
+    };
     if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");
     if (data.mode === "music") {
       if (data.frames.length > 0) throw new ConvexError("Zagadka muzyczna nie ma kadrów, tylko linijki tekstu.");

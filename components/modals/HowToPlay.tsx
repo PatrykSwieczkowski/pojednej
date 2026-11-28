@@ -39,6 +39,10 @@ export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => voi
           Wpisuj śmiało bez polskich znaków i z literówkami, wyszukiwarka znajdzie tytuł polski, oryginalny, a przy
           piosenkach także wykonawcę. Wybierz tytuł z listy i zatwierdź.
         </p>
+        <p>
+          Utknąłeś? Przycisk podpowiedzi nad sceną odsłania po obejrzeniu reklamy kolejno na przykład studio, rok i
+          reżyserię. Podpowiedzi nie zabierają prób, ale ich liczba pojawi się w wyniku.
+        </p>
         <p className="text-text-soft">
           Po grze zobaczysz, jak poszło innym graczom, i skopiujesz wynik, żeby wysłać go znajomym bez zdradzania
           tytułu.

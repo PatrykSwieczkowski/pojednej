@@ -228,6 +228,7 @@ describe("PuzzleEditor", () => {
       titleId: "t-mis",
       frames: [],
       lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`),
+      clues: {},
       poster: undefined,
     });
   });
@@ -301,6 +302,7 @@ describe("PuzzleEditor", () => {
 
     await user.click(screen.getByRole("button", { name: /Najbliższy wolny dzień/ }));
     expect(screen.getByLabelText("Data publikacji")).toHaveValue(addDays(today, 2));
+    await user.type(screen.getByLabelText("Studio"), "Perspektywa");
 
     const files = Array.from({ length: 7 }, (_, i) => new File([`x${i}`], `k${i}.png`, { type: "image/png" }));
     await user.upload(screen.getByLabelText("Wgraj kilka kadrów naraz"), files);
@@ -322,6 +324,7 @@ describe("PuzzleEditor", () => {
       date: addDays(today, 2),
       titleId: "t-mis",
       frames: ["s0", "s1", "s2", "s3", "s4", "s5"],
+      clues: { studio: "Perspektywa" },
       poster: undefined,
     });
     expect(nav.replace).toHaveBeenCalledWith("/admin/puzzles/movies/p-new");

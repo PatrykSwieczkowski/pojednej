@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
-import { DECADE_HINT_FROM, FEATURES, decadeHint } from "../lib/features";
+import { availableHints } from "../lib/hints";
 
 const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
@@ -61,15 +61,26 @@ export const puzzle = query({
     const found = await publishedPuzzle(ctx, mode, date);
     if (!found) return null;
     const count = Math.max(1, Math.min(MAX_FRAMES, Math.floor(revealed)));
-    const title = FEATURES.decadeHint && count >= DECADE_HINT_FROM ? await ctx.db.get(found.titleId) : null;
+    const title = await ctx.db.get(found.titleId);
     return {
-      hint: title ? decadeHint(title.year) : null,
+      hints: title ? availableHints(mode, title, found.clues).map((hint) => hint.label) : [],
       date: found.date,
       number: puzzleNumber(found.date),
       sample: found.sample ?? false,
       frames: await frameUrls(ctx, found.frames.slice(0, count)),
       lines: found.lines?.slice(0, count) ?? [],
     };
+  },
+});
+
+export const hint = query({
+  args: { mode: modeValidator, date: v.string(), index: v.number() },
+  handler: async (ctx, { mode, date, index }) => {
+    const found = await publishedPuzzle(ctx, mode, date);
+    if (!found) return null;
+    const title = await ctx.db.get(found.titleId);
+    if (!title) return null;
+    return availableHints(mode, title, found.clues)[Math.floor(index)] ?? null;
   },
 });
 

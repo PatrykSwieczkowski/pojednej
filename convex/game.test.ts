@@ -187,13 +187,24 @@ describe("music", () => {
   });
 });
 
-describe("decade hint", () => {
-  it("shows the decade only once the fifth frame is revealed", async () => {
+describe("hints", () => {
+  it("lists hint labels up front and gives each value only when asked", async () => {
     const { t } = await setup();
     const args = { mode: "movies" as const, date: today() };
-    expect((await t.query(api.game.puzzle, { ...args, revealed: 4 }))?.hint).toBeNull();
-    expect((await t.query(api.game.puzzle, { ...args, revealed: 5 }))?.hint).toBe(
-      "Podpowiedź: wydane w latach 1990–1999",
-    );
+    expect((await t.query(api.game.puzzle, { ...args, revealed: 1 }))?.hints).toEqual([
+      "Studio",
+      "Rok premiery",
+      "Reżyseria",
+    ]);
+    expect(await t.query(api.game.hint, { ...args, index: 0 })).toEqual({ label: "Studio", value: "Warner Bros." });
+    expect(await t.query(api.game.hint, { ...args, index: 1 })).toEqual({ label: "Rok premiery", value: "1999" });
+    expect(await t.query(api.game.hint, { ...args, index: 3 })).toBeNull();
+    expect(await t.query(api.game.hint, { ...args, date: "2999-01-01", index: 0 })).toBeNull();
+  });
+
+  it("ends music hints with the artist", async () => {
+    const { t } = await setup();
+    const args = { mode: "music" as const, date: today() };
+    expect(await t.query(api.game.hint, { ...args, index: 2 })).toEqual({ label: "Wykonawca", value: "Oasis" });
   });
 });

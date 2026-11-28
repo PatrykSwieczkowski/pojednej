@@ -10,11 +10,13 @@ import { FEATURES } from "@/lib/features";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
+import { showRewardedAd } from "@/lib/ads";
 import { Celebration } from "./Celebration";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
+import { AdPlaceholder, HintBoard } from "./Hints";
 import { LyricsSheet } from "./LyricsSheet";
 import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
@@ -88,6 +90,8 @@ export function Game({
   const [recordedAt, setRecordedAt] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [adOpen, setAdOpen] = useState(false);
+  const [hintBusy, setHintBusy] = useState(false);
   const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
@@ -174,6 +178,37 @@ export function Game({
     }
   };
 
+  const unlocked = game.hints ?? [];
+  const hintLabels = puzzle?.hints ?? [];
+  const nextHint = hintLabels[unlocked.length];
+
+  const revealHint = async () => {
+    setAdOpen(false);
+    setHintBusy(true);
+    try {
+      const hint = await convex.query(api.game.hint, { mode, date, index: unlocked.length });
+      if (!hint) return;
+      setGame((current) => {
+        const next = { ...current, hints: [...(current.hints ?? []), hint] };
+        saveGame(mode, date, next, archive);
+        return next;
+      });
+      setAnnouncement(`Podpowiedź. ${hint.label}: ${hint.value}.`);
+    } catch {
+      setAnnouncement("Nie udało się wczytać podpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
+    } finally {
+      setHintBusy(false);
+    }
+  };
+
+  const unlockHint = async () => {
+    setHintBusy(true);
+    const outcome = await showRewardedAd("hint");
+    setHintBusy(false);
+    if (outcome === "viewed") await revealHint();
+    else if (outcome === "unavailable") setAdOpen(true);
+  };
+
   if (puzzle === null) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
@@ -206,7 +241,11 @@ export function Game({
       <CinemaHall
         scene={SCENE[mode]}
         lights={status === "playing" ? "dim" : "up"}
-        hint={status === "playing" ? puzzle?.hint : null}
+        hints={
+          FEATURES.adHints && status === "playing" ? (
+            <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />
+          ) : undefined
+        }
         note={
           loading && slow
             ? "Wolne połączenie, wciąż wczytuję zagadkę"
@@ -277,6 +316,7 @@ export function Game({
           />
         )}
       </div>
+      {adOpen && nextHint && <AdPlaceholder label={nextHint} onReward={revealHint} onClose={() => setAdOpen(false)} />}
       {celebrate && <Celebration />}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}

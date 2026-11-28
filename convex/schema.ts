@@ -19,6 +19,7 @@ export default defineSchema({
     titleId: v.id("titles"),
     frames: v.array(v.id("_storage")),
     lines: v.optional(v.array(v.string())),
+    clues: v.optional(v.record(v.string(), v.string())),
     poster: v.optional(v.id("_storage")),
     sample: v.optional(v.boolean()),
   }).index("by_mode_date", ["mode", "date"]),

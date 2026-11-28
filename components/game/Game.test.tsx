@@ -17,7 +17,14 @@ vi.mock("convex/react", () => ({
     query: (fn: unknown, args: unknown) =>
       String(fn).includes("distribution")
         ? Promise.resolve({ counts: [0, 1, 0, 0, 0, 0, 0], total: 1 })
-        : state.check(fn, args),
+        : String(fn).includes("hint")
+          ? Promise.resolve(
+              [
+                { label: "Studio", value: "Warner Bros." },
+                { label: "Rok premiery", value: "1999" },
+              ][(args as { index: number }).index],
+            )
+          : state.check(fn, args),
   }),
   useMutation: () => state.record,
   useQuery: (fn: unknown, args: unknown) => {
@@ -36,6 +43,7 @@ vi.mock("convex/react", () => ({
             date: "2026-11-28",
             number: 28,
             sample: true,
+            hints: ["Studio", "Rok premiery"],
             frames: Array.from({ length: revealed }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
             lines: Array.from({ length: revealed }, (_, i) => `linijka ${i + 1}`),
           };
@@ -55,6 +63,7 @@ vi.mock("@/convex/_generated/api", () => ({
       puzzle: "game:puzzle",
       result: "game:result",
       checkGuess: "game:checkGuess",
+      hint: "game:hint",
       distribution: "game:distribution",
       recordPlay: "game:recordPlay",
     },
@@ -84,6 +93,25 @@ async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 describe("Game", () => {
+  it("unlocks hints one by one after the ad placeholder and keeps them", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<Game mode="movies" date="2026-11-28" />);
+    await user.click(screen.getByRole("button", { name: /Podpowiedź: studio/ }));
+    const reward = await screen.findByRole("button", { name: "Odbierz podpowiedź" });
+    expect(reward).toBeDisabled();
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    await user.click(reward);
+    expect(await screen.findByText("Warner Bros.")).toBeInTheDocument();
+    expect(loadGame("movies", "2026-11-28").hints).toEqual([{ label: "Studio", value: "Warner Bros." }]);
+    await user.click(screen.getByRole("button", { name: /Podpowiedź: rok premiery/ }));
+    await user.click(await screen.findByRole("button", { name: "Zamknij" }));
+    expect(screen.queryByText("1999")).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("reveals song lyrics line by line on the sheet in the music room", async () => {
     const user = userEvent.setup();
     state.result = {

@@ -1,3 +1,4 @@
+import type { Hint } from "./hints";
 import type { Mode } from "./search";
 
 export const MAX_ATTEMPTS = 6;
@@ -12,6 +13,7 @@ export type GameStatus = "playing" | "won" | "lost";
 export type GameState = {
   attempts: Attempt[];
   recorded: boolean;
+  hints?: Hint[];
 };
 
 export type Stats = {
@@ -108,9 +110,14 @@ function squares(game: GameState) {
 
 export function shareText(mode: Mode, number: number, game: GameState, archive = false) {
   const header = `pojednej.com ${MODE_EMOJI[mode]} #${number}${archive ? " (archiwum)" : ""}`;
-  return `${header}\n${squares(game)}`;
+  return `${header}\n${squares(game)}${game.hints?.length ? `\n💡 ${game.hints.length}` : ""}`;
 }
 
 export function dailyShareText(number: number, games: [Mode, GameState][]) {
-  return [`pojednej.com #${number}`, ...games.map(([mode, game]) => `${MODE_EMOJI[mode]} ${squares(game)}`)].join("\n");
+  return [
+    `pojednej.com #${number}`,
+    ...games.map(
+      ([mode, game]) => `${MODE_EMOJI[mode]} ${squares(game)}${game.hints?.length ? ` 💡${game.hints.length}` : ""}`,
+    ),
+  ].join("\n");
 }

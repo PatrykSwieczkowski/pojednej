@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { uploadImage } from "@/lib/admin/upload";
 import { useLoader } from "@/lib/admin/useLoader";
 import { addDays, formatPolishDate, isIsoDate, puzzleNumber, warsawDate } from "@/lib/date";
+import { CLUE_LIMIT, HINTS, clueFields } from "@/lib/hints";
 import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "./AdminUi";
@@ -45,6 +46,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [titleId, setTitleId] = useState<string | null>(null);
   const [frames, setFrames] = useState<Frames>(Array(FRAMES).fill(null));
   const [lines, setLines] = useState<string[]>(Array(FRAMES).fill(""));
+  const [clues, setClues] = useState<Record<string, string>>({});
   const music = mode === "music";
   const [poster, setPoster] = useState<StoredImage | null>(null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
@@ -66,6 +68,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         setTitleId(puzzle.titleId);
         setFrames(Array.from({ length: FRAMES }, (_, index) => puzzle.frames[index] ?? null));
         setLines(Array.from({ length: FRAMES }, (_, index) => puzzle.lines[index] ?? ""));
+        setClues(puzzle.clues ?? {});
         setPoster(puzzle.poster);
       }
       setLoaded(true);
@@ -146,6 +149,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       titleId: titleId!,
       frames: music ? [] : frames.map((frame) => frame!.id),
       lines: music ? lines.map((line) => line.trim()) : undefined,
+      clues,
       poster: poster?.id,
     });
     setSaving(false);
@@ -215,6 +219,28 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
               titles.reload();
             }}
           />
+        </Section>
+
+        <Section
+          title="Podpowiedzi"
+          description={`Gracz odsłania je po kolei, każdą po obejrzeniu reklamy: ${HINTS[mode]
+            .map((kind) => kind.label.toLowerCase())
+            .join(", ")}. Rok${music ? " i wykonawcę" : ""} bierzemy z odpowiedzi, puste pole pomijamy.`}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {clueFields(mode).map((kind) => (
+              <div key={kind.key} className="space-y-2">
+                <Label htmlFor={`clue-${kind.key}`}>{kind.label}</Label>
+                <Input
+                  id={`clue-${kind.key}`}
+                  value={clues[kind.key] ?? ""}
+                  maxLength={CLUE_LIMIT}
+                  placeholder={kind.placeholder}
+                  onChange={(event) => setClues((current) => ({ ...current, [kind.key]: event.target.value }))}
+                />
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="Publikacja" description="Zagadka pojawi się o północy czasu polskiego w wybranym dniu.">

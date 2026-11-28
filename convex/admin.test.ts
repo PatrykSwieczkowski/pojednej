@@ -68,6 +68,7 @@ describe("puzzles", () => {
       date,
       titleId: byTitle("Seksmisja"),
       frames: files.slice(0, 6),
+      clues: { studio: " Zespół Filmowy Kadr ", genre: "komedia" },
       poster: files[6],
     });
     const list = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
@@ -83,6 +84,7 @@ describe("puzzles", () => {
     const saved = await t.query(api.admin.getPuzzle, { secret, id });
     expect(saved?.frames).toHaveLength(6);
     expect(saved?.poster?.id).toBe(files[6]);
+    expect(saved?.clues).toEqual({ studio: "Zespół Filmowy Kadr" });
 
     await t.mutation(api.admin.savePuzzle, {
       secret,

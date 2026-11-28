@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Big_Shoulders } from "next/font/google";
+import { AdScript } from "@/components/AdScript";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import { openGraphBase, siteUrl } from "@/lib/site";
 import { settingsScript } from "@/lib/storage";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | pojednej.com",
   },
   description:
-    "Codzienna gra: zgadnij film po kadrze albo grę po zrzucie ekranu. Sześć kadrów, sześć prób, nowy seans o północy.",
+    "Codzienna gra: zgadnij film po kadrze, grę po zrzucie ekranu i piosenkę po tekście. Sześć prób, nowe zagadki o północy.",
   applicationName: "pojednej.com",
   openGraph: openGraphBase,
   twitter: { card: "summary_large_image" },
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <ConvexClientProvider>{children}</ConvexClientProvider>
+        <AdScript />
       </body>
     </html>
   );
