@@ -323,17 +323,18 @@ a {
 }
 
 .cinema[data-scene="room"] {
-  --screen-left: 49.023%;
-  --screen-top: 29.018%;
-  --screen-width: 29.297%;
-  --screen-height: 27.232%;
-  --screen-center: 0.6357;
-  --screen-top-ratio: 0.2539;
-  --strip-top: 60.4%;
-  --phone-scene-w: 322cqw;
-  --desktop-scene-min: 150cqw;
-  --phone-view-h: 110cqw;
-  background: #0f0d14;
+  --screen-left: 33.789%;
+  --screen-top: 24.554%;
+  --screen-width: 51.953%;
+  --screen-height: 44.42%;
+  --screen-center: 0.5967;
+  --screen-top-ratio: 0.2148;
+  --strip-top: 71%;
+  --phone-scene-w: 181cqw;
+  --desktop-scene-min: 100cqw;
+  --phone-view-h: 102cqw;
+  --scene-max: calc((var(--hall-h) * 0.955 - 160px) / 0.4065);
+  background: #14121a;
 }
 
 .cinema-view {
@@ -422,7 +423,7 @@ a {
 
 .cinema[data-scene="room"] .cinema-ticket {
   width: min(calc(100% - 24px), 26rem);
-  margin-top: -28px;
+  margin-top: -14px;
   transform: rotate(-0.8deg);
   transform-origin: 50% 0;
 }
@@ -448,7 +449,7 @@ a {
 @media (min-width: 1024px) {
   .cinema {
     --view-h: var(--hall-h);
-    --scene-w: max(var(--desktop-scene-min), calc(var(--hall-h) * 512 / 448));
+    --scene-w: min(max(var(--desktop-scene-min), calc(var(--hall-h) * 512 / 448)), var(--scene-max, 10000px));
     --scene-y: clamp(
       calc(var(--hall-h) - var(--scene-w) * 0.875),
       calc(var(--hall-h) * 0.045 - var(--scene-w) * var(--screen-top-ratio)),
