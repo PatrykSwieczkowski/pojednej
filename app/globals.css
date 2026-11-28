@@ -353,7 +353,7 @@ a {
   position: relative;
   isolation: isolate;
   display: flex;
-  min-height: 15rem;
+  min-height: 9rem;
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
@@ -371,6 +371,76 @@ a {
   inset: 0;
   z-index: -1;
   background: linear-gradient(to top, rgb(12 6 9 / 0.94), rgb(12 6 9 / 0.62) 48%, rgb(12 6 9 / 0.08) 85%);
+}
+
+.dash-body {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "meta meta"
+    "title cta"
+    "status archive";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 12px;
+  padding: 14px 16px;
+}
+
+.dash-meta {
+  grid-area: meta;
+}
+
+.dash-title {
+  grid-area: title;
+}
+
+.dash-tagline {
+  display: none;
+  grid-area: tagline;
+}
+
+.dash-status {
+  grid-area: status;
+}
+
+.dash-cta {
+  grid-area: cta;
+}
+
+.dash-archive {
+  grid-area: archive;
+  justify-self: end;
+}
+
+@media (min-width: 1024px) {
+  .dash-body {
+    grid-template-areas:
+      "meta meta"
+      "title title"
+      "tagline tagline"
+      "status status"
+      "cta archive";
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    padding: 28px;
+  }
+
+  .dash-tagline {
+    display: block;
+  }
+
+  .dash-status {
+    margin-top: 8px;
+  }
+
+  .dash-cta {
+    margin-top: 12px;
+  }
+
+  .dash-archive {
+    margin-top: 12px;
+    justify-self: start;
+  }
 }
 
 .dash-art {

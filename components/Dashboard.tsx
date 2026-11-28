@@ -16,7 +16,7 @@ import { RightIcon, WrongIcon } from "./icons";
 const ART: Record<Mode, { src: string; focus: string }> = {
   movies: { src: SCENES.cinema.back, focus: "57% 38%" },
   games: { src: SCENES.room.back, focus: "56% 46%" },
-  music: { src: "/cinema/music.png", focus: "63% 40%" },
+  music: { src: "/cinema/music.png", focus: "38% 80%" },
 };
 
 function days(count: number) {
@@ -67,8 +67,8 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
         className="dash-art"
         style={{ objectPosition: ART[mode].focus }}
       />
-      <div className="relative flex flex-col p-5 sm:p-7">
-        <p className="tabular min-h-7 font-display text-lg font-bold text-text-soft sm:text-xl">
+      <div className="dash-body">
+        <p className="dash-meta tabular font-display text-base font-bold text-text-soft lg:text-xl">
           {date && (
             <>
               {copy.show} #{number}
@@ -76,30 +76,28 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
             </>
           )}
         </p>
-        <h2 className="mt-1 font-display text-[3.5rem] leading-[0.85] font-black tracking-[-0.015em] sm:text-[5rem]">
+        <h2 className="dash-title font-display text-[2.75rem] leading-[0.85] font-black tracking-[-0.015em] lg:text-[5rem]">
           {copy.label}
         </h2>
-        <p className="mt-2 text-text-soft">{copy.tagline}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <p className="dash-tagline text-text-soft">{copy.tagline}</p>
+        <div className="dash-status flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <Status state={state} />
           {streak > 0 && <span className="text-text-soft">Seria: {days(streak)}</span>}
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Link
-            href={copy.path}
-            aria-label={`${cta}: ${copy.label}`}
-            className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-display text-xl font-bold text-accent-ink no-underline transition-[filter] hover:brightness-110"
-          >
-            {cta}
-          </Link>
-          <Link
-            href={`/archive/${mode}`}
-            aria-label={`Archiwum: ${copy.label}`}
-            className="inline-flex h-12 items-center rounded-full border-2 border-line px-5 font-display text-lg font-bold text-text-soft no-underline transition-colors hover:border-text-soft hover:text-text"
-          >
-            Archiwum
-          </Link>
-        </div>
+        <Link
+          href={copy.path}
+          aria-label={`${cta}: ${copy.label}`}
+          className="dash-cta inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 font-display text-xl font-bold text-accent-ink no-underline transition-[filter] hover:brightness-110 lg:h-12 lg:px-6"
+        >
+          {cta}
+        </Link>
+        <Link
+          href={`/archive/${mode}`}
+          aria-label={`Archiwum: ${copy.label}`}
+          className="dash-archive inline-flex items-center font-display text-lg font-bold text-text-soft no-underline transition-colors hover:text-text lg:h-12 lg:rounded-full lg:border-2 lg:border-line lg:px-5 lg:hover:border-text-soft"
+        >
+          Archiwum
+        </Link>
       </div>
     </article>
   );
