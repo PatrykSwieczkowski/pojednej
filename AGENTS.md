@@ -22,3 +22,13 @@
 - Nigdy nie edytuj, nie usuwaj ani nie zmieniaj nazwy migracji, która kiedykolwiek trafiła na `main`. Każdą kolejną zmianę schematu lub danych wprowadzaj w nowej migracji. Przed zmianą istniejącej migracji sprawdź historię `main`.
 - Przed mergem i przed uruchomieniem migracji na produkcji sprawdź najnowszy `main`: numer nowej migracji musi być wyższy od wszystkich migracji na `main`, a dwie migracje nie mogą mieć tego samego numeru. Nie uruchamiaj na bazie produkcyjnej migracji z gałęzi, która nie jest zmergowana, bez uzgodnienia z zespołem wstrzymania mergy do `main`.
 - Przy każdej pracy nad frontendem, wyglądem i UX korzystaj ze skilli `frontend-design` (z `anthropics/skills`) oraz `impeccable` (z `pbakaus/impeccable`). Jeśli nie są zainstalowane, zainstaluj je: `npx skills add https://github.com/anthropics/skills --skill frontend-design` oraz `npx skills add https://github.com/pbakaus/impeccable --skill impeccable`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

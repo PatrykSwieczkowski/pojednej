@@ -1,0 +1,111 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { FrameStage } from "./FrameStage";
+import { FrameStrip } from "./FrameStrip";
+import { ResultPanel } from "./ResultPanel";
+import { Ticket } from "./Ticket";
+
+describe("FrameStrip", () => {
+  it("lets players return to revealed frames only", async () => {
+    const onSelect = vi.fn();
+    render(<FrameStrip revealed={3} active={2} onSelect={onSelect} />);
+    expect(screen.getByRole("button", { name: "Pokaż kadr 3" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Kadr 4 jeszcze zakryty" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Pokaż kadr 1" }));
+    expect(onSelect).toHaveBeenCalledWith(0);
+  });
+});
+
+describe("FrameStage", () => {
+  it("shows the frame with a descriptive alt text and preloads the next one", () => {
+    const { container } = render(
+      <FrameStage
+        frame={{ url: "http://127.0.0.1:3210/api/storage/a", svg: true }}
+        index={1}
+        alt="Kadr z filmu"
+        next={{ url: "http://127.0.0.1:3210/api/storage/b", svg: true }}
+      />,
+    );
+    expect(screen.getByAltText("Kadr z filmu, kadr 2 z 6")).toBeInTheDocument();
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+  });
+
+  it("shows a loading state before the frame arrives", () => {
+    render(<FrameStage frame={undefined} index={0} alt="Kadr z filmu" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Wczytuję kadr");
+  });
+});
+
+describe("Ticket", () => {
+  it("lists attempts as rows and marks free seats", () => {
+    render(
+      <Ticket
+        show="Seans"
+        number={28}
+        dateLabel="28 listopada 2026"
+        status="playing"
+        endedLabel="KONIEC SEANSU"
+        attempts={[{ kind: "wrong", titleId: "a", label: "Miś (1981)" }, { kind: "skip" }]}
+      />,
+    );
+    expect(screen.getByText("Seans")).toBeInTheDocument();
+    expect(screen.getByText("28 listopada 2026")).toBeInTheDocument();
+    expect(screen.getByText("Źle:")).toBeInTheDocument();
+    expect(screen.getByText("Miś (1981)")).toBeInTheDocument();
+    expect(screen.getByText("pominięte")).toBeInTheDocument();
+    expect(screen.getAllByText("wolne miejsce")).toHaveLength(4);
+  });
+
+  it("stamps a won and a lost ticket", () => {
+    const { rerender } = render(
+      <Ticket
+        show="Seans"
+        number={1}
+        dateLabel="1 listopada 2026"
+        status="won"
+        endedLabel="KONIEC SEANSU"
+        attempts={[{ kind: "correct", titleId: "a", label: "Matrix (1999)" }]}
+        footer={<p>stopka</p>}
+      />,
+    );
+    expect(screen.getByText("WYGRANA")).toBeInTheDocument();
+    expect(screen.getByText("Dobrze:")).toBeInTheDocument();
+    expect(screen.getByText("stopka")).toBeInTheDocument();
+    rerender(<Ticket show="Sesja" number={1} dateLabel="" status="lost" endedLabel="KONIEC SESJI" attempts={[]} />);
+    expect(screen.getByText("KONIEC SESJI")).toBeInTheDocument();
+  });
+});
+
+describe("ResultPanel", () => {
+  const result = {
+    title: "Wiedźmin 3: Dziki Gon",
+    originalTitle: "The Witcher 3: Wild Hunt",
+    year: 2015,
+    platform: "PC",
+    poster: { url: "http://127.0.0.1:3210/api/storage/p", svg: true },
+  };
+
+  it("shows the answer and copies the share text", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    render(<ResultPanel result={result} status="won" attemptsUsed={2} share="pojednej.com 🎮 #3" />);
+    expect(screen.getByText("Trafione w 2. rzędzie")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Wiedźmin 3: Dziki Gon" })).toBeInTheDocument();
+    expect(screen.getByText("2015, The Witcher 3: Wild Hunt, PC")).toBeInTheDocument();
+    expect(screen.getByAltText("Plakat: Wiedźmin 3: Dziki Gon")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
+    expect(writeText).toHaveBeenCalledWith("pojednej.com 🎮 #3");
+    expect(screen.getByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
+  });
+
+  it("keeps working when the clipboard is blocked and while the answer loads", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
+    render(<ResultPanel result={undefined} status="lost" attemptsUsed={6} share="x" />);
+    expect(screen.getByText("Tym razem się nie udało")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Odsłaniam tytuł");
+    await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
+    expect(screen.getByRole("button", { name: "Kopiuj wynik" })).toBeInTheDocument();
+  });
+});

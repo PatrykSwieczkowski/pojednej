@@ -1,0 +1,144 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loadGame, loadStats } from "@/lib/storage";
+import { Game } from "./Game";
+
+const state = vi.hoisted(() => ({
+  puzzle: undefined as unknown,
+  result: undefined as unknown,
+  check: vi.fn(),
+  resultArgs: [] as unknown[],
+}));
+
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: state.check }),
+  useQuery: (fn: unknown, args: unknown) => {
+    const name = String((fn as { _name?: string })?._name ?? fn);
+    if (name.includes("titles"))
+      return [
+        { id: "matrix", title: "Matrix", originalTitle: "The Matrix", year: 1999 },
+        { id: "mis", title: "Miś", year: 1981 },
+      ];
+    if (name.includes("puzzle")) {
+      const revealed = (args as { revealed: number }).revealed;
+      return state.puzzle === null
+        ? null
+        : {
+            date: "2026-11-28",
+            number: 28,
+            sample: true,
+            frames: Array.from({ length: revealed }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
+          };
+    }
+    if (name.includes("result")) {
+      state.resultArgs.push(args);
+      return args === "skip" ? undefined : state.result;
+    }
+    return undefined;
+  },
+}));
+
+vi.mock("@/convex/_generated/api", () => ({
+  api: { game: { titles: "game:titles", puzzle: "game:puzzle", result: "game:result", checkGuess: "game:checkGuess" } },
+}));
+
+const finalResult = {
+  title: "Matrix",
+  originalTitle: "The Matrix",
+  year: 1999,
+  poster: null,
+  frames: Array.from({ length: 6 }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
+};
+
+beforeEach(() => {
+  state.puzzle = undefined;
+  state.result = finalResult;
+  state.resultArgs = [];
+  state.check.mockReset();
+});
+
+async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
+  await user.type(screen.getByRole("combobox"), text);
+  await user.keyboard("{Enter}{Enter}");
+}
+
+describe("Game", () => {
+  it("plays a wrong guess, a skip and a win, then saves the result", async () => {
+    const user = userEvent.setup();
+    state.check.mockImplementation(async (_fn: unknown, args: { titleId: string }) => ({
+      correct: args.titleId === "matrix",
+    }));
+    render(<Game mode="movies" date="2026-11-28" />);
+    expect(screen.getByAltText("Kadr z filmu, kadr 1 z 6")).toBeInTheDocument();
+    expect(screen.getByText(/Przykładowa zagadka/)).toBeInTheDocument();
+
+    await guess(user, "mis");
+    expect(screen.getByText("Miś (1981)")).toBeInTheDocument();
+    expect(screen.getByAltText("Kadr z filmu, kadr 2 z 6")).toBeInTheDocument();
+    expect(screen.getByText("Źle. Odsłonięto kadr 2.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    expect(screen.getByText("Pominięto. Odsłonięto kadr 3.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Pokaż kadr 1" }));
+    expect(screen.getByAltText("Kadr z filmu, kadr 1 z 6")).toBeInTheDocument();
+
+    await guess(user, "matrix");
+    expect(screen.getByText("Brawo, to Matrix (1999).")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
+    expect(screen.getByText("WYGRANA")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(state.resultArgs).toContainEqual({ mode: "movies", date: "2026-11-28", attempts: ["mis", null, "matrix"] });
+
+    const stats = loadStats("movies");
+    expect(stats.played).toBe(1);
+    expect(stats.distribution[2]).toBe(1);
+    expect(loadGame("movies", "2026-11-28").recorded).toBe(true);
+  });
+
+  it("restores a finished game and loses after six skips without touching stats in the archive", async () => {
+    const user = userEvent.setup();
+    render(<Game mode="games" date="2026-11-26" archive />);
+    for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    expect(screen.getByText("KONIEC SESJI")).toBeInTheDocument();
+    expect(screen.getByText("Tym razem się nie udało")).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(loadStats("games").played).toBe(0);
+    expect(loadGame("games", "2026-11-26", true).attempts).toHaveLength(6);
+  });
+
+  it("tells the player when the answer could not be checked", async () => {
+    const user = userEvent.setup();
+    state.check.mockRejectedValue(new Error("offline"));
+    render(<Game mode="movies" date="2026-11-28" />);
+    await guess(user, "mis");
+    expect(screen.getByText(/Nie udało się sprawdzić odpowiedzi/)).toBeInTheDocument();
+    expect(screen.queryByText("Miś (1981)")).not.toBeInTheDocument();
+  });
+
+  it("explains a missing puzzle", () => {
+    state.puzzle = null;
+    const { rerender } = render(<Game mode="games" date="2026-11-28" />);
+    expect(screen.getByRole("heading", { name: "Dzisiejsza sesja jeszcze się nie zaczęła" })).toBeInTheDocument();
+    rerender(<Game mode="movies" date="2026-01-01" archive />);
+    expect(screen.getByRole("heading", { name: "Nie ma takiej zagadki" })).toBeInTheDocument();
+  });
+
+  it("switches to the next day when the countdown ends", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-11-28T22:59:58Z"));
+    const onDayChange = vi.fn();
+    window.localStorage.setItem(
+      "pojednej:v1:game:movies:2026-11-28",
+      JSON.stringify({ attempts: [{ kind: "correct", titleId: "matrix", label: "Matrix (1999)" }], recorded: true }),
+    );
+    render(<Game mode="movies" date="2026-11-28" onDayChange={onDayChange} />);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(onDayChange).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});

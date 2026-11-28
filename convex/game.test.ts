@@ -1,0 +1,118 @@
+import { convexTest } from "convex-test";
+import { describe, expect, it } from "vitest";
+import { addDays, puzzleNumber, warsawDate } from "../lib/date";
+import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import schema from "./schema";
+
+const modules: Record<string, () => Promise<unknown>> = {
+  "./_generated/api.js": () => import("./_generated/api.js"),
+  "./_generated/server.js": () => import("./_generated/server.js"),
+  "./schema.ts": () => import("./schema"),
+  "./game.ts": () => import("./game"),
+  "./seed.ts": () => import("./seed"),
+};
+
+const today = () => warsawDate(new Date());
+
+async function setup() {
+  const t = convexTest(schema, modules);
+  await t.action(internal.seed.run, {});
+  const titles = await t.query(api.game.titles, { mode: "movies" });
+  const matrix = titles.find((title) => title.title === "Matrix")!;
+  const mis = titles.find((title) => title.title === "Miś")!;
+  return { t, matrix, mis };
+}
+
+describe("seed", () => {
+  it("adds titles and three sample puzzles per mode only once", async () => {
+    const t = convexTest(schema, modules);
+    const first = await t.action(internal.seed.run, {});
+    expect(first).toContain(`movies: przykładowa zagadka na ${today()}`);
+    expect(first).toContain(`games: przykładowa zagadka na ${addDays(today(), -2)}`);
+    expect(await t.action(internal.seed.run, {})).toEqual(["Nic do dodania, dane już są."]);
+    const games = await t.query(api.game.titles, { mode: "games" });
+    expect(games.length).toBeGreaterThan(300);
+    expect(games.find((game) => game.title === "Minecraft")?.platform).toContain("PC");
+  });
+});
+
+describe("puzzle", () => {
+  it("returns only the requested number of frames without the answer", async () => {
+    const { t } = await setup();
+    const puzzle = await t.query(api.game.puzzle, { mode: "movies", date: today(), revealed: 2 });
+    expect(puzzle?.number).toBe(puzzleNumber(today()));
+    expect(puzzle?.sample).toBe(true);
+    expect(puzzle?.frames).toHaveLength(2);
+    expect(puzzle?.frames[0].svg).toBe(true);
+    expect(JSON.stringify(puzzle)).not.toContain("Matrix");
+  });
+
+  it("clamps the frame count", async () => {
+    const { t } = await setup();
+    expect((await t.query(api.game.puzzle, { mode: "movies", date: today(), revealed: 0 }))?.frames).toHaveLength(1);
+    expect((await t.query(api.game.puzzle, { mode: "movies", date: today(), revealed: 40 }))?.frames).toHaveLength(6);
+  });
+
+  it("hides future, invalid and missing dates", async () => {
+    const { t, matrix } = await setup();
+    const tomorrow = addDays(today(), 1);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("puzzles", {
+        mode: "movies",
+        date: tomorrow,
+        titleId: matrix.id as Id<"titles">,
+        frames: [],
+      });
+    });
+    expect(await t.query(api.game.puzzle, { mode: "movies", date: tomorrow, revealed: 1 })).toBeNull();
+    expect(await t.query(api.game.puzzle, { mode: "movies", date: "jutro", revealed: 1 })).toBeNull();
+    expect(await t.query(api.game.puzzle, { mode: "movies", date: "2026-10-01", revealed: 1 })).toBeNull();
+  });
+});
+
+describe("guesses and results", () => {
+  it("checks guesses on the server", async () => {
+    const { t, matrix, mis } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    expect(await t.query(api.game.checkGuess, { ...args, titleId: matrix.id })).toEqual({ correct: true });
+    expect(await t.query(api.game.checkGuess, { ...args, titleId: mis.id })).toEqual({ correct: false });
+    expect(await t.query(api.game.checkGuess, { ...args, date: "2026-10-01", titleId: matrix.id })).toEqual({
+      correct: false,
+    });
+  });
+
+  it("reveals the answer only after a win or six attempts", async () => {
+    const { t, matrix, mis } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    expect(await t.query(api.game.result, { ...args, attempts: [mis.id, null] })).toBeNull();
+    const won = await t.query(api.game.result, { ...args, attempts: [mis.id, matrix.id] });
+    expect(won?.title).toBe("Matrix");
+    expect(won?.year).toBe(1999);
+    expect(won?.frames).toHaveLength(6);
+    expect(won?.poster?.svg).toBe(true);
+    const lost = await t.query(api.game.result, { ...args, attempts: [null, null, null, null, null, mis.id] });
+    expect(lost?.title).toBe("Matrix");
+    expect(await t.query(api.game.result, { ...args, date: "2026-10-01", attempts: [matrix.id] })).toBeNull();
+  });
+});
+
+describe("archive", () => {
+  it("lists published puzzles newest first and skips future ones", async () => {
+    const { t, matrix } = await setup();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("puzzles", {
+        mode: "games",
+        date: addDays(today(), 3),
+        titleId: matrix.id as Id<"titles">,
+        frames: [],
+      });
+    });
+    expect(await t.query(api.game.archive, { mode: "games" })).toEqual(
+      [0, -1, -2].map((offset) => {
+        const date = addDays(today(), offset);
+        return { date, number: puzzleNumber(date) };
+      }),
+    );
+  });
+});
