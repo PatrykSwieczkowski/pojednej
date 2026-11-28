@@ -23,8 +23,11 @@ vi.mock("@/components/ConvexClientProvider", () => ({
 
 describe("pages", () => {
   it("renders the dashboard and both modes", () => {
-    render(<Home />);
+    const { container } = render(<Home />);
     expect(screen.getByText("pulpit")).toBeInTheDocument();
+    const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(data).toMatchObject({ "@type": "WebSite", inLanguage: "pl-PL" });
+    expect(data.hasPart.map((part: { name: string }) => part.name)).toEqual(["Filmy", "Gry", "Muzyka"]);
     expect(homeMetadata.alternates?.canonical).toBe("/");
     render(<MoviesPage />);
     expect(screen.getByText("tryb movies")).toBeInTheDocument();
