@@ -8,12 +8,12 @@ export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => voi
     <Modal open={open} title="Jak grać" onClose={onClose}>
       <div className="space-y-4 text-[1.0625rem] leading-relaxed">
         <p>
-          Codziennie o północy wyświetlamy nowy seans: jeden film i jedną grę, takie same dla wszystkich. Zgadnij tytuł
-          po jednym kadrze.
+          Codziennie o północy czekają trzy nowe zagadki, takie same dla wszystkich: film po kadrze, gra po zrzucie
+          ekranu i piosenka po tekście. Wszystkie znajdziesz na stronie głównej, do której zawsze wrócisz przez logo.
         </p>
         <p>
-          Masz 6 prób. Każda zła odpowiedź albo pominięcie odsłania kolejny kadr, a każdy następny jest łatwiejszy. Do
-          odsłoniętych kadrów wrócisz, klikając numery pod obrazem.
+          Masz 6 prób. Każda zła odpowiedź albo pominięcie odsłania kolejny kadr albo kolejną linijkę tekstu, a każda
+          następna podpowiedź jest łatwiejsza. Do odsłoniętych kadrów wrócisz, klikając numery pod obrazem.
         </p>
         <ul className="space-y-2.5">
           <li className="flex items-center gap-3">
@@ -36,10 +36,13 @@ export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => voi
           </li>
         </ul>
         <p>
-          Wpisuj śmiało bez polskich znaków i z literówkami, wyszukiwarka znajdzie tytuł polski i oryginalny. Wybierz go
-          z listy i zatwierdź.
+          Wpisuj śmiało bez polskich znaków i z literówkami, wyszukiwarka znajdzie tytuł polski, oryginalny, a przy
+          piosenkach także wykonawcę. Wybierz tytuł z listy i zatwierdź.
         </p>
-        <p className="text-text-soft">Po seansie skopiujesz wynik i wyślesz go znajomym bez zdradzania tytułu.</p>
+        <p className="text-text-soft">
+          Po grze zobaczysz, jak poszło innym graczom, i skopiujesz wynik, żeby wysłać go znajomym bez zdradzania
+          tytułu.
+        </p>
         <button
           type="button"
           onClick={onClose}
