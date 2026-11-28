@@ -100,7 +100,7 @@ test("fits the whole game on one screen without scrolling", async ({ page }) => 
         overflow: document.documentElement.scrollHeight - window.innerHeight,
         stripAboveBar:
           document.querySelector(".cinema-strip")!.getBoundingClientRect().bottom <=
-          document.querySelector('[class*="bottom-(--kb"]')!.getBoundingClientRect().top,
+          document.querySelector('[class*="answer-bar"]')!.getBoundingClientRect().top,
       }));
     expect(await fits()).toEqual({ overflow: 0, stripAboveBar: true });
     await skip(page, 6);

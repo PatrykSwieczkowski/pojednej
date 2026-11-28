@@ -169,7 +169,7 @@ export function Game({
           />
         }
       />
-      <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+      <div className="answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
         {status === "playing" ? (
           <GuessInput
             titles={titles}
