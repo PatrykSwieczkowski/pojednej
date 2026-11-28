@@ -107,6 +107,7 @@ export function PuzzleList({ mode }: { mode: Mode }) {
                 <TableHead className="hidden sm:table-cell">Data</TableHead>
                 <TableHead className="hidden md:table-cell">Status</TableHead>
                 <TableHead className="hidden text-right lg:table-cell">Kadry</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Gracze</TableHead>
                 <TableHead className="text-right">
                   <span className="sr-only">Akcje</span>
                 </TableHead>
@@ -127,6 +128,12 @@ export function PuzzleList({ mode }: { mode: Mode }) {
                     <PuzzleStatus published={row.published} sample={row.sample} />
                   </TableCell>
                   <TableCell className="hidden text-right tabular-nums lg:table-cell">{row.frameCount}/6</TableCell>
+                  <TableCell className="hidden text-right tabular-nums md:table-cell">
+                    {row.players}
+                    {row.solvedPercent !== null && (
+                      <span className="ml-1 text-muted-foreground">({row.solvedPercent}% trafiło)</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button asChild variant="ghost" size="icon-sm" aria-label={`Edytuj ${row.title}`}>

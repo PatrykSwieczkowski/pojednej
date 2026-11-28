@@ -43,6 +43,16 @@ function summary(puzzle: Doc<"puzzles">, title: Doc<"titles"> | null, today: str
   };
 }
 
+async function playerCounts(ctx: QueryCtx, puzzleId: Id<"puzzles">) {
+  const rows = await ctx.db
+    .query("puzzleStats")
+    .withIndex("by_puzzle", (q) => q.eq("puzzleId", puzzleId))
+    .collect();
+  const players = rows.reduce((sum, row) => sum + row.counts.reduce((a, b) => a + b, 0), 0);
+  const solved = rows.reduce((sum, row) => sum + row.counts.slice(0, 6).reduce((a, b) => a + b, 0), 0);
+  return { players, solvedPercent: players ? Math.round((solved / players) * 100) : null };
+}
+
 export const overview = query({
   args: { secret: v.string() },
   handler: async (ctx, { secret }) => {
@@ -76,7 +86,12 @@ export const listPuzzles = query({
       .withIndex("by_mode_date", (q) => q.eq("mode", mode))
       .order("desc")
       .collect();
-    return await Promise.all(puzzles.map(async (puzzle) => summary(puzzle, await ctx.db.get(puzzle.titleId), today)));
+    return await Promise.all(
+      puzzles.map(async (puzzle) => ({
+        ...summary(puzzle, await ctx.db.get(puzzle.titleId), today),
+        ...(await playerCounts(ctx, puzzle._id)),
+      })),
+    );
   },
 });
 
