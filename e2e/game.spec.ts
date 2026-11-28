@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+import { guess, openGame, skip, skipHelp } from "./helpers";
+
+test("shows how to play on the first visit only", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Jak grać" });
+  await expect(dialog).toBeVisible();
+  await page.getByRole("button", { name: "Zaczynam" }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.locator("figure img").first()).toBeVisible();
+  await expect(dialog).toBeHidden();
+});
+
+test("reveals frames after skips and wrong answers and keeps the game after a reload", async ({ page }) => {
+  await skipHelp(page);
+  await openGame(page);
+  await expect(page.getByRole("button", { name: "Kadr 2 jeszcze zakryty" })).toBeDisabled();
+  await skip(page);
+  await expect(page.getByRole("button", { name: "Pokaż kadr 2" })).toHaveAttribute("aria-pressed", "true");
+  await guess(page, "seksmisia", /Seksmisja/);
+  await expect(page.getByText("Seksmisja (1984)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pokaż kadr 3" })).toBeVisible();
+  await page.getByRole("button", { name: "Pokaż kadr 1" }).click();
+  await expect(page.getByAltText("Kadr z filmu, kadr 1 z 6")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Seksmisja (1984)")).toBeVisible();
+  await expect(page.getByText("pominięte", { exact: true })).toBeVisible();
+});
+
+test("loses after six skips, then wins with the revealed title in a fresh browser", async ({ page, browser }) => {
+  await skipHelp(page);
+  await openGame(page, "/games");
+  await skip(page, 6);
+  await expect(page.getByText("KONIEC SESJI")).toBeVisible();
+  const title = (await page.getByRole("heading", { level: 2 }).first().textContent())?.trim() ?? "";
+  expect(title.length).toBeGreaterThan(0);
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  const context = await browser.newContext();
+  const fresh = await context.newPage();
+  await skipHelp(fresh);
+  await openGame(fresh, "/games");
+  await guess(fresh, title, new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await expect(fresh.getByText("WYGRANA")).toBeVisible();
+  await expect(fresh.getByText("Trafione w 1. próbie")).toBeVisible();
+  await fresh.getByRole("button", { name: "Statystyki" }).last().click();
+  await expect(fresh.getByRole("dialog", { name: "Statystyki: Gry" })).toContainText("100%");
+  await context.close();
+});
+
+test("keeps the answer field on screen on phones", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "only for phones");
+  await skipHelp(page);
+  await openGame(page);
+  const input = page.getByRole("combobox");
+  await input.focus();
+  const box = await input.boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(viewport.width);
+});
+
+test("supports the keyboard in suggestions", async ({ page }) => {
+  await skipHelp(page);
+  await openGame(page);
+  const input = page.getByRole("combobox");
+  await input.fill("ojciec chrzestny");
+  await input.press("ArrowDown");
+  await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+  await input.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
+});
+
+test("copies the result", async ({ page, context }, info) => {
+  test.skip(info.project.name !== "desktop", "clipboard permission is set up for desktop Chrome");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await skipHelp(page);
+  await openGame(page);
+  await skip(page, 6);
+  await page.getByRole("button", { name: "Kopiuj wynik" }).click();
+  await expect(page.getByRole("button", { name: "Skopiowano" })).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text.replace(/\r/g, "")).toMatch(/^pojednej\.com 🎬 #\d+\n⬜ ⬜ ⬜ ⬜ ⬜ ⬜$/);
+});

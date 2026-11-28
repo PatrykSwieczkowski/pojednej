@@ -276,18 +276,6 @@ a {
   }
 }
 
-@keyframes tear {
-  0% {
-    transform: none;
-  }
-  40% {
-    transform: translateY(4px) rotate(0.6deg);
-  }
-  100% {
-    transform: translateY(14px) rotate(-2.2deg);
-  }
-}
-
 .animate-projector {
   animation: projector-on 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -301,11 +289,7 @@ a {
 }
 
 .animate-stamp {
-  animation: stamp 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 250ms both;
-}
-
-.animate-tear {
-  animation: tear 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: stamp 520ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
 }
 
 dialog::backdrop {

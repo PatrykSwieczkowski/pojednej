@@ -88,7 +88,7 @@ export function Ticket({
                   </span>
                 </>
               ) : (
-                <span className="text-sm text-ticket-soft/80">wolne miejsce</span>
+                <span className="text-sm text-ticket-soft">wolne miejsce</span>
               )}
             </li>
           );

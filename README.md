@@ -1,68 +1,147 @@
 # pojednej.com
 
-Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu. Sześć kadrów, sześć prób, nowa zagadka o północy czasu Europe/Warsaw.
+Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu. Każdego dnia o północy czasu polskiego startuje nowa zagadka w każdym trybie, taka sama dla wszystkich graczy.
+
+## Jak działa gra
+
+- Zagadka ma 6 kadrów, od najtrudniejszego do najłatwiejszego. Na start widać kadr 1.
+- Gracz ma 6 prób. Zła odpowiedź albo „Pomiń” odsłania kolejny kadr, a do odsłoniętych kadrów można wracać.
+- Podpowiedzi tytułów działają bez polskich znaków, z literówkami, po tytule polskim i oryginalnym.
+- Po grze widać tytuł, rok, plakat i wszystkie kadry, a wynik można skopiować jako tekst z emoji.
+- Statystyki, serie i stan gry zapisują się w przeglądarce, osobno dla filmów i gier.
+- Archiwum pozwala zagrać w poprzednie zagadki bez wpływu na serię.
+
+Tryby: Filmy (`/`) i Gry (`/games`). Archiwum: `/archive/movies` i `/archive/games`. Panel admina: `/admin`.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind CSS
+- Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind CSS 4
 - Convex: baza zagadek i tytułów, przechowywanie kadrów, sprawdzanie odpowiedzi po stronie serwera
-- Vitest + Testing Library + convex-test
+- shadcn/ui w panelu admina
+- Vitest, Testing Library i convex-test do testów jednostkowych, Playwright i axe do testów na telefonie i desktopie
+
+## Wymagania
+
+- Node.js 22 lub nowszy
+- Google Chrome (testy end-to-end używają zainstalowanej przeglądarki)
 
 ## Uruchomienie lokalne
 
 ```bash
 npm install
+cp .env.example .env.local
+```
+
+W pierwszym terminalu uruchom backend Convex i zostaw go włączonego:
+
+```bash
 CONVEX_AGENT_MODE=anonymous npx convex dev
 ```
 
-Pierwsze uruchomienie `npx convex dev` tworzy lokalny backend i zapisuje adresy w `.env.local`. Zostaw go włączonego w osobnym terminalu. Jeśli masz konto Convex, możesz pominąć `CONVEX_AGENT_MODE=anonymous` i połączyć projekt z chmurą.
+To polecenie tworzy lokalny backend bez konta i uzupełnia adresy w `.env.local`. Jeśli masz konto Convex, uruchom `npx convex dev` bez zmiennej, a projekt połączy się z chmurą.
 
-W drugim terminalu wypełnij bazę danymi startowymi i uruchom stronę:
+Ustaw sekret panelu w Convex (ten sam co `ADMIN_SECRET` w `.env.local`):
+
+```bash
+npx convex env set ADMIN_SECRET <twój-długi-losowy-ciąg>
+```
+
+W drugim terminalu wypełnij bazę i uruchom stronę:
 
 ```bash
 npx convex run seed:run
 npm run dev
 ```
 
-Seed dodaje bazę tytułów z `data/movies.json` i `data/games.json` oraz po trzy przykładowe zagadki na tryb (dziś i dwa poprzednie dni) z kadrami zastępczymi.
+Seed dodaje bazę tytułów z `data/movies.json` i `data/games.json` oraz po trzy przykładowe zagadki na tryb (dziś i dwa poprzednie dni) z kadrami zastępczymi. Uruchomiony ponownie dodaje tylko to, czego brakuje.
+
+## Zmienne środowiskowe
+
+| Zmienna                  | Gdzie            | Opis                                                 |
+| ------------------------ | ---------------- | ---------------------------------------------------- |
+| `NEXT_PUBLIC_CONVEX_URL` | Next.js          | adres backendu Convex (uzupełnia `npx convex dev`)   |
+| `CONVEX_DEPLOYMENT`      | Next.js          | nazwa wdrożenia Convex (uzupełnia `npx convex dev`)  |
+| `NEXT_PUBLIC_SITE_URL`   | Next.js          | publiczny adres strony, używany w SEO i sitemapie    |
+| `ADMIN_PASSWORD`         | Next.js          | hasło do panelu admina                               |
+| `ADMIN_SECRET`           | Next.js i Convex | co najmniej 32 losowe znaki, ten sam w obu miejscach |
+
+Sekret wygenerujesz poleceniem `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Nigdy nie commituj `.env.local`.
 
 ## Panel admina
 
-Panel jest pod `/admin` i chroni go hasło. Skopiuj `.env.example` do `.env.local` (albo dopisz brakujące zmienne) i ustaw:
-
-- `ADMIN_PASSWORD`: hasło do logowania w panelu,
-- `ADMIN_SECRET`: długi losowy ciąg, co najmniej 32 znaki, np. z `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-
-Ten sam `ADMIN_SECRET` musi znać Convex, bo każda funkcja panelu go sprawdza:
-
-```bash
-npx convex env set ADMIN_SECRET <ten-sam-ciąg>
-```
-
-Sekret zostaje na serwerze: przeglądarka dostaje tylko podpisane ciasteczko sesji `httpOnly`, a zapis do Convex idzie przez akcje serwerowe Next.js.
+Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu przeglądarka dostaje podpisane ciasteczko sesji `httpOnly` ważne 7 dni. Każda zmiana danych idzie przez akcje serwerowe Next.js, które przekazują `ADMIN_SECRET` do Convex, więc sekret nigdy nie trafia do przeglądarki.
 
 ### Jak dodać zagadkę
 
 1. Zaloguj się na `/admin`. Pulpit pokazuje najbliższe 14 dni dla filmów i gier, a puste dni prowadzą prosto do nowej zagadki na ten dzień.
 2. W sekcji „Odpowiedź” wyszukaj tytuł. Jeśli go nie ma, dodaj go przyciskiem „Nowy tytuł”.
-3. Ustaw datę publikacji albo kliknij „Najbliższy wolny dzień”. Numer zagadki wynika z daty.
-4. Wgraj 6 kadrów, od najtrudniejszego (1) do najłatwiejszego (6). Możesz wgrać wszystkie naraz, przeciągnąć plik na miejsce kadru i zmieniać kolejność strzałkami. Przeglądarka zmniejsza zdjęcia do 1920 px i zapisuje je jako WebP.
-5. Opcjonalnie dodaj plakat albo okładkę, które gracze zobaczą po zakończeniu gry.
+3. Ustaw datę publikacji albo kliknij „Najbliższy wolny dzień”. Numer zagadki wynika z daty (zagadka nr 1 to 1 listopada 2026).
+4. Wgraj 6 kadrów od najtrudniejszego (1) do najłatwiejszego (6). Możesz wgrać wszystkie naraz, przeciągnąć plik na miejsce kadru i zmieniać kolejność strzałkami. Przeglądarka zmniejsza zdjęcia do 1920 px szerokości i zapisuje je jako WebP.
+5. Opcjonalnie dodaj plakat albo okładkę, którą gracze zobaczą po zakończeniu gry.
 6. Zapisz. Zagadka pojawi się o północy czasu polskiego w wybranym dniu.
 
-Bazę podpowiedzi edytujesz w „Tytuły filmów” i „Tytuły gier”. Tytułu użytego w zagadce nie da się usunąć.
+Wskazówki do kadrów:
+
+- W trybie gier pierwszy kadr może być mocno przybliżonym wycinkiem, a kolejne coraz szersze.
+- Używaj tylko obrazów, do których masz prawa. Projekt nie pobiera obrazów z internetu.
+- Zmiana opublikowanej zagadki jest od razu widoczna dla graczy.
+
+### Baza tytułów
+
+Podpowiedzi edytujesz w panelu w „Tytuły filmów” i „Tytuły gier”. Tytułu użytego w zagadce nie da się usunąć. Startowa baza jest w `data/*.json` w formacie wierszy `[tytuł polski, tytuł oryginalny, rok, platforma]` (pusty tytuł oryginalny oznacza, że jest taki sam jak polski).
+
+Podpięcie TMDB albo IGDB sprowadza się do zapisu rekordów w tabeli `titles` w Convex (pola `mode`, `title`, `originalTitle`, `year`, `platform`), na przykład w nowej akcji Convex wzorowanej na `convex/seed.ts`. Reszta aplikacji nie wymaga zmian.
 
 ## Polecenia
 
-| Polecenie               | Opis                      |
-| ----------------------- | ------------------------- |
-| `npm run dev`           | serwer deweloperski       |
-| `npm run build`         | build produkcyjny         |
-| `npm test`              | testy jednostkowe         |
-| `npm run test:coverage` | testy z raportem pokrycia |
-| `npm run lint`          | ESLint                    |
-| `npm run format:check`  | sprawdzenie formatowania  |
+| Polecenie               | Opis                                             |
+| ----------------------- | ------------------------------------------------ |
+| `npm run dev`           | serwer deweloperski                              |
+| `npm run build`         | build produkcyjny                                |
+| `npm start`             | uruchomienie buildu produkcyjnego                |
+| `npm test`              | testy jednostkowe (Vitest)                       |
+| `npm run test:coverage` | testy jednostkowe z raportem pokrycia            |
+| `npm run test:e2e`      | testy na desktopie i telefonie (Playwright, axe) |
+| `npm run lint`          | ESLint                                           |
+| `npm run format`        | formatowanie (Prettier)                          |
+| `npm run format:check`  | sprawdzenie formatowania                         |
+
+Testy end-to-end potrzebują działającego `npx convex dev`. Przed startem same uruchamiają seed, a serwer Next.js startują, jeśli jeszcze nie działa. Sprawdzają rozgrywkę, archiwum, kopiowanie wyniku, panel admina, kody 404, podgląd linków i audyt dostępności WCAG 2.1 AA w dwóch rozmiarach ekranu: desktop 1440 × 900 i Pixel 7.
+
+## Struktura projektu
+
+```
+app/                  trasy Next.js: gra, archiwum, panel admina, obrazki OG, robots, sitemap
+  admin/actions.ts    akcje serwerowe panelu (sesja i wywołania Convex z sekretem)
+components/
+  game/               kadr, numery kadrów, bilet z próbami, pole odpowiedzi, wynik
+  archive/            lista archiwum
+  modals/             jak grać, statystyki, ustawienia
+  admin/              pulpit, listy, edytor zagadki, baza tytułów
+  ui/                 komponenty shadcn/ui
+convex/
+  schema.ts           tabele titles i puzzles
+  game.ts             zapytania gry (kadry, sprawdzanie odpowiedzi, wynik, archiwum)
+  admin.ts            funkcje panelu chronione sekretem
+  seed.ts             dane startowe i przykładowe zagadki
+lib/                  daty w strefie Europe/Warsaw, wyszukiwarka, logika gry, localStorage, obrazki OG
+data/                 startowa baza tytułów
+e2e/                  testy Playwright
+proxy.ts              ochrona panelu i kody 404 dla nieznanych adresów
+```
+
+## Wdrożenie
+
+1. Utwórz projekt w Convex i wdroż funkcje: `npx convex deploy`. Ustaw w nim `ADMIN_SECRET` (`npx convex env set ADMIN_SECRET ... --prod`).
+2. Wdroż Next.js, na przykład na Vercel. Ustaw `NEXT_PUBLIC_CONVEX_URL` produkcyjnego wdrożenia Convex, `NEXT_PUBLIC_SITE_URL`, `ADMIN_PASSWORD` i ten sam `ADMIN_SECRET`.
+3. Uruchom seed na produkcji (`npx convex run seed:run --prod`), jeśli chcesz zacząć od startowej bazy tytułów. Przykładowe zagadki usuniesz w panelu.
+
+Obrazy z Convex optymalizuje `next/image` (AVIF i WebP), a kolejny kadr ładuje się z wyprzedzeniem.
 
 ## Jak działa ochrona odpowiedzi
 
-Klient dostaje tylko adresy kadrów, które już odsłonił, oraz jeden kolejny do wczytania z wyprzedzeniem. Odpowiedź sprawdza zapytanie `game:checkGuess` na serwerze, a tytuł, rok i plakat zwraca `game:result` dopiero po wygranej albo po 6 próbach. Gra nie ma kont, więc zdeterminowana osoba może sprawdzać tytuły jeden po drugim przez API, tak samo jak w innych grach tego typu.
+Przeglądarka dostaje tylko adresy kadrów, które gracz już odsłonił, oraz jeden kolejny do wczytania z wyprzedzeniem. Odpowiedź sprawdza zapytanie `game:checkGuess` na serwerze, a tytuł, rok i plakat zwraca `game:result` dopiero po wygranej albo po 6 próbach. Gra nie ma kont, więc zdeterminowana osoba może sprawdzać tytuły jeden po drugim przez API, tak samo jak w innych grach tego typu.
+
+## Licencje
+
+Fonty Big Shoulders i Atkinson Hyperlegible Next w `assets/fonts` (używane w obrazkach podglądu linków) są na licencji SIL Open Font License 1.1.
