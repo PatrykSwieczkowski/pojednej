@@ -162,9 +162,10 @@ Zagadka muzyczna to 6 linijek tekstu od najtrudniejszej do najłatwiejszej, wpis
 
 Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`true` włącza, `false` wyłącza). Każdy dodatek jest osobnym commitem, więc można go też usunąć przez `git revert`.
 
-| Przełącznik     | Co robi                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `decadeHint`    | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej |
-| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale        |
-| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                |
-| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś         |
+| Przełącznik     | Co robi                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `decadeHint`    | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej           |
+| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale                  |
+| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                          |
+| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                   |
+| `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów |

@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import Link from "next/link";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber, warsawDate } from "@/lib/date";
-import { visibleStreak } from "@/lib/game";
+import { dailyShareText, statusOf, visibleStreak, type GameState } from "@/lib/game";
+import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
-import { loadStats, playedState, type PlayedState } from "@/lib/storage";
+import { loadGame, loadStats, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
 import { RightIcon, WrongIcon } from "./icons";
 
@@ -103,6 +105,40 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
   );
 }
 
+const ALL_MODES: Mode[] = ["movies", "games", "music"];
+
+function DaySummary({ date }: { date: string }) {
+  const [copied, setCopied] = useState(false);
+  const games = ALL_MODES.map((mode) => [mode, loadGame(mode, date)] as [Mode, GameState]);
+  if (games.some(([, game]) => statusOf(game) === "playing")) return null;
+  const won = games.filter(([, game]) => statusOf(game) === "won").length;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(dailyShareText(puzzleNumber(date), games));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <section
+      aria-label="Podsumowanie dnia"
+      className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-raised px-5 py-3"
+    >
+      <p className="font-display text-2xl font-bold">
+        Komplet na dziś. Trafione: <span className="tabular">{won} z 3</span>
+      </p>
+      <button
+        type="button"
+        onClick={copy}
+        className="inline-flex h-11 items-center rounded-full border-2 border-line px-5 font-display text-lg font-bold text-text transition-colors hover:border-text-soft"
+      >
+        {copied ? "Skopiowano" : "Kopiuj wszystkie wyniki"}
+      </button>
+    </section>
+  );
+}
+
 function Layout({ date, countdown }: { date?: string; countdown: string }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pb-5 sm:px-6 lg:pb-8">
@@ -112,6 +148,7 @@ function Layout({ date, countdown }: { date?: string; countdown: string }) {
         <ModeCard mode="games" date={date} />
         <ModeCard mode="music" date={date} />
       </div>
+      {date && FEATURES.dailySummary && <DaySummary date={date} />}
       <p className="flex items-baseline justify-center gap-3 text-text-soft">
         Nowe zagadki za
         <span className="tabular font-display text-2xl font-bold text-text" role="timer">

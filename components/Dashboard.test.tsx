@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { puzzleNumber, warsawDate } from "@/lib/date";
 import { emptyStats } from "@/lib/game";
 import { saveGame, saveStats } from "@/lib/storage";
@@ -54,5 +54,35 @@ describe("DashboardSkeleton", () => {
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toBeInTheDocument();
     expect(screen.queryByText(/Seans #/)).not.toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("--:--:--");
+  });
+});
+
+describe("DaySummary", () => {
+  it("sums up the day and copies all results once every puzzle is finished", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    const date = warsawDate();
+    const number = puzzleNumber(date);
+    saveGame("movies", date, { attempts: [{ kind: "correct", titleId: "a", label: "A" }], recorded: true });
+    saveGame("games", date, { attempts: [{ kind: "skip" }], recorded: false });
+    const { unmount } = render(<Dashboard />);
+    expect(screen.queryByRole("region", { name: "Podsumowanie dnia" })).not.toBeInTheDocument();
+    unmount();
+    saveGame("games", date, { attempts: Array.from({ length: 6 }, () => ({ kind: "skip" as const })), recorded: true });
+    saveGame("music", date, {
+      attempts: [
+        { kind: "wrong", titleId: "b", label: "B" },
+        { kind: "correct", titleId: "c", label: "C" },
+      ],
+      recorded: true,
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("region", { name: "Podsumowanie dnia" })).toHaveTextContent("Trafione: 2 z 3");
+    await user.click(screen.getByRole("button", { name: "Kopiuj wszystkie wyniki" }));
+    expect(writeText).toHaveBeenCalledWith(
+      `pojednej.com #${number}\n🎬 🟩 ⬛ ⬛ ⬛ ⬛ ⬛\n🎮 ⬜ ⬜ ⬜ ⬜ ⬜ ⬜\n🎵 🟥 🟩 ⬛ ⬛ ⬛ ⬛`,
+    );
+    expect(screen.getByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
   });
 });
