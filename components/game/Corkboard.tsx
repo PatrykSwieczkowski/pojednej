@@ -35,12 +35,12 @@ export function Corkboard({
 }) {
   return (
     <section aria-label={`Tablica: ${show} numer ${number}`} className="corkboard">
-      <div className="relative mx-auto w-fit max-w-full -rotate-1 bg-[#f6f1e4] px-4 pt-3 pb-2 text-ticket-ink shadow-[0_6px_10px_-4px_rgb(0_0_0/0.5)]">
+      <div className="index-card relative mx-auto w-fit max-w-full -rotate-1 px-4 pt-3.5 pb-2 text-[#3a2312] shadow-[0_6px_10px_-4px_rgb(0_0_0/0.5)]">
         <Pin />
-        <p className="font-display text-[2rem] leading-none font-black whitespace-nowrap">
+        <p className="font-display text-[1.875rem] leading-none font-black whitespace-nowrap">
           {show} <span className="tabular">#{number}</span>
         </p>
-        <p className="mt-0.5 text-xs text-ticket-soft">{dateLabel}</p>
+        <p className="mt-1 text-xs text-[#6b4a2c]">{dateLabel}</p>
         {status !== "playing" && (
           <p
             aria-hidden="true"
@@ -77,14 +77,14 @@ export function Corkboard({
                   </span>
                 </span>
               ) : (
-                <span className="text-xs text-[#3d2412]">wolne miejsce</span>
+                <span className="sr-only">jeszcze wolna</span>
               )}
             </li>
           );
         })}
       </ol>
       {footer && (
-        <div className="relative mt-4 bg-[#f6f1e4] px-3 py-2 text-ticket-ink shadow-[0_5px_8px_-3px_rgb(0_0_0/0.5)]">
+        <div className="index-card relative mt-4 px-3 py-2 text-[#3a2312] shadow-[0_5px_8px_-3px_rgb(0_0_0/0.5)]">
           <Pin color="#2b6cb0" />
           {footer}
         </div>

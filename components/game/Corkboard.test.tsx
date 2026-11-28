@@ -19,7 +19,8 @@ describe("Corkboard", () => {
     expect(screen.getByText("Minecraft (2011)")).toBeInTheDocument();
     expect(screen.getByText("Źle:")).toBeInTheDocument();
     expect(screen.getByText("pominięte")).toBeInTheDocument();
-    expect(screen.getAllByText("wolne miejsce")).toHaveLength(4);
+    expect(screen.getAllByText("jeszcze wolna")).toHaveLength(4);
+    expect(screen.queryByText("wolne miejsce")).not.toBeInTheDocument();
     expect(screen.queryByText("KONIEC SESJI")).not.toBeInTheDocument();
   });
 

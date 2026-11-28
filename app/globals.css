@@ -323,17 +323,17 @@ a {
 }
 
 .cinema[data-scene="room"] {
-  --screen-left: 33.789%;
-  --screen-top: 24.554%;
-  --screen-width: 51.953%;
-  --screen-height: 44.42%;
-  --screen-center: 0.5967;
-  --screen-top-ratio: 0.2148;
+  --screen-left: 33.398%;
+  --screen-top: 26.339%;
+  --screen-width: 46.289%;
+  --screen-height: 42.634%;
+  --screen-center: 0.5645;
+  --screen-top-ratio: 0.2305;
   --strip-top: 71%;
-  --phone-scene-w: 181cqw;
+  --phone-scene-w: 203cqw;
   --desktop-scene-min: 100cqw;
-  --phone-view-h: 102cqw;
-  --scene-max: calc((var(--hall-h) * 0.955 - 160px) / 0.4065);
+  --phone-view-h: 106cqw;
+  --scene-max: calc((var(--hall-h) * 0.955 - 160px) / 0.3908);
   background: #14121a;
 }
 
@@ -419,6 +419,14 @@ a {
   box-shadow:
     inset 0 0 18px rgb(60 30 10 / 0.55),
     0 18px 30px -10px rgb(0 0 0 / 0.6);
+}
+
+.index-card {
+  background:
+    linear-gradient(rgb(190 70 60 / 0.55), rgb(190 70 60 / 0.55)) 0 14px / 100% 1px no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 13px, rgb(120 140 160 / 0.22) 13px 14px) 0 15px / 100%
+      calc(100% - 15px) no-repeat,
+    #e8d3a5;
 }
 
 .cinema[data-scene="room"] .cinema-ticket {
