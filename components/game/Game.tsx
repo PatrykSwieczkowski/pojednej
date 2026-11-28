@@ -178,6 +178,7 @@ export function Game({
       <CinemaHall
         scene={SCENE[mode]}
         lights={status === "playing" ? "dim" : "up"}
+        hint={status === "playing" ? puzzle?.hint : null}
         note={
           puzzle?.sample
             ? music

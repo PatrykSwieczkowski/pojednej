@@ -157,3 +157,11 @@ Fonty Big Shoulders i Atkinson Hyperlegible Next w `assets/fonts` (używane w ob
 ## Muzyka i teksty piosenek
 
 Zagadka muzyczna to 6 linijek tekstu od najtrudniejszej do najłatwiejszej, wpisywanych w panelu admina. Teksty piosenek są chronione prawem autorskim, więc wpisuj tylko krótkie cytaty i sprawdź, czy masz prawo ich używać. Baza `data/music.json` zawiera tylko tytuł, rok i wykonawcę. Przykładowe zagadki z seeda mają linijki zastępcze, a nie prawdziwe teksty.
+
+## Pomysły do wyłączenia
+
+Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`true` włącza, `false` wyłącza). Każdy dodatek jest osobnym commitem, więc można go też usunąć przez `git revert`.
+
+| Przełącznik  | Co robi                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `decadeHint` | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej |

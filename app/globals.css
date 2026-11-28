@@ -518,12 +518,24 @@ a {
   transform: translateX(-50%);
 }
 
-.cinema-note {
+.cinema-notes {
   position: absolute;
   z-index: 4;
   top: 8px;
   right: 8px;
+  display: flex;
   max-width: calc(100% - 16px);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.cinema-hint {
+  border: 1px solid var(--accent);
+  font-weight: 700;
+}
+
+.cinema-note {
   border-radius: 6px;
   background: rgb(12 6 9 / 0.78);
   padding: 4px 8px;
@@ -775,7 +787,7 @@ a {
     translate: none;
   }
 
-  .cinema-note {
+  .cinema-notes {
     top: 76px;
   }
 

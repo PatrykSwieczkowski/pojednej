@@ -33,3 +33,13 @@ describe("CinemaHall", () => {
     expect(sources).toEqual([SCENES.room.back, SCENES.room.front]);
   });
 });
+
+describe("CinemaHall notes", () => {
+  it("announces a hint next to the sample note", () => {
+    render(
+      <CinemaHall lights="dim" screen={null} strip={null} ticket={null} note="Przykład" hint="Podpowiedź: lata" />,
+    );
+    expect(screen.getByText("Przykład")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Podpowiedź: lata");
+  });
+});

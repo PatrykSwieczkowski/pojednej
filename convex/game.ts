@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
+import { DECADE_HINT_FROM, FEATURES, decadeHint } from "../lib/features";
 
 const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
@@ -59,7 +60,9 @@ export const puzzle = query({
     const found = await publishedPuzzle(ctx, mode, date);
     if (!found) return null;
     const count = Math.max(1, Math.min(MAX_FRAMES, Math.floor(revealed)));
+    const title = FEATURES.decadeHint && count >= DECADE_HINT_FROM ? await ctx.db.get(found.titleId) : null;
     return {
+      hint: title ? decadeHint(title.year) : null,
       date: found.date,
       number: puzzleNumber(found.date),
       sample: found.sample ?? false,

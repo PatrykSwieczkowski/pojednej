@@ -16,9 +16,11 @@ export function CinemaHall({
   strip,
   ticket,
   note,
+  hint,
 }: {
   scene?: SceneName;
   note?: string;
+  hint?: string | null;
   lights: "dim" | "up";
   screen: ReactNode;
   strip: ReactNode;
@@ -55,7 +57,16 @@ export function CinemaHall({
           <div className="cinema-lights" aria-hidden="true" />
           <div className="cinema-strip">{strip}</div>
         </div>
-        {note && <p className="cinema-note">{note}</p>}
+        {(note || hint) && (
+          <div className="cinema-notes">
+            {note && <p className="cinema-note">{note}</p>}
+            {hint && (
+              <p className="cinema-note cinema-hint" role="status">
+                {hint}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       {ticket && <div className="cinema-ticket">{ticket}</div>}
     </section>

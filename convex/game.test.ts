@@ -181,3 +181,14 @@ describe("music", () => {
     expect(movie?.lines).toEqual([]);
   });
 });
+
+describe("decade hint", () => {
+  it("shows the decade only once the fifth frame is revealed", async () => {
+    const { t } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    expect((await t.query(api.game.puzzle, { ...args, revealed: 4 }))?.hint).toBeNull();
+    expect((await t.query(api.game.puzzle, { ...args, revealed: 5 }))?.hint).toBe(
+      "Podpowiedź: wydane w latach 1990–1999",
+    );
+  });
+});
