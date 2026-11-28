@@ -600,8 +600,51 @@ a {
     display: flex;
   }
 
+  .cinema[data-scene="room"] .sticky-note-head {
+    font-size: 11cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-date {
+    display: none;
+  }
+
+  .cinema[data-scene="room"] .sticky-note li {
+    gap: 1.6cqw;
+    font-size: 7.2cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-number {
+    width: 6.4cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note .attempt-mark {
+    width: 7.6cqw;
+    height: 7.6cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note .attempt-mark svg {
+    width: 5.4cqw;
+    height: 5.4cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-foot {
+    right: 18cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-foot p {
+    font-size: 6cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-foot [role="timer"] {
+    font-size: 8cqw;
+  }
+
+  .cinema[data-scene="room"] .sticky-note-stamp {
+    font-size: 6.5cqw;
+  }
+
   .cinema[data-scene="room"] .cinema-strip {
-    --strip-r: calc(84.2% - clamp(190px, 12.5%, 300px) - 14px);
+    --strip-r: calc(79.5% - clamp(200px, 13%, 280px) - 14px);
     --strip-w: min(28rem, calc(var(--strip-r) - var(--screen-left) - 1.5%));
     left: min(
       calc(var(--screen-left) + var(--screen-width) / 2 - var(--strip-w) / 2),
@@ -614,8 +657,9 @@ a {
   .cinema[data-scene="room"] ~ .answer-bar {
     --room-w: max(100vw, calc(100dvh * 512 / 448));
     --room-x: clamp(calc(100vw - var(--room-w)), calc(50vw - var(--room-w) * 0.5645), 0px);
-    --note-left: calc(var(--room-x) + var(--room-w) * 0.842 - clamp(190px, calc(var(--room-w) * 0.125), 300px));
-    --bar-w: min(40rem, calc(100vw - 2rem));
+    --note-left: calc(var(--room-x) + var(--room-w) * 0.795 - clamp(200px, calc(var(--room-w) * 0.13), 280px));
+    --bar-w: min(40rem, calc(100vw - 2rem), calc(var(--note-left) - 2rem));
+    width: var(--bar-w);
     left: max(1rem, min(calc(50vw - var(--bar-w) / 2), calc(var(--note-left) - 16px - var(--bar-w))));
     translate: none;
   }
@@ -670,6 +714,18 @@ a {
     );
   }
 
+  .cinema[data-scene="room"] .cinema-scene,
+  .cinema[data-scene="room"] .cinema-ticket {
+    --scene-y: max(
+      calc(100cqh - var(--scene-w) * 0.875),
+      min(
+        calc(var(--top-gap) - var(--scene-w) * var(--screen-top-ratio)),
+        calc(100cqh - 188px - var(--scene-w) * var(--strip-abs)),
+        max(calc(8px - var(--scene-w) * var(--screen-top-ratio)), calc(100cqh - 290px - var(--scene-w) * 0.6125))
+      )
+    );
+  }
+
   .cinema-ticket {
     position: absolute;
     left: clamp(16px, 3vw, 56px);
@@ -682,14 +738,15 @@ a {
   }
 
   .cinema[data-scene="room"] .cinema-ticket {
-    --note-w: clamp(190px, calc(var(--scene-w) * 0.125), 300px);
-    left: calc(var(--scene-x) + var(--scene-w) * 0.842 - var(--note-w));
-    top: calc(var(--scene-y) + var(--scene-w) * 0.875 * 0.742);
+    --note-top: calc(var(--scene-y) + var(--scene-w) * 0.875 * 0.7);
+    --note-w: min(clamp(200px, calc(var(--scene-w) * 0.13), 280px), calc((100cqh - var(--note-top) - 14px) * 70 / 69));
+    left: calc(var(--scene-x) + var(--scene-w) * 0.795 - var(--note-w));
+    top: var(--note-top);
     bottom: auto;
     width: var(--note-w);
-    transform: translateY(-100%) rotate(-2deg);
-    transform-origin: 100% 100%;
-    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+    transform: rotate(-1.5deg);
+    transform-origin: 50% 0;
+    filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
   }
 }
 
