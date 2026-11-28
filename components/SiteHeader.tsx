@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
-import { HelpIcon, SettingsIcon, StatsIcon } from "./icons";
+import { ArchiveIcon, HelpIcon, SettingsIcon, StatsIcon } from "./icons";
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -28,7 +28,7 @@ export function SiteHeader({
 }: {
   mode: Mode;
   onHelp: () => void;
-  onStats?: () => void;
+  onStats: () => void;
   onSettings: () => void;
 }) {
   return (
@@ -64,11 +64,17 @@ export function SiteHeader({
         <IconButton label="Jak grać" onClick={onHelp}>
           <HelpIcon />
         </IconButton>
-        {onStats && (
-          <IconButton label="Statystyki" onClick={onStats}>
-            <StatsIcon />
-          </IconButton>
-        )}
+        <Link
+          href={`/archive/${mode}`}
+          aria-label="Archiwum"
+          title="Archiwum"
+          className="grid size-11 place-items-center rounded-full text-text-soft transition-colors hover:bg-raised hover:text-text"
+        >
+          <ArchiveIcon />
+        </Link>
+        <IconButton label="Statystyki" onClick={onStats}>
+          <StatsIcon />
+        </IconButton>
         <IconButton label="Ustawienia" onClick={onSettings}>
           <SettingsIcon />
         </IconButton>

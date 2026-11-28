@@ -1,0 +1,61 @@
+import { render, screen } from "@testing-library/react";
+import { Suspense } from "react";
+import { describe, expect, it, vi } from "vitest";
+import NotFound from "../not-found";
+import ArchiveGameRoutePage from "./[mode]/[number]/page";
+import ArchivePage, { generateStaticParams } from "./[mode]/page";
+
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+vi.mock("@/components/AppShell", () => ({
+  ArchiveListPage: ({ mode }: { mode: string }) => <p>archiwum {mode}</p>,
+  ArchiveGamePage: ({ mode, number }: { mode: string; number: number }) => (
+    <p>
+      zagadka {mode} {number}
+    </p>
+  ),
+  GameSkeleton: () => <p>ładowanie</p>,
+}));
+
+async function resolve(element: React.ReactElement) {
+  const inner = (element.props as { children: React.ReactElement }).children;
+  const Component = inner.type as (props: unknown) => Promise<React.ReactElement>;
+  return Component(inner.props);
+}
+
+describe("archive routes", () => {
+  it("prerenders both modes", () => {
+    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
+  });
+
+  it("renders the archive list for a valid mode", async () => {
+    const page = ArchivePage({ params: Promise.resolve({ mode: "games" }) } as never);
+    render(<Suspense>{await resolve(page)}</Suspense>);
+    expect(screen.getByText("archiwum games")).toBeInTheDocument();
+  });
+
+  it("returns not found for an unknown mode", async () => {
+    const page = ArchivePage({ params: Promise.resolve({ mode: "films" }) } as never);
+    await expect(resolve(page)).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("renders an archive puzzle and rejects bad numbers", async () => {
+    const ok = ArchiveGameRoutePage({ params: Promise.resolve({ mode: "movies", number: "27" }) } as never);
+    render(<>{await resolve(ok)}</>);
+    expect(screen.getByText("zagadka movies 27")).toBeInTheDocument();
+    for (const number of ["0", "abc", "07", "1.5"]) {
+      const bad = ArchiveGameRoutePage({ params: Promise.resolve({ mode: "movies", number }) } as never);
+      await expect(resolve(bad)).rejects.toThrow("NOT_FOUND");
+    }
+  });
+
+  it("shows a Polish not found page", () => {
+    render(<NotFound />);
+    expect(screen.getByRole("heading", { name: "Nie ma takiego seansu" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dzisiejszy seans" })).toHaveAttribute("href", "/");
+  });
+});

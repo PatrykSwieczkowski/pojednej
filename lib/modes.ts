@@ -1,5 +1,9 @@
 import type { Mode } from "./search";
 
+export function isMode(value: string): value is Mode {
+  return value === "movies" || value === "games";
+}
+
 export const MODES: Record<
   Mode,
   {
@@ -11,6 +15,7 @@ export const MODES: Record<
     placeholder: string;
     frameAlt: string;
     missing: string;
+    firstWin: string;
   }
 > = {
   movies: {
@@ -22,6 +27,7 @@ export const MODES: Record<
     placeholder: "Wpisz tytuł filmu",
     frameAlt: "Kadr z filmu",
     missing: "Dzisiejszy seans jeszcze się nie zaczął",
+    firstWin: "Wygraj pierwszy seans, a tu pojawi się rozkład prób.",
   },
   games: {
     label: "Gry",
@@ -32,5 +38,6 @@ export const MODES: Record<
     placeholder: "Wpisz tytuł gry",
     frameAlt: "Zrzut ekranu z gry",
     missing: "Dzisiejsza sesja jeszcze się nie zaczęła",
+    firstWin: "Wygraj pierwszą sesję, a tu pojawi się rozkład prób.",
   },
 };

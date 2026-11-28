@@ -1,4 +1,4 @@
-import { emptyGame, emptyStats, type GameState, type Stats } from "./game";
+import { emptyGame, emptyStats, statusOf, type GameState, type Stats } from "./game";
 import type { Mode } from "./search";
 
 const PREFIX = "pojednej:v1";
@@ -32,6 +32,18 @@ export function loadGame(mode: Mode, date: string, archive = false): GameState {
 
 export function saveGame(mode: Mode, date: string, game: GameState, archive = false) {
   write(gameKey(mode, date, archive), game);
+}
+
+export type PlayedState = { status: "won" | "lost" | "playing"; attempts: number } | null;
+
+export function playedState(mode: Mode, date: string): PlayedState {
+  for (const archive of [false, true]) {
+    const game = loadGame(mode, date, archive);
+    if (game.attempts.length === 0) continue;
+    const status = statusOf(game);
+    return { status, attempts: game.attempts.length };
+  }
+  return null;
 }
 
 export function loadStats(mode: Mode): Stats {

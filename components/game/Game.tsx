@@ -37,11 +37,13 @@ export function Game({
   date,
   archive = false,
   onDayChange,
+  onStats,
 }: {
   mode: Mode;
   date: string;
   archive?: boolean;
   onDayChange?: () => void;
+  onStats?: () => void;
 }) {
   const copy = MODES[mode];
   const convex = useConvex();
@@ -135,7 +137,13 @@ export function Game({
 
       <div className="space-y-5 lg:row-span-2">
         {status !== "playing" && (
-          <ResultPanel result={result} status={status} attemptsUsed={game.attempts.length} share={share} />
+          <ResultPanel
+            result={result}
+            status={status}
+            attemptsUsed={game.attempts.length}
+            share={share}
+            onStats={onStats}
+          />
         )}
         <Ticket
           show={copy.show}

@@ -90,7 +90,7 @@ describe("ResultPanel", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     render(<ResultPanel result={result} status="won" attemptsUsed={2} share="pojednej.com 🎮 #3" />);
-    expect(screen.getByText("Trafione w 2. rzędzie")).toBeInTheDocument();
+    expect(screen.getByText("Trafione w 2. próbie")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Wiedźmin 3: Dziki Gon" })).toBeInTheDocument();
     expect(screen.getByText("2015, The Witcher 3: Wild Hunt, PC")).toBeInTheDocument();
     expect(screen.getByAltText("Plakat: Wiedźmin 3: Dziki Gon")).toBeInTheDocument();
