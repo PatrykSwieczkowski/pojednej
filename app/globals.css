@@ -330,9 +330,9 @@ a {
   --screen-center: 0.6357;
   --screen-top-ratio: 0.2539;
   --strip-top: 60.4%;
-  --phone-scene-w: 280cqw;
-  --desktop-scene-min: 118cqw;
-  --phone-view-h: 122cqw;
+  --phone-scene-w: 322cqw;
+  --desktop-scene-min: 150cqw;
+  --phone-view-h: 110cqw;
   background: #0f0d14;
 }
 
@@ -405,6 +405,28 @@ a {
   filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.65));
 }
 
+.corkboard {
+  position: relative;
+  padding: 18px 16px 20px;
+  border: 10px solid #6e4424;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(90 55 25 / 0.35) 0 1px, transparent 1.6px) 0 0 / 7px 9px,
+    radial-gradient(circle at 70% 60%, rgb(255 230 190 / 0.25) 0 1px, transparent 1.6px) 0 0 / 11px 8px,
+    radial-gradient(circle at 40% 80%, rgb(70 40 15 / 0.3) 0 1.2px, transparent 1.8px) 0 0 / 13px 12px,
+    #b8875a;
+  box-shadow:
+    inset 0 0 18px rgb(60 30 10 / 0.55),
+    0 18px 30px -10px rgb(0 0 0 / 0.6);
+}
+
+.cinema[data-scene="room"] .cinema-ticket {
+  width: min(calc(100% - 24px), 26rem);
+  margin-top: -28px;
+  transform: rotate(-0.8deg);
+  transform-origin: 50% 0;
+}
+
 .cinema-lights {
   position: absolute;
   inset: 0;
@@ -444,6 +466,15 @@ a {
     padding: 0;
     transform: rotate(-6deg);
     transform-origin: 0 100%;
+  }
+
+  .cinema[data-scene="room"] .cinema-ticket {
+    top: clamp(20px, 4vh, 48px);
+    bottom: auto;
+    left: clamp(16px, 2.5vw, 48px);
+    width: clamp(250px, 21vw, 330px);
+    transform: rotate(-1.5deg);
+    transform-origin: 50% 0;
   }
 }
 

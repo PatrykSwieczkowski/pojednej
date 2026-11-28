@@ -14,6 +14,7 @@ import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
 import { ResultPanel } from "./ResultPanel";
+import { Corkboard } from "./Corkboard";
 import { Ticket } from "./Ticket";
 
 function Countdown({ label, onElapsed }: { label: string; onElapsed: () => void }) {
@@ -120,6 +121,7 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
+  const AttemptsBoard = mode === "games" ? Corkboard : Ticket;
 
   return (
     <>
@@ -134,7 +136,7 @@ export function Game({
           <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
         }
         ticket={
-          <Ticket
+          <AttemptsBoard
             show={copy.show}
             number={number}
             dateLabel={formatPolishDate(date)}

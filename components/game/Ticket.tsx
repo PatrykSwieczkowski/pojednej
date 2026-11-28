@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import { RightIcon, SkipIcon, WrongIcon } from "../icons";
 
-function AttemptMark({ attempt }: { attempt: Attempt }) {
+export function AttemptMark({ attempt }: { attempt: Attempt }) {
   if (attempt.kind === "wrong")
     return (
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#b3261e] text-white">
