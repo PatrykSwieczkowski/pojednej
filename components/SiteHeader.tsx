@@ -50,11 +50,11 @@ export function SiteHeader({
             >
               <ArchiveIcon />
             </Link>
-            <IconButton label="Statystyki" onClick={onStats}>
-              <StatsIcon />
-            </IconButton>
           </>
         )}
+        <IconButton label="Statystyki" onClick={onStats}>
+          <StatsIcon />
+        </IconButton>
         <IconButton label="Ustawienia" onClick={onSettings}>
           <SettingsIcon />
         </IconButton>

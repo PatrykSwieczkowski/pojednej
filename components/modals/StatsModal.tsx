@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { MAX_ATTEMPTS, visibleStreak, winRate } from "@/lib/game";
 import { warsawDate, puzzleNumber } from "@/lib/date";
 import { MODES } from "@/lib/modes";
@@ -16,7 +17,18 @@ function Figure({ value, label }: { value: string | number; label: string }) {
   );
 }
 
-export function StatsModal({ mode, open, onClose }: { mode: Mode; open: boolean; onClose: () => void }) {
+export function StatsModal({
+  mode: initial,
+  open,
+  onClose,
+  switchable = false,
+}: {
+  mode: Mode;
+  open: boolean;
+  onClose: () => void;
+  switchable?: boolean;
+}) {
+  const [mode, setMode] = useState(initial);
   const stats = loadStats(mode);
   const today = warsawDate();
   const todayNumber = puzzleNumber(today);
@@ -27,48 +39,67 @@ export function StatsModal({ mode, open, onClose }: { mode: Mode; open: boolean;
 
   return (
     <Modal open={open} title={`Statystyki: ${MODES[mode].label}`} onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-        <Figure value={stats.played} label="Rozegrane" />
-        <Figure value={`${winRate(stats)}%`} label="Wygrane" />
-        <Figure value={visibleStreak(stats, todayNumber)} label="Seria" />
-        <Figure value={stats.maxStreak} label="Najdłuższa seria" />
-      </dl>
+      <div data-mode={mode}>
+        {switchable && (
+          <div role="group" aria-label="Tryb statystyk" className="mb-5 flex gap-2">
+            {(Object.keys(MODES) as Mode[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={key === mode}
+                onClick={() => setMode(key)}
+                className={`h-9 rounded-full px-4 font-display text-lg font-bold transition-colors ${
+                  key === mode ? "bg-accent text-accent-ink" : "border border-line text-text-soft hover:text-text"
+                }`}
+              >
+                {MODES[key].label}
+              </button>
+            ))}
+          </div>
+        )}
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+          <Figure value={stats.played} label="Rozegrane" />
+          <Figure value={`${winRate(stats)}%`} label="Wygrane" />
+          <Figure value={visibleStreak(stats, todayNumber)} label="Seria" />
+          <Figure value={stats.maxStreak} label="Najdłuższa seria" />
+        </dl>
 
-      <h3 className="mt-7 mb-3 font-display text-xl font-bold">Wygrane według próby</h3>
-      {stats.won === 0 ? (
-        <p className="text-text-soft">{MODES[mode].firstWin}</p>
-      ) : (
-        <ol className="space-y-1.5" aria-label="Rozkład wygranych według numeru próby">
-          {stats.distribution.slice(0, MAX_ATTEMPTS).map((count, index) => {
-            const current = index === highlight;
-            return (
-              <li key={index} className="flex items-center gap-3" title={`Próba ${index + 1}: ${count}`}>
-                <span className="tabular w-4 shrink-0 text-right font-display text-lg font-bold text-text-soft">
-                  {index + 1}
-                </span>
-                <span className="flex h-7 flex-1 items-center gap-2">
-                  <span
-                    className={`h-full rounded-r-[4px] ${current ? "bg-accent" : "bg-ticket-deep/70"}`}
-                    style={{ width: count === 0 ? "2px" : `${Math.max(4, (count / max) * 100)}%` }}
-                  />
-                  <span className={`tabular text-sm ${current ? "font-bold text-text" : "text-text-soft"}`}>
-                    {count}
-                    <span className="sr-only"> {count === 1 ? "wygrana" : "wygranych"}</span>
+        <h3 className="mt-7 mb-3 font-display text-xl font-bold">Wygrane według próby</h3>
+        {stats.won === 0 ? (
+          <p className="text-text-soft">{MODES[mode].firstWin}</p>
+        ) : (
+          <ol className="space-y-1.5" aria-label="Rozkład wygranych według numeru próby">
+            {stats.distribution.slice(0, MAX_ATTEMPTS).map((count, index) => {
+              const current = index === highlight;
+              return (
+                <li key={index} className="flex items-center gap-3" title={`Próba ${index + 1}: ${count}`}>
+                  <span className="tabular w-4 shrink-0 text-right font-display text-lg font-bold text-text-soft">
+                    {index + 1}
                   </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {losses > 0 && (
-        <p className="mt-3 text-sm text-text-soft">
-          Przegrane: <span className="tabular">{losses}</span>
+                  <span className="flex h-7 flex-1 items-center gap-2">
+                    <span
+                      className={`h-full rounded-r-[4px] ${current ? "bg-accent" : "bg-ticket-deep/70"}`}
+                      style={{ width: count === 0 ? "2px" : `${Math.max(4, (count / max) * 100)}%` }}
+                    />
+                    <span className={`tabular text-sm ${current ? "font-bold text-text" : "text-text-soft"}`}>
+                      {count}
+                      <span className="sr-only"> {count === 1 ? "wygrana" : "wygranych"}</span>
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {losses > 0 && (
+          <p className="mt-3 text-sm text-text-soft">
+            Przegrane: <span className="tabular">{losses}</span>
+          </p>
+        )}
+        <p className="mt-6 text-sm text-text-soft">
+          Statystyki liczą tylko codzienne zagadki i zapisują się w tej przeglądarce. Archiwum nie zmienia serii.
         </p>
-      )}
-      <p className="mt-6 text-sm text-text-soft">
-        Statystyki liczą tylko codzienne zagadki i zapisują się w tej przeglądarce. Archiwum nie zmienia serii.
-      </p>
+      </div>
     </Modal>
   );
 }

@@ -25,11 +25,11 @@ vi.mock("./archive/ArchiveList", () => ({
 }));
 
 describe("SiteHeader", () => {
-  it("leads the logo to the dashboard and hides mode tools there", () => {
+  it("leads the logo to the dashboard and hides the archive there", () => {
     render(<SiteHeader onHelp={vi.fn()} onStats={vi.fn()} onSettings={vi.fn()} />);
     expect(screen.getByRole("link", { name: "pojednej.com, strona główna" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("link", { name: "Archiwum" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Statystyki" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Statystyki" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
@@ -114,7 +114,11 @@ describe("app shell", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { name: "Filmy" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gry" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Statystyki" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Statystyki" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Muzyka" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Muzyka" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Muzyka" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders a skeleton placeholder", async () => {

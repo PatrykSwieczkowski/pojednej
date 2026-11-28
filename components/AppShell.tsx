@@ -53,7 +53,7 @@ function Shell({
       </main>
       <HowToPlay open={panel === "help"} onClose={close} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
-      {panel === "stats" && mode && <StatsModal mode={mode} open onClose={close} />}
+      {panel === "stats" && <StatsModal mode={mode ?? "movies"} switchable={!mode} open onClose={close} />}
     </div>
   );
 }
