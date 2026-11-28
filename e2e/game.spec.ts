@@ -118,7 +118,7 @@ test("the logo leads to a dashboard with both puzzles and today's result", async
   await expect(page.getByText("KONIEC SEANSU")).toBeVisible();
   await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText("Tym razem się nie udało")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zobacz wynik: Filmy" })).toBeVisible();
   await page.getByRole("link", { name: "Zagraj: Gry" }).click();
   await expect(page).toHaveURL(/\/games$/);
   await expect(page.locator("figure img").first()).toBeVisible();

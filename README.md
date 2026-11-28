@@ -11,7 +11,7 @@ Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu.
 - Statystyki, serie i stan gry zapisują się w przeglądarce, osobno dla filmów i gier.
 - Archiwum pozwala zagrać w poprzednie zagadki bez wpływu na serię.
 
-Tryby: Filmy (`/`) i Gry (`/games`). Archiwum: `/archive/movies` i `/archive/games`. Panel admina: `/admin`.
+Strona główna (`/`) to pulpit z dzisiejszymi zagadkami obu trybów. Tryby: Filmy (`/movies`) i Gry (`/games`). Archiwum: `/archive/movies` i `/archive/games`. Panel admina: `/admin`.
 
 ## Stack
 
