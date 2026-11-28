@@ -66,6 +66,6 @@ describe("archive routes", () => {
   it("shows a Polish not found page", () => {
     render(<NotFound />);
     expect(screen.getByRole("heading", { name: "Nie ma takiego seansu" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dzisiejszy seans" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Dzisiejsze zagadki" })).toHaveAttribute("href", "/");
   });
 });

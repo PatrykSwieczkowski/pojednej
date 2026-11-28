@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import GamesPage, { metadata as gamesMetadata } from "./games/page";
 import RootLayout, { metadata, viewport } from "./layout";
-import Home from "./page";
+import MoviesPage, { metadata as moviesMetadata } from "./movies/page";
+import Home, { metadata as homeMetadata } from "./page";
 
 vi.mock("next/font/google", () => ({
   Big_Shoulders: () => ({ variable: "font-marquee" }),
@@ -13,6 +14,7 @@ vi.mock("next/font/google", () => ({
 
 vi.mock("@/components/AppShell", () => ({
   DailyPage: ({ mode }: { mode: string }) => <p>tryb {mode}</p>,
+  HomePage: () => <p>pulpit</p>,
 }));
 
 vi.mock("@/components/ConvexClientProvider", () => ({
@@ -20,9 +22,13 @@ vi.mock("@/components/ConvexClientProvider", () => ({
 }));
 
 describe("pages", () => {
-  it("renders the movies and games modes", () => {
+  it("renders the dashboard and both modes", () => {
     render(<Home />);
+    expect(screen.getByText("pulpit")).toBeInTheDocument();
+    expect(homeMetadata.alternates?.canonical).toBe("/");
+    render(<MoviesPage />);
     expect(screen.getByText("tryb movies")).toBeInTheDocument();
+    expect(moviesMetadata.alternates?.canonical).toBe("/movies");
     render(<GamesPage />);
     expect(screen.getByText("tryb games")).toBeInTheDocument();
     expect(gamesMetadata.alternates?.canonical).toBe("/games");

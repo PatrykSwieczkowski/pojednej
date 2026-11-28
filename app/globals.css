@@ -339,6 +339,45 @@ a {
   background: #14121a;
 }
 
+.dash-card {
+  --text: #f4ece4;
+  --text-soft: #e6cfc8;
+  --line: rgb(255 255 255 / 0.22);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: var(--text);
+  color-scheme: dark;
+  background: #120a0c;
+  box-shadow: var(--shadow);
+}
+
+.dash-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(12 6 9 / 0.94), rgb(12 6 9 / 0.62) 48%, rgb(12 6 9 / 0.08) 85%);
+}
+
+.dash-art {
+  z-index: -2;
+  object-fit: cover;
+  image-rendering: pixelated;
+  transition: scale 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dash-card:hover .dash-art,
+.dash-card:focus-within .dash-art {
+  scale: 1.04;
+}
+
 .cinema-view {
   position: relative;
   flex: 1 1 auto;
@@ -665,7 +704,7 @@ a {
   }
 
   .cinema-note {
-    top: 124px;
+    top: 76px;
   }
 
   .scene-header {
@@ -695,23 +734,13 @@ a {
   }
 
   .scene-header header > a {
-    grid-row: 1 / span 2;
     justify-self: start;
   }
 
-  .scene-header nav {
-    grid-row: 1;
-    grid-column: 2;
-    justify-self: end;
-  }
-
   .scene-header header > div:last-child {
-    grid-row: 2;
-    grid-column: 2;
     justify-self: end;
   }
 
-  .scene-header nav ul,
   .scene-header header > div:last-child {
     border-radius: 999px;
     background: rgb(16 8 12 / 0.55);

@@ -6,6 +6,8 @@ import ArchiveTwitter from "./archive/[mode]/twitter-image";
 import GamesOg, { alt as gamesAlt } from "./games/opengraph-image";
 import GamesTwitter from "./games/twitter-image";
 import manifest from "./manifest";
+import MoviesRouteOg from "./movies/opengraph-image";
+import MoviesRouteTwitter from "./movies/twitter-image";
 import MoviesOg, { alt as moviesAlt, contentType, size } from "./opengraph-image";
 import robots from "./robots";
 import sitemap from "./sitemap";
@@ -41,6 +43,8 @@ describe("link previews", () => {
     expect(gamesAlt).toContain("grę wideo");
     expect(renderToStaticMarkup(((await MoviesTwitter()) as unknown as Captured).element)).toBe(moviesHtml);
     expect(renderToStaticMarkup(((await GamesTwitter()) as unknown as Captured).element)).toContain("Sesja");
+    expect(renderToStaticMarkup(((await MoviesRouteOg()) as unknown as Captured).element)).toBe(moviesHtml);
+    expect(renderToStaticMarkup(((await MoviesRouteTwitter()) as unknown as Captured).element)).toBe(moviesHtml);
   });
 
   it("renders the archive preview for its own mode", async () => {
@@ -73,6 +77,7 @@ describe("search engines and install", () => {
     });
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://pojednej.com",
+      "https://pojednej.com/movies",
       "https://pojednej.com/games",
       "https://pojednej.com/archive/movies",
       "https://pojednej.com/archive/games",
@@ -82,7 +87,7 @@ describe("search engines and install", () => {
   it("uses the configured site address without a trailing slash", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://staging.pojednej.com/");
     expect(robots().sitemap).toBe("https://staging.pojednej.com/sitemap.xml");
-    expect(sitemap()[1].url).toBe("https://staging.pojednej.com/games");
+    expect(sitemap()[2].url).toBe("https://staging.pojednej.com/games");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(sitemap()[0].url).toBe("https://pojednej.com");
   });

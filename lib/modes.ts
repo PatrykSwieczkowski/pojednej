@@ -13,6 +13,7 @@ export const MODES: Record<
   {
     label: string;
     path: string;
+    tagline: string;
     show: string;
     next: string;
     ended: string;
@@ -24,7 +25,8 @@ export const MODES: Record<
 > = {
   movies: {
     label: "Filmy",
-    path: "/",
+    path: "/movies",
+    tagline: "Zgadnij film po jednym kadrze",
     show: "Seans",
     next: "Następny seans za",
     ended: "KONIEC SEANSU",
@@ -36,6 +38,7 @@ export const MODES: Record<
   games: {
     label: "Gry",
     path: "/games",
+    tagline: "Zgadnij grę po zrzucie ekranu",
     show: "Sesja",
     next: "Następna sesja za",
     ended: "KONIEC SESJI",

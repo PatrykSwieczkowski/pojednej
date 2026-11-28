@@ -7,6 +7,7 @@ import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
 import { CinemaHall } from "./game/CinemaHall";
+import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
 import { HowToPlay } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
@@ -19,10 +20,12 @@ type Panel = "help" | "settings" | "stats" | null;
 function Shell({
   mode,
   fit = false,
+  fill = false,
   children,
 }: {
-  mode: Mode;
+  mode?: Mode;
   fit?: boolean;
+  fill?: boolean;
   children: (open: (panel: Panel) => void) => ReactNode;
 }) {
   const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
@@ -33,7 +36,10 @@ function Shell({
   };
 
   return (
-    <div data-mode={mode} className={fit ? "relative flex h-dvh flex-col overflow-hidden" : "min-h-dvh"}>
+    <div
+      data-mode={mode}
+      className={fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh"}
+    >
       <div className={fit ? "scene-header" : undefined}>
         <SiteHeader
           mode={mode}
@@ -42,10 +48,12 @@ function Shell({
           onSettings={() => setPanel("settings")}
         />
       </div>
-      <main className={fit ? "flex min-h-0 flex-1 flex-col" : undefined}>{children(setPanel)}</main>
+      <main className={fit ? "flex min-h-0 flex-1 flex-col" : fill ? "flex flex-1 flex-col" : undefined}>
+        {children(setPanel)}
+      </main>
       <HowToPlay open={panel === "help"} onClose={close} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
-      {panel === "stats" && <StatsModal mode={mode} open onClose={close} />}
+      {panel === "stats" && mode && <StatsModal mode={mode} open onClose={close} />}
     </div>
   );
 }
@@ -54,6 +62,11 @@ function DailyGame({ mode, onStats }: { mode: Mode; onStats: () => void }) {
   const [date, setDate] = useState(() => warsawDate());
   const refresh = useCallback(() => setDate(warsawDate()), []);
   return <Game key={`${mode}-${date}`} mode={mode} date={date} onDayChange={refresh} onStats={onStats} />;
+}
+
+export function HomePage() {
+  const mounted = useMounted();
+  return <Shell fill>{() => (mounted ? <Dashboard /> : <DashboardSkeleton />)}</Shell>;
 }
 
 export function DailyPage({ mode }: { mode: Mode }) {

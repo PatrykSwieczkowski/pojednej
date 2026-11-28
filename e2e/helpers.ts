@@ -4,7 +4,7 @@ export async function skipHelp(page: Page) {
   await page.addInitScript(() => localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true })));
 }
 
-export async function openGame(page: Page, path = "/") {
+export async function openGame(page: Page, path = "/movies") {
   await page.goto(path);
   await expect(page.locator("figure img").first()).toBeVisible();
 }

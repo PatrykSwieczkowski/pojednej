@@ -37,6 +37,7 @@ test("unknown pages show the Polish 404", async ({ page }) => {
 test("each mode shares its own link preview and the admin stays out of search engines", async ({ page, request }) => {
   for (const [path, image] of [
     ["/", /\/opengraph-image/],
+    ["/movies", /\/movies\/opengraph-image/],
     ["/games", /\/games\/opengraph-image/],
     ["/archive/games", /\/archive\/games\/opengraph-image/],
   ] as const) {
@@ -57,14 +58,16 @@ test("each mode shares its own link preview and the admin stays out of search en
 });
 
 const ready: Record<string, (page: Page) => Promise<void>> = {
-  "/": (page) => expect(page.locator("figure img").first()).toBeVisible(),
+  "/": (page) => expect(page.getByRole("timer")).not.toHaveText("--:--:--"),
+  "/movies": (page) => expect(page.locator("figure img").first()).toBeVisible(),
   "/games": (page) => expect(page.locator("figure img").first()).toBeVisible(),
   "/archive/movies": (page) => expect(page.locator("main ul li a").first()).toBeVisible(),
   "/admin/login": (page) => expect(page.getByLabel("Hasło")).toBeVisible(),
 };
 
 for (const [name, path] of [
-  ["movies", "/"],
+  ["dashboard", "/"],
+  ["movies", "/movies"],
   ["games", "/games"],
   ["archive", "/archive/movies"],
   ["admin login", "/admin/login"],

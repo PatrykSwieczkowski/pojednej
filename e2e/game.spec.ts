@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { exact, guess, openGame, revealAnswer, skip, skipHelp } from "./helpers";
 
 test("shows how to play on the first visit only", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/movies");
   const dialog = page.getByRole("dialog", { name: "Jak grać" });
   await expect(dialog).toBeVisible();
   await page.getByRole("button", { name: "Zaczynam" }).click();
@@ -13,7 +13,7 @@ test("shows how to play on the first visit only", async ({ page }) => {
 });
 
 test("reveals frames after skips and wrong answers and keeps the game after a reload", async ({ page, browser }) => {
-  const answer = await revealAnswer(browser, "/");
+  const answer = await revealAnswer(browser, "/movies");
   const wrong =
     answer === "Seksmisja"
       ? { query: "mis", label: "Miś (1981)", option: exact("Miś") }
@@ -93,7 +93,7 @@ test("copies the result", async ({ page, context }, info) => {
 
 test("fits the whole game on one screen without scrolling", async ({ page }) => {
   await skipHelp(page);
-  for (const path of ["/", "/games"]) {
+  for (const path of ["/movies", "/games"]) {
     await openGame(page, path);
     const fits = () =>
       page.evaluate(() => ({
@@ -109,4 +109,17 @@ test("fits the whole game on one screen without scrolling", async ({ page }) => 
     await page.evaluate(() => localStorage.clear());
     await page.addInitScript(() => localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true })));
   }
+});
+
+test("the logo leads to a dashboard with both puzzles and today's result", async ({ page }) => {
+  await skipHelp(page);
+  await openGame(page, "/movies");
+  await skip(page, 6);
+  await expect(page.getByText("KONIEC SEANSU")).toBeVisible();
+  await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Tym razem się nie udało")).toBeVisible();
+  await page.getByRole("link", { name: "Zagraj: Gry" }).click();
+  await expect(page).toHaveURL(/\/games$/);
+  await expect(page.locator("figure img").first()).toBeVisible();
 });
