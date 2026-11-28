@@ -29,7 +29,7 @@ export function FrameStrip({
                 ? "bg-accent text-accent-ink"
                 : open
                   ? "bg-ticket text-ticket-ink hover:-translate-y-0.5"
-                  : "border-2 border-dashed border-line text-text-soft/70"
+                  : "border-2 border-dashed border-line bg-ground/85 text-text-soft"
             }`}
           >
             {index + 1}

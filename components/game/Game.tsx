@@ -9,6 +9,7 @@ import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, saveGame, saveStats } from "@/lib/storage";
+import { CinemaHall } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
@@ -121,21 +122,33 @@ export function Game({
   const share = shareText(mode, number, game, archive);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-5 px-4 pb-36 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:pb-16">
+    <>
       <h1 className="sr-only">
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
-      <div className="space-y-4">
-        <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
-        <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
-        {puzzle?.sample && (
-          <p className="text-sm text-text-soft">
-            Przykładowa zagadka z kadrami zastępczymi. Prawdziwe kadry dodasz w panelu admina.
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-5 lg:row-span-2">
+      <CinemaHall
+        lights={status === "playing" ? "dim" : "up"}
+        screen={<FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />}
+        strip={
+          <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
+        }
+        ticket={
+          <Ticket
+            show={copy.show}
+            number={number}
+            dateLabel={formatPolishDate(date)}
+            attempts={game.attempts}
+            status={status}
+            endedLabel={copy.ended}
+            footer={
+              !archive && status !== "playing" ? (
+                <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
+              ) : undefined
+            }
+          />
+        }
+      />
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-8 pb-40 sm:px-6 lg:pb-32">
         {status !== "playing" && (
           <ResultPanel
             result={result}
@@ -145,38 +158,28 @@ export function Game({
             onStats={onStats}
           />
         )}
-        <Ticket
-          show={copy.show}
-          number={number}
-          dateLabel={formatPolishDate(date)}
-          attempts={game.attempts}
-          status={status}
-          endedLabel={copy.ended}
-          footer={
-            !archive && status !== "playing" ? (
-              <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
-            ) : undefined
-          }
-        />
-        {status === "playing" && (
-          <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <div className="mx-auto max-w-xl lg:max-w-none">
-              <GuessInput
-                titles={titles}
-                placeholder={copy.placeholder}
-                disabled={pending || !titles}
-                excluded={excluded}
-                shakeKey={shakeKey}
-                onGuess={guess}
-                onSkip={() => commit({ kind: "skip" })}
-              />
-            </div>
-          </div>
+        {puzzle?.sample && (
+          <p className="text-center text-sm text-text-soft">
+            Przykładowa zagadka z kadrami zastępczymi. Prawdziwe kadry dodasz w panelu admina.
+          </p>
         )}
       </div>
+      {status === "playing" && (
+        <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1.25rem)] sm:left-1/2 sm:w-[min(38rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+          <GuessInput
+            titles={titles}
+            placeholder={copy.placeholder}
+            disabled={pending || !titles}
+            excluded={excluded}
+            shakeKey={shakeKey}
+            onGuess={guess}
+            onSkip={() => commit({ kind: "skip" })}
+          />
+        </div>
+      )}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-    </div>
+    </>
   );
 }

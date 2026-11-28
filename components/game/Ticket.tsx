@@ -49,7 +49,7 @@ export function Ticket({
       aria-label={`Bilet: ${show} numer ${number}`}
       className="ticket-notch relative overflow-hidden rounded-[14px] bg-ticket text-ticket-ink shadow-(--shadow)"
     >
-      <div className="flex min-h-[4.25rem] items-end justify-between gap-3 px-5 pt-4 pb-3">
+      <div className="flex min-h-[4.25rem] flex-wrap items-end justify-between gap-x-3 gap-y-1.5 px-5 pt-4 pb-3">
         <p className="font-display text-[2.25rem] leading-[0.9] font-black tracking-[-0.01em] whitespace-nowrap sm:text-[2.5rem]">
           {show} <span className="tabular">#{number}</span>
         </p>

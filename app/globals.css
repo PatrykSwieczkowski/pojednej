@@ -48,11 +48,13 @@
 
 [data-mode="movies"] {
   --accent: var(--accent-movies);
+  --screen-light: rgb(255 196 120 / 0.42);
 }
 
 [data-mode="games"] {
   --accent: var(--accent-games);
   --screen-glow: rgb(79 214 222 / 0.14);
+  --screen-light: rgb(110 220 230 / 0.36);
 }
 
 :root:has(.admin-shell) {
@@ -290,6 +292,227 @@ a {
 
 .animate-stamp {
   animation: stamp 520ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+}
+
+.cinema {
+  --ground: #1c1016;
+  --raised: #29171f;
+  --line: #4a2d36;
+  --text: #f4ece4;
+  --text-soft: #d7b8b0;
+  --focus: var(--accent);
+  --hall-h: clamp(600px, calc(100dvh - 72px), 1000px);
+  --screen-w: min(calc(100vw - 64px), 1040px);
+  --drape: clamp(10px, 2.2vw, 36px);
+  --valance: clamp(12px, 1.8vw, 26px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color-scheme: dark;
+  padding: 14px 16px 0;
+  background:
+    radial-gradient(ellipse 55% 40% at 50% 24%, var(--screen-light, rgb(255 196 120 / 0.4)), transparent 72%),
+    linear-gradient(#090407, #120810 45%, #0a0406);
+}
+
+.cinema-wall {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  width: 26%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 42% 30%, rgb(255 205 150 / 0.4) 0 3px, rgb(255 190 120 / 0.14) 4px, transparent 28px),
+    radial-gradient(circle at 70% 26%, rgb(255 205 150 / 0.35) 0 2px, rgb(255 190 120 / 0.12) 3px, transparent 20px),
+    linear-gradient(90deg, #1f0d16, #140910 70%, #0e060a);
+  transition: filter 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cinema-wall[data-side="left"] {
+  left: 0;
+  clip-path: polygon(0 0, 100% 9%, 100% 58%, 0 100%);
+}
+
+.cinema-wall[data-side="right"] {
+  right: 0;
+  transform: scaleX(-1);
+  clip-path: polygon(0 0, 100% 9%, 100% 58%, 0 100%);
+}
+
+.cinema-stage {
+  position: relative;
+  z-index: 2;
+  width: var(--screen-w);
+  margin-inline: auto;
+  padding: var(--valance) var(--drape) 0;
+}
+
+.cinema-stage::before,
+.cinema-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -6%;
+  width: calc(var(--drape) + 8px);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 60%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(90deg, #340c19 0 5px, #5b1a2d 9px, #2a0913 15px);
+  transition: filter 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cinema-stage::before {
+  left: 0;
+  border-bottom-right-radius: 70% 12%;
+}
+
+.cinema-stage::after {
+  right: 0;
+  transform: scaleX(-1);
+  border-bottom-right-radius: 70% 12%;
+}
+
+.cinema-valance {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: calc(var(--valance) + 9px);
+  background:
+    linear-gradient(rgb(0 0 0 / 0.35), transparent 60%, rgb(0 0 0 / 0.3)),
+    repeating-linear-gradient(90deg, #3d0f1e 0 7px, #62203a 13px, #3d0f1e 20px);
+  mask:
+    radial-gradient(circle at 50% 0, #000 68%, transparent 70%) 0 100% / 26px 9px repeat-x,
+    linear-gradient(#000, #000) top / 100% calc(100% - 9px) no-repeat;
+  transition: filter 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cinema-screen {
+  position: relative;
+  z-index: 2;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 50% / 3.2%;
+  background: #000;
+  box-shadow:
+    0 0 0 clamp(3px, 0.6vw, 8px) #040203,
+    0 20px 80px -10px var(--screen-light, rgb(255 196 120 / 0.4));
+}
+
+.cinema-strip {
+  position: relative;
+  z-index: 6;
+  width: min(100%, 28rem);
+  margin: 12px auto 0;
+}
+
+.cinema-beam {
+  position: absolute;
+  z-index: 1;
+  inset: 6% 0 0;
+  clip-path: polygon(47% 100%, 53% 100%, 74% 0, 26% 0);
+  background: linear-gradient(to top, rgb(255 238 210 / 0.12), rgb(255 238 210 / 0.03) 70%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.cinema-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, rgb(255 244 228 / 0.7) 0.8px, transparent 1.4px),
+    radial-gradient(circle, rgb(255 244 228 / 0.45) 0.6px, transparent 1.2px);
+  background-size:
+    83px 61px,
+    127px 97px;
+  animation: dust 48s linear infinite;
+}
+
+@keyframes dust {
+  from {
+    background-position:
+      0 0,
+      40px 20px;
+  }
+  to {
+    background-position:
+      83px -244px,
+      -87px -368px;
+  }
+}
+
+.cinema-rows {
+  position: relative;
+  z-index: 4;
+  display: block;
+  width: calc(100% + 32px);
+  height: 160px;
+  margin: 2px -16px 0;
+  transition: filter 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cinema-ticket {
+  position: relative;
+  z-index: 7;
+  width: min(calc(100% - 24px), 24rem);
+  margin: -52px auto 0;
+  padding-bottom: 20px;
+  transform: rotate(-2.5deg);
+  transform-origin: 30% 100%;
+  filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.65));
+}
+
+.cinema-lights {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 28% 20% at 10% 26%, rgb(255 214 160 / 0.3), transparent),
+    radial-gradient(ellipse 28% 20% at 90% 26%, rgb(255 214 160 / 0.3), transparent),
+    linear-gradient(rgb(255 220 180 / 0.1), rgb(255 220 180 / 0.05));
+  mix-blend-mode: screen;
+  transition: opacity 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cinema[data-lights="up"] .cinema-lights {
+  opacity: 1;
+}
+
+.cinema[data-lights="up"] .cinema-wall,
+.cinema[data-lights="up"] .cinema-rows,
+.cinema[data-lights="up"] .cinema-valance,
+.cinema[data-lights="up"] .cinema-stage::before,
+.cinema[data-lights="up"] .cinema-stage::after {
+  filter: brightness(1.7) saturate(1.1);
+}
+
+@media (min-width: 1024px) {
+  .cinema {
+    --screen-w: min(64vw, calc((var(--hall-h) * 0.5) * 16 / 9 + 2 * var(--drape)));
+    height: var(--hall-h);
+    padding: clamp(18px, 3vh, 34px) 0 0;
+  }
+
+  .cinema-rows {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 40%;
+    margin: 0;
+  }
+
+  .cinema-ticket {
+    position: absolute;
+    left: clamp(16px, 3vw, 56px);
+    bottom: -14px;
+    width: clamp(310px, 23vw, 360px);
+    margin: 0;
+    padding: 0;
+    transform: rotate(-6deg);
+    transform-origin: 0 100%;
+  }
 }
 
 dialog::backdrop {

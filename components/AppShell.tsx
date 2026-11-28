@@ -83,9 +83,10 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
 
 export function GameSkeleton() {
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="-mx-4 aspect-video bg-black sm:mx-0 sm:rounded-[10px]" />
-      <div className="h-96 rounded-[14px] bg-ticket/20" />
+    <div className="cinema min-h-[70dvh]" aria-hidden="true">
+      <div className="cinema-stage">
+        <div className="cinema-screen" />
+      </div>
     </div>
   );
 }
