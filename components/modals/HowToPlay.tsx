@@ -29,7 +29,7 @@ export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => voi
             Pominięty kadr
           </li>
           <li className="flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-right/15 text-right">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-correct/15 text-correct">
               <RightIcon size={18} />
             </span>
             Trafiony tytuł

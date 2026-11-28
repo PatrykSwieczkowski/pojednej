@@ -1,0 +1,43 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createSessionToken, SESSION_COOKIE } from "./lib/admin/session";
+import { config, proxy } from "./proxy";
+
+const SECRET = "proxy-test-secret-long-enough";
+
+function request(path: string, token?: string) {
+  const req = new NextRequest(new URL(path, "http://localhost:3000"));
+  if (token) req.cookies.set(SESSION_COOKIE, token);
+  return req;
+}
+
+beforeEach(() => {
+  process.env.ADMIN_SECRET = SECRET;
+});
+
+afterEach(() => {
+  delete process.env.ADMIN_SECRET;
+});
+
+describe("admin proxy", () => {
+  it("guards every admin route", () => {
+    expect(config.matcher).toEqual(["/admin", "/admin/:path*"]);
+  });
+
+  it("lets the login page through", async () => {
+    const response = await proxy(request("/admin/login"));
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("redirects visitors without a session to the login page and remembers the target", async () => {
+    const root = await proxy(request("/admin"));
+    expect(root.headers.get("location")).toBe("http://localhost:3000/admin/login");
+    const deep = await proxy(request("/admin/puzzles/movies", "bad.token"));
+    expect(deep.headers.get("location")).toBe("http://localhost:3000/admin/login?next=%2Fadmin%2Fpuzzles%2Fmovies");
+  });
+
+  it("lets signed in admins through", async () => {
+    const response = await proxy(request("/admin/titles/games", await createSessionToken(SECRET)));
+    expect(response.headers.get("location")).toBeNull();
+  });
+});

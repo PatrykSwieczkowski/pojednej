@@ -26,6 +26,32 @@ npm run dev
 
 Seed dodaje bazę tytułów z `data/movies.json` i `data/games.json` oraz po trzy przykładowe zagadki na tryb (dziś i dwa poprzednie dni) z kadrami zastępczymi.
 
+## Panel admina
+
+Panel jest pod `/admin` i chroni go hasło. Skopiuj `.env.example` do `.env.local` (albo dopisz brakujące zmienne) i ustaw:
+
+- `ADMIN_PASSWORD`: hasło do logowania w panelu,
+- `ADMIN_SECRET`: długi losowy ciąg, co najmniej 32 znaki, np. z `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+Ten sam `ADMIN_SECRET` musi znać Convex, bo każda funkcja panelu go sprawdza:
+
+```bash
+npx convex env set ADMIN_SECRET <ten-sam-ciąg>
+```
+
+Sekret zostaje na serwerze: przeglądarka dostaje tylko podpisane ciasteczko sesji `httpOnly`, a zapis do Convex idzie przez akcje serwerowe Next.js.
+
+### Jak dodać zagadkę
+
+1. Zaloguj się na `/admin`. Pulpit pokazuje najbliższe 14 dni dla filmów i gier, a puste dni prowadzą prosto do nowej zagadki na ten dzień.
+2. W sekcji „Odpowiedź” wyszukaj tytuł. Jeśli go nie ma, dodaj go przyciskiem „Nowy tytuł”.
+3. Ustaw datę publikacji albo kliknij „Najbliższy wolny dzień”. Numer zagadki wynika z daty.
+4. Wgraj 6 kadrów, od najtrudniejszego (1) do najłatwiejszego (6). Możesz wgrać wszystkie naraz, przeciągnąć plik na miejsce kadru i zmieniać kolejność strzałkami. Przeglądarka zmniejsza zdjęcia do 1920 px i zapisuje je jako WebP.
+5. Opcjonalnie dodaj plakat albo okładkę, które gracze zobaczą po zakończeniu gry.
+6. Zapisz. Zagadka pojawi się o północy czasu polskiego w wybranym dniu.
+
+Bazę podpowiedzi edytujesz w „Tytuły filmów” i „Tytuły gier”. Tytułu użytego w zagadce nie da się usunąć.
+
 ## Polecenia
 
 | Polecenie               | Opis                      |

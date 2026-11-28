@@ -1,0 +1,259 @@
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { modeValidator } from "./schema";
+import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
+
+const FRAME_COUNT = 6;
+
+function sameText(a: string, b: string) {
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    difference |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return difference === 0;
+}
+
+function assertSecret(secret: string) {
+  const expected = process.env.ADMIN_SECRET;
+  if (!expected || expected.length < 16 || !sameText(secret, expected)) {
+    throw new ConvexError("Brak dostępu do panelu admina.");
+  }
+}
+
+async function storageUrl(ctx: QueryCtx, id: Id<"_storage"> | undefined) {
+  if (!id) return null;
+  const [url, meta] = await Promise.all([ctx.storage.getUrl(id), ctx.db.system.get(id)]);
+  return url ? { id, url, svg: meta?.contentType === "image/svg+xml" } : null;
+}
+
+function summary(puzzle: Doc<"puzzles">, title: Doc<"titles"> | null, today: string) {
+  return {
+    id: puzzle._id,
+    mode: puzzle.mode,
+    date: puzzle.date,
+    number: puzzleNumber(puzzle.date),
+    title: title?.title ?? "Brak tytułu",
+    year: title?.year ?? null,
+    frameCount: puzzle.frames.length,
+    hasPoster: Boolean(puzzle.poster),
+    sample: puzzle.sample ?? false,
+    published: puzzle.date <= today,
+  };
+}
+
+export const overview = query({
+  args: { secret: v.string() },
+  handler: async (ctx, { secret }) => {
+    assertSecret(secret);
+    const today = warsawDate(new Date());
+    const puzzles = await ctx.db.query("puzzles").collect();
+    const titles = await ctx.db.query("titles").collect();
+    const byMode = (mode: Doc<"puzzles">["mode"]) => {
+      const dates = new Set(puzzles.filter((puzzle) => puzzle.mode === mode).map((puzzle) => puzzle.date));
+      const upcoming = [...dates].filter((date) => date > today).sort();
+      return {
+        total: dates.size,
+        scheduled: upcoming.length,
+        hasToday: dates.has(today),
+        lastScheduled: upcoming.at(-1) ?? (dates.has(today) ? today : null),
+        titles: titles.filter((title) => title.mode === mode).length,
+        dates: [...dates].filter((date) => date >= today).sort(),
+      };
+    };
+    return { today, movies: byMode("movies"), games: byMode("games") };
+  },
+});
+
+export const listPuzzles = query({
+  args: { secret: v.string(), mode: modeValidator },
+  handler: async (ctx, { secret, mode }) => {
+    assertSecret(secret);
+    const today = warsawDate(new Date());
+    const puzzles = await ctx.db
+      .query("puzzles")
+      .withIndex("by_mode_date", (q) => q.eq("mode", mode))
+      .order("desc")
+      .collect();
+    return await Promise.all(puzzles.map(async (puzzle) => summary(puzzle, await ctx.db.get(puzzle.titleId), today)));
+  },
+});
+
+export const getPuzzle = query({
+  args: { secret: v.string(), id: v.id("puzzles") },
+  handler: async (ctx, { secret, id }) => {
+    assertSecret(secret);
+    const puzzle = await ctx.db.get(id);
+    if (!puzzle) return null;
+    const title = await ctx.db.get(puzzle.titleId);
+    return {
+      ...summary(puzzle, title, warsawDate(new Date())),
+      titleId: puzzle.titleId,
+      frames: await Promise.all(puzzle.frames.map((frame) => storageUrl(ctx, frame))),
+      poster: await storageUrl(ctx, puzzle.poster),
+    };
+  },
+});
+
+export const generateUploadUrl = mutation({
+  args: { secret: v.string() },
+  handler: async (ctx, { secret }) => {
+    assertSecret(secret);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+async function removeFiles(ctx: MutationCtx, files: (Id<"_storage"> | undefined)[]) {
+  for (const file of files) {
+    if (file) await ctx.storage.delete(file);
+  }
+}
+
+export const savePuzzle = mutation({
+  args: {
+    secret: v.string(),
+    id: v.optional(v.id("puzzles")),
+    mode: modeValidator,
+    date: v.string(),
+    titleId: v.id("titles"),
+    frames: v.array(v.id("_storage")),
+    poster: v.optional(v.id("_storage")),
+  },
+  handler: async (ctx, { secret, id, ...data }) => {
+    assertSecret(secret);
+    if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");
+    if (data.frames.length !== FRAME_COUNT) throw new ConvexError("Zagadka musi mieć dokładnie 6 kadrów.");
+    if (new Set(data.frames).size !== FRAME_COUNT) throw new ConvexError("Każdy kadr musi być innym plikiem.");
+    const title = await ctx.db.get(data.titleId);
+    if (!title || title.mode !== data.mode) throw new ConvexError("Wybierz tytuł z tego samego trybu.");
+    const taken = await ctx.db
+      .query("puzzles")
+      .withIndex("by_mode_date", (q) => q.eq("mode", data.mode).eq("date", data.date))
+      .unique();
+    if (taken && taken._id !== id) {
+      throw new ConvexError(`Na ${data.date} jest już zagadka w tym trybie.`);
+    }
+    if (!id) return await ctx.db.insert("puzzles", { ...data, sample: false });
+    const existing = await ctx.db.get(id);
+    if (!existing) throw new ConvexError("Ta zagadka już nie istnieje.");
+    const kept = new Set<Id<"_storage">>([...data.frames, ...(data.poster ? [data.poster] : [])]);
+    await removeFiles(
+      ctx,
+      [...existing.frames, existing.poster].filter((file) => file && !kept.has(file)),
+    );
+    await ctx.db.replace(id, { ...data, sample: false });
+    return id;
+  },
+});
+
+export const deletePuzzle = mutation({
+  args: { secret: v.string(), id: v.id("puzzles") },
+  handler: async (ctx, { secret, id }) => {
+    assertSecret(secret);
+    const puzzle = await ctx.db.get(id);
+    if (!puzzle) return;
+    await removeFiles(ctx, [...puzzle.frames, puzzle.poster]);
+    await ctx.db.delete(id);
+  },
+});
+
+export const discardUploads = mutation({
+  args: { secret: v.string(), files: v.array(v.id("_storage")) },
+  handler: async (ctx, { secret, files }) => {
+    assertSecret(secret);
+    const puzzles = await ctx.db.query("puzzles").collect();
+    const used = new Set(puzzles.flatMap((puzzle) => [...puzzle.frames, ...(puzzle.poster ? [puzzle.poster] : [])]));
+    await removeFiles(
+      ctx,
+      files.filter((file) => !used.has(file)),
+    );
+  },
+});
+
+export const listTitles = query({
+  args: { secret: v.string(), mode: modeValidator },
+  handler: async (ctx, { secret, mode }) => {
+    assertSecret(secret);
+    const [titles, puzzles] = await Promise.all([
+      ctx.db
+        .query("titles")
+        .withIndex("by_mode", (q) => q.eq("mode", mode))
+        .collect(),
+      ctx.db
+        .query("puzzles")
+        .withIndex("by_mode_date", (q) => q.eq("mode", mode))
+        .collect(),
+    ]);
+    const usage = new Map<string, number>();
+    for (const puzzle of puzzles) usage.set(puzzle.titleId, (usage.get(puzzle.titleId) ?? 0) + 1);
+    return titles
+      .map((title) => ({
+        id: title._id,
+        title: title.title,
+        originalTitle: title.originalTitle,
+        year: title.year,
+        platform: title.platform,
+        puzzles: usage.get(title._id) ?? 0,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title, "pl"));
+  },
+});
+
+const titleFields = {
+  title: v.string(),
+  originalTitle: v.optional(v.string()),
+  year: v.number(),
+  platform: v.optional(v.string()),
+};
+
+function cleanTitle(fields: { title: string; originalTitle?: string; year: number; platform?: string }) {
+  const title = fields.title.trim();
+  if (!title) throw new ConvexError("Podaj tytuł.");
+  if (!Number.isInteger(fields.year) || fields.year < 1880 || fields.year > 2100) {
+    throw new ConvexError("Podaj rok między 1880 a 2100.");
+  }
+  const originalTitle = fields.originalTitle?.trim();
+  const platform = fields.platform?.trim();
+  return {
+    title,
+    year: fields.year,
+    originalTitle: originalTitle && originalTitle !== title ? originalTitle : undefined,
+    platform: platform || undefined,
+  };
+}
+
+export const saveTitle = mutation({
+  args: { secret: v.string(), id: v.optional(v.id("titles")), mode: modeValidator, ...titleFields },
+  handler: async (ctx, { secret, id, mode, ...fields }) => {
+    assertSecret(secret);
+    const clean = cleanTitle(fields);
+    const duplicate = (
+      await ctx.db
+        .query("titles")
+        .withIndex("by_mode", (q) => q.eq("mode", mode))
+        .collect()
+    ).find((row) => row._id !== id && row.title === clean.title && row.year === clean.year);
+    if (duplicate) throw new ConvexError(`„${clean.title}” (${clean.year}) jest już w bazie.`);
+    if (!id) return await ctx.db.insert("titles", { mode, ...clean });
+    const existing = await ctx.db.get(id);
+    if (!existing) throw new ConvexError("Ten tytuł już nie istnieje.");
+    await ctx.db.replace(id, { mode: existing.mode, ...clean });
+    return id;
+  },
+});
+
+export const deleteTitle = mutation({
+  args: { secret: v.string(), id: v.id("titles") },
+  handler: async (ctx, { secret, id }) => {
+    assertSecret(secret);
+    const title = await ctx.db.get(id);
+    if (!title) return;
+    const used = await ctx.db
+      .query("puzzles")
+      .withIndex("by_mode_date", (q) => q.eq("mode", title.mode))
+      .filter((q) => q.eq(q.field("titleId"), id))
+      .first();
+    if (used) throw new ConvexError("Tego tytułu używa zagadka. Najpierw zmień albo usuń zagadkę.");
+    await ctx.db.delete(id);
+  },
+});

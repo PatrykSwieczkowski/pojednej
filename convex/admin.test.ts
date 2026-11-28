@@ -1,0 +1,199 @@
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { addDays, puzzleNumber, warsawDate } from "../lib/date";
+import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import schema from "./schema";
+
+const modules: Record<string, () => Promise<unknown>> = {
+  "./_generated/api.js": () => import("./_generated/api.js"),
+  "./_generated/server.js": () => import("./_generated/server.js"),
+  "./schema.ts": () => import("./schema"),
+  "./game.ts": () => import("./game"),
+  "./seed.ts": () => import("./seed"),
+  "./admin.ts": () => import("./admin"),
+};
+
+const secret = "admin-test-secret-long-enough";
+const today = () => warsawDate(new Date());
+
+beforeEach(() => {
+  process.env.ADMIN_SECRET = secret;
+});
+
+afterEach(() => {
+  delete process.env.ADMIN_SECRET;
+});
+
+async function setup() {
+  const t = convexTest(schema, modules);
+  await t.action(internal.seed.run, {});
+  const titles = await t.query(api.admin.listTitles, { secret, mode: "movies" });
+  const files = await t.run(async (ctx) =>
+    Promise.all(
+      Array.from({ length: 8 }, (_, i) => ctx.storage.store(new Blob([`kadr ${i}`], { type: "image/webp" }))),
+    ),
+  );
+  const byTitle = (name: string) => titles.find((title) => title.title === name)!.id;
+  return { t, files, byTitle };
+}
+
+describe("access", () => {
+  it("rejects a wrong, short or missing secret", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.query(api.admin.overview, { secret: "nope" })).rejects.toThrow("Brak dostępu");
+    process.env.ADMIN_SECRET = "short";
+    await expect(t.query(api.admin.overview, { secret: "short" })).rejects.toThrow("Brak dostępu");
+    delete process.env.ADMIN_SECRET;
+    await expect(t.mutation(api.admin.generateUploadUrl, { secret })).rejects.toThrow("Brak dostępu");
+  });
+});
+
+describe("puzzles", () => {
+  it("summarises the schedule", async () => {
+    const { t } = await setup();
+    const overview = await t.query(api.admin.overview, { secret });
+    expect(overview.today).toBe(today());
+    expect(overview.movies).toMatchObject({ total: 3, scheduled: 0, hasToday: true, lastScheduled: today() });
+    expect(overview.movies.dates).toEqual([today()]);
+    expect(overview.games.titles).toBeGreaterThan(300);
+  });
+
+  it("creates, edits and deletes a puzzle and cleans up its files", async () => {
+    const { t, files, byTitle } = await setup();
+    const date = addDays(today(), 2);
+    const id = await t.mutation(api.admin.savePuzzle, {
+      secret,
+      mode: "movies",
+      date,
+      titleId: byTitle("Seksmisja"),
+      frames: files.slice(0, 6),
+      poster: files[6],
+    });
+    const list = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect(list[0]).toMatchObject({
+      id,
+      date,
+      number: puzzleNumber(date),
+      title: "Seksmisja",
+      published: false,
+      sample: false,
+    });
+
+    const saved = await t.query(api.admin.getPuzzle, { secret, id });
+    expect(saved?.frames).toHaveLength(6);
+    expect(saved?.poster?.id).toBe(files[6]);
+
+    await t.mutation(api.admin.savePuzzle, {
+      secret,
+      id,
+      mode: "movies",
+      date,
+      titleId: byTitle("Seksmisja"),
+      frames: [files[7], ...files.slice(1, 6)],
+    });
+    const stillThere = await t.run((ctx) =>
+      Promise.all([files[0], files[6], files[7]].map((f) => ctx.storage.getUrl(f))),
+    );
+    expect(stillThere[0]).toBeNull();
+    expect(stillThere[1]).toBeNull();
+    expect(stillThere[2]).not.toBeNull();
+
+    await t.mutation(api.admin.deletePuzzle, { secret, id });
+    expect(await t.query(api.admin.getPuzzle, { secret, id })).toBeNull();
+    expect(await t.run((ctx) => ctx.storage.getUrl(files[7]))).toBeNull();
+    await t.mutation(api.admin.deletePuzzle, { secret, id });
+  });
+
+  it("validates dates, frames, titles and free days", async () => {
+    const { t, files, byTitle } = await setup();
+    const base = { secret, mode: "movies" as const, titleId: byTitle("Seksmisja"), frames: files.slice(0, 6) };
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, date: "jutro" })).rejects.toThrow("poprawną datę");
+    await expect(
+      t.mutation(api.admin.savePuzzle, { ...base, date: addDays(today(), 5), frames: files.slice(0, 5) }),
+    ).rejects.toThrow("dokładnie 6");
+    await expect(
+      t.mutation(api.admin.savePuzzle, {
+        ...base,
+        date: addDays(today(), 5),
+        frames: [files[0], files[0], ...files.slice(2, 6)],
+      }),
+    ).rejects.toThrow("innym plikiem");
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, date: today() })).rejects.toThrow("jest już zagadka");
+    const games = await t.query(api.admin.listTitles, { secret, mode: "games" });
+    await expect(
+      t.mutation(api.admin.savePuzzle, { ...base, date: addDays(today(), 5), titleId: games[0].id }),
+    ).rejects.toThrow("tego samego trybu");
+    const ghost = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("puzzles", {
+        mode: "movies",
+        titleId: base.titleId,
+        date: "2026-01-01",
+        frames: [],
+      });
+      await ctx.db.delete(id);
+      return id;
+    });
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, id: ghost, date: addDays(today(), 6) })).rejects.toThrow(
+      "już nie istnieje",
+    );
+  });
+
+  it("removes only unused uploads", async () => {
+    const { t, files, byTitle } = await setup();
+    await t.mutation(api.admin.savePuzzle, {
+      secret,
+      mode: "movies",
+      date: addDays(today(), 1),
+      titleId: byTitle("Miś"),
+      frames: files.slice(0, 6),
+    });
+    await t.mutation(api.admin.discardUploads, { secret, files: [files[0], files[7]] });
+    const urls = await t.run((ctx) => Promise.all([files[0], files[7]].map((f) => ctx.storage.getUrl(f))));
+    expect(urls[0]).not.toBeNull();
+    expect(urls[1]).toBeNull();
+    expect(typeof (await t.mutation(api.admin.generateUploadUrl, { secret }))).toBe("string");
+  });
+});
+
+describe("titles", () => {
+  it("adds, edits and protects titles in use", async () => {
+    const { t, byTitle } = await setup();
+    const id = await t.mutation(api.admin.saveTitle, {
+      secret,
+      mode: "games",
+      title: "  Nowa gra ",
+      originalTitle: "Nowa gra",
+      year: 2026,
+      platform: " ",
+    });
+    let games = await t.query(api.admin.listTitles, { secret, mode: "games" });
+    const created = games.find((game) => game.id === id)!;
+    expect(created).toMatchObject({ title: "Nowa gra", puzzles: 0 });
+    expect(created.originalTitle).toBeUndefined();
+    expect(created.platform).toBeUndefined();
+    await t.mutation(api.admin.saveTitle, { secret, id, mode: "games", title: "Nowa gra", year: 2025, platform: "PC" });
+    games = await t.query(api.admin.listTitles, { secret, mode: "games" });
+    expect(games.find((game) => game.id === id)).toMatchObject({ year: 2025, platform: "PC" });
+
+    await expect(
+      t.mutation(api.admin.saveTitle, { secret, mode: "games", title: "Nowa gra", year: 2025 }),
+    ).rejects.toThrow("jest już w bazie");
+    await expect(t.mutation(api.admin.saveTitle, { secret, mode: "games", title: " ", year: 2025 })).rejects.toThrow(
+      "Podaj tytuł",
+    );
+    await expect(t.mutation(api.admin.saveTitle, { secret, mode: "games", title: "X", year: 1700 })).rejects.toThrow(
+      "Podaj rok",
+    );
+
+    await t.mutation(api.admin.deleteTitle, { secret, id });
+    await t.mutation(api.admin.deleteTitle, { secret, id });
+    await expect(
+      t.mutation(api.admin.saveTitle, { secret, id, mode: "games", title: "Y", year: 2020 }),
+    ).rejects.toThrow("już nie istnieje");
+    const matrix = byTitle("Matrix") as Id<"titles">;
+    await expect(t.mutation(api.admin.deleteTitle, { secret, id: matrix })).rejects.toThrow("używa zagadka");
+    const movies = await t.query(api.admin.listTitles, { secret, mode: "movies" });
+    expect(movies.find((movie) => movie.id === matrix)?.puzzles).toBe(1);
+  });
+});

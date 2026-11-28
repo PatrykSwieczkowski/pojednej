@@ -1,0 +1,149 @@
+"use server";
+
+import { ConvexHttpClient } from "convex/browser";
+import { ConvexError } from "convex/values";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import {
+  createSessionToken,
+  SESSION_COOKIE,
+  SESSION_TTL_SECONDS,
+  sameText,
+  verifySessionToken,
+} from "@/lib/admin/session";
+import type { Mode } from "@/lib/search";
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export type LoginState = { error: string | null };
+
+class Unauthorized extends Error {}
+
+async function requireSecret() {
+  const secret = process.env.ADMIN_SECRET;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!secret || !(await verifySessionToken(token, secret))) throw new Unauthorized();
+  return secret;
+}
+
+function convex() {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) throw new Error("Brak NEXT_PUBLIC_CONVEX_URL");
+  return new ConvexHttpClient(url);
+}
+
+async function run<T>(work: (secret: string, client: ConvexHttpClient) => Promise<T>): Promise<Result<T>> {
+  try {
+    const secret = await requireSecret();
+    return { ok: true, data: await work(secret, convex()) };
+  } catch (error) {
+    if (error instanceof Unauthorized) return { ok: false, error: "Sesja wygasła. Zaloguj się ponownie." };
+    if (error instanceof ConvexError) return { ok: false, error: String(error.data) };
+    return { ok: false, error: "Nie udało się połączyć z bazą. Spróbuj ponownie za chwilę." };
+  }
+}
+
+function safeNext(value: FormDataEntryValue | null) {
+  const next = typeof value === "string" ? value : "";
+  return next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+}
+
+export async function login(_state: LoginState, form: FormData): Promise<LoginState> {
+  const password = process.env.ADMIN_PASSWORD;
+  const secret = process.env.ADMIN_SECRET;
+  if (!password || !secret) {
+    return { error: "Panel nie jest skonfigurowany. Ustaw ADMIN_PASSWORD i ADMIN_SECRET w pliku .env.local." };
+  }
+  const given = form.get("password");
+  if (typeof given !== "string" || !sameText(given, password)) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return { error: "Nieprawidłowe hasło." };
+  }
+  (await cookies()).set(SESSION_COOKIE, await createSessionToken(secret), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  redirect(safeNext(form.get("next")));
+}
+
+export async function logout() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/admin/login");
+}
+
+export async function getOverview() {
+  return run((secret, client) => client.query(api.admin.overview, { secret }));
+}
+
+export async function listPuzzles(mode: Mode) {
+  return run((secret, client) => client.query(api.admin.listPuzzles, { secret, mode }));
+}
+
+export async function getPuzzle(id: string) {
+  return run((secret, client) => client.query(api.admin.getPuzzle, { secret, id: id as Id<"puzzles"> }));
+}
+
+export async function getUploadUrl() {
+  return run((secret, client) => client.mutation(api.admin.generateUploadUrl, { secret }));
+}
+
+export type PuzzleInput = {
+  id?: string;
+  mode: Mode;
+  date: string;
+  titleId: string;
+  frames: string[];
+  poster?: string;
+};
+
+export async function savePuzzle(input: PuzzleInput) {
+  return run((secret, client) =>
+    client.mutation(api.admin.savePuzzle, {
+      secret,
+      id: input.id as Id<"puzzles"> | undefined,
+      mode: input.mode,
+      date: input.date,
+      titleId: input.titleId as Id<"titles">,
+      frames: input.frames as Id<"_storage">[],
+      poster: input.poster as Id<"_storage"> | undefined,
+    }),
+  );
+}
+
+export async function deletePuzzle(id: string) {
+  return run((secret, client) => client.mutation(api.admin.deletePuzzle, { secret, id: id as Id<"puzzles"> }));
+}
+
+export async function discardUploads(files: string[]) {
+  return run((secret, client) =>
+    client.mutation(api.admin.discardUploads, { secret, files: files as Id<"_storage">[] }),
+  );
+}
+
+export async function listTitles(mode: Mode) {
+  return run((secret, client) => client.query(api.admin.listTitles, { secret, mode }));
+}
+
+export type TitleInput = {
+  id?: string;
+  mode: Mode;
+  title: string;
+  originalTitle?: string;
+  year: number;
+  platform?: string;
+};
+
+export async function saveTitle(input: TitleInput) {
+  return run((secret, client) =>
+    client.mutation(api.admin.saveTitle, { ...input, secret, id: input.id as Id<"titles"> | undefined }),
+  );
+}
+
+export async function deleteTitle(id: string) {
+  return run((secret, client) => client.mutation(api.admin.deleteTitle, { secret, id: id as Id<"titles"> }));
+}
