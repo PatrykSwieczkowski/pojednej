@@ -456,15 +456,15 @@ a {
 }
 
 .cinema[data-scene="music"] {
-  --screen-left: 44.922%;
-  --screen-top: 11.607%;
-  --screen-width: 37.109%;
-  --screen-height: 48.214%;
-  --screen-center: 0.6348;
-  --screen-top-ratio: 0.1016;
-  --strip-top: 63.6%;
-  --strip-k: 0.4549;
-  --strip-abs: 0.5565;
+  --screen-left: 47.266%;
+  --screen-top: 9.821%;
+  --screen-width: 34.961%;
+  --screen-height: 56.473%;
+  --screen-center: 0.6475;
+  --screen-top-ratio: 0.0859;
+  --strip-top: 70.09%;
+  --strip-k: 0.5273;
+  --strip-abs: 0.6133;
   --phone-scene-w: 205cqw;
   --desktop-scene-min: 100cqw;
   --scene-image: url("/cinema/music.png");
@@ -522,7 +522,8 @@ a {
 }
 
 .cinema-scene,
-.cinema[data-scene="room"] .cinema-ticket {
+.cinema[data-scene="room"] .cinema-ticket,
+.cinema[data-scene="music"] .cinema-ticket {
   --scene-w: min(var(--phone-scene-w), calc((100cqh - 64px) / var(--strip-k)));
   --scene-y: calc(10px - var(--scene-w) * var(--screen-top-ratio));
   --scene-x: clamp(
@@ -756,11 +757,89 @@ a {
   font-size: 7.2cqw;
 }
 
+.book-stack {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 92 / 150;
+  color: #f6e7c8;
+  background: url("/cinema/music.png") 10.476% 35.57% / 556.52% auto no-repeat;
+  image-rendering: pixelated;
+}
+
+.book-stack ol {
+  position: absolute;
+  inset: 0;
+}
+
+.book-spine {
+  position: absolute;
+  right: 26%;
+  left: 19.5%;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1.8cqw;
+  margin: 0;
+  font-size: 6.6cqw;
+  line-height: 1;
+  text-shadow: 0 0.5cqw 0 rgb(12 6 4 / 0.8);
+}
+
+.book-spine[data-tone="dark"] {
+  color: #2e1c06;
+  text-shadow: 0 0.4cqw 0 rgb(255 236 190 / 0.4);
+}
+
+.book-stack-head {
+  font-size: 8.4cqw;
+}
+
+.book-stack-date {
+  font-size: 5.2cqw;
+  white-space: nowrap;
+}
+
+.book-stack-number {
+  width: 6.4cqw;
+  flex: none;
+}
+
+.book-stack-stamp {
+  position: absolute;
+  top: -3cqw;
+  right: 2cqw;
+  padding: 0 1.5cqw;
+  font-size: 5.2cqw;
+  rotate: 8deg;
+  text-shadow: none;
+}
+
+.book-stack .attempt-mark {
+  width: 7.6cqw;
+  height: 7.6cqw;
+  box-shadow: 0 0 0 0.5cqw rgb(12 6 4 / 0.5);
+}
+
+.book-stack .attempt-mark svg {
+  width: 5cqw;
+  height: 5cqw;
+}
+
+.book-stack .attempt-mark[data-kind="skip"] {
+  background: #f6e7c8;
+  color: #3a2508;
+}
+
 .cinema[data-scene="room"] .cinema-ticket,
 .cinema[data-scene="music"] .cinema-ticket {
   width: min(calc(100% - 24px), 290px, 32dvh);
   margin-top: 6px;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
+}
+
+.cinema[data-scene="music"] .cinema-ticket {
+  width: min(calc(100% - 24px), 230px, 22dvh);
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.5));
 }
 
 @media (max-width: 1023px) {
@@ -949,16 +1028,9 @@ a {
     container-type: size;
   }
 
-  .cinema[data-scene="music"] .cinema-ticket {
-    top: calc(var(--top-gap) + 4px);
-    bottom: auto;
-    width: clamp(260px, min(21vw, calc(100cqh - var(--top-gap) - 40px)), 340px);
-    transform: rotate(-3deg);
-    transform-origin: 50% 0;
-  }
-
   .cinema-scene,
-  .cinema[data-scene="room"] .cinema-ticket {
+  .cinema[data-scene="room"] .cinema-ticket,
+  .cinema[data-scene="music"] .cinema-ticket {
     --scene-w: max(var(--desktop-scene-min), calc(100cqh * 512 / 448), 100cqw);
     --scene-y: max(
       calc(100cqh - var(--scene-w) * 0.875),
@@ -979,6 +1051,12 @@ a {
         max(calc(8px - var(--scene-w) * var(--screen-top-ratio)), calc(100cqh - 290px - var(--scene-w) * 0.6125))
       )
     );
+  }
+
+  .cinema[data-scene="music"] .cinema-scene,
+  .cinema[data-scene="music"] .cinema-ticket {
+    --scene-w: min(max(100cqw, calc(100cqh * 512 / 448)), calc((100cqh - var(--top-gap) - 104px) * 2.0238));
+    --scene-y: calc(var(--top-gap) - var(--scene-w) * var(--screen-top-ratio));
   }
 
   .cinema-ticket {
@@ -1002,6 +1080,19 @@ a {
     transform: rotate(-1.5deg);
     transform-origin: 50% 0;
     filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
+  }
+
+  .cinema[data-scene="music"] .cinema-ticket {
+    top: calc(var(--scene-y) + var(--scene-w) * 106 / 512);
+    left: calc(var(--scene-x) + var(--scene-w) * 44 / 512);
+    bottom: auto;
+    width: calc(var(--scene-w) * 92 / 512);
+    transform: none;
+    filter: none;
+  }
+
+  .cinema[data-scene="music"] .book-stack {
+    background: none;
   }
 }
 

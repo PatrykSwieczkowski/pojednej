@@ -14,7 +14,10 @@ export function AttemptMark({ attempt }: { attempt: Attempt }) {
     );
   if (attempt.kind === "skip")
     return (
-      <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink">
+      <span
+        data-kind="skip"
+        className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink"
+      >
         <SkipIcon size={16} />
         <span className="sr-only">Pominięte</span>
       </span>

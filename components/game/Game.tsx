@@ -11,6 +11,7 @@ import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
+import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
@@ -225,7 +226,7 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
-  const AttemptsBoard = mode === "movies" ? Ticket : StickyNote;
+  const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
 

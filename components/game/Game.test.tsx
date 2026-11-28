@@ -126,7 +126,7 @@ describe("Game", () => {
     expect(screen.getByText("linijka 1")).toBeInTheDocument();
     expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Karteczka: Utwór numer 28" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Stos książek: Utwór numer 28" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
     expect(screen.getByText("linijka 2")).toBeInTheDocument();
     for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
