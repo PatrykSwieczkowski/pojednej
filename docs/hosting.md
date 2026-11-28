@@ -82,3 +82,4 @@ O północy wszyscy dostają nową zagadkę naraz. Strony są statyczne, a nowe 
 - Serwować bazę tytułów jako statyczny plik JSON z CDN zamiast zapytania Convex.
 - Dodać ograniczenie liczby zapisów wyników z jednego adresu IP, jeśli ktoś zacznie sztucznie zawyżać statystyki (identyfikator gracza jest anonimowy i tworzy go przeglądarka).
 - Zrobić podglądy linków statyczne, generując je przy buildzie.
+- Dodać pełną politykę Content-Security-Policy. Strona już wysyła podstawowe nagłówki bezpieczeństwa (`next.config.ts`), a CSP trzeba ustawić ostrożnie, żeby nie zablokować połączenia z Convex (WebSocket) i obrazków z jego magazynu.

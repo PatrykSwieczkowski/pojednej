@@ -48,6 +48,9 @@ test("each mode shares its own link preview and the admin stays out of search en
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/archive\/games$/);
   const preview = await request.get("/archive/games/opengraph-image");
   expect(preview.headers()["content-type"]).toBe("image/png");
+  const home = await request.get("/");
+  expect(home.headers()["x-frame-options"]).toBe("DENY");
+  expect(home.headers()["x-content-type-options"]).toBe("nosniff");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /admin");
   expect((await request.get("/favicon.ico")).status()).toBe(200);
