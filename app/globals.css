@@ -309,6 +309,7 @@ a {
   --screen-top-ratio: 0.2457;
   --strip-top: 55.2%;
   --strip-k: 0.2373;
+  --strip-abs: 0.483;
   --phone-scene-w: 218cqw;
   --desktop-scene-min: 116cqw;
   --scene-image: url("/cinema/hall.png");
@@ -329,8 +330,9 @@ a {
   --screen-height: 42.634%;
   --screen-center: 0.5645;
   --screen-top-ratio: 0.2305;
-  --strip-top: 71%;
-  --strip-k: 0.3908;
+  --strip-top: 68.6%;
+  --strip-k: 0.3698;
+  --strip-abs: 0.6003;
   --phone-scene-w: 203cqw;
   --desktop-scene-min: 100cqw;
   --scene-image: url("/cinema/room.png");
@@ -500,22 +502,59 @@ a {
 }
 
 @media (min-width: 1024px) {
+  .cinema {
+    --top-gap: 84px;
+  }
+
+  .cinema-note {
+    top: calc(var(--top-gap) - 8px);
+  }
+
+  .scene-header {
+    --ground: #1c1016;
+    --raised: #29171f;
+    --line: rgb(255 255 255 / 0.16);
+    --text: #f4ece4;
+    --text-soft: #e6cfc8;
+    color-scheme: dark;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 30;
+    padding-bottom: 28px;
+    background: linear-gradient(rgb(10 5 8 / 0.82), rgb(10 5 8 / 0.4) 62%, transparent);
+    pointer-events: none;
+  }
+
+  .scene-header header {
+    pointer-events: auto;
+  }
+
+  .scene-header nav ul,
+  .scene-header header > div:last-child {
+    border-radius: 999px;
+    background: rgb(16 8 12 / 0.55);
+    backdrop-filter: blur(8px);
+  }
+
+  .scene-header header > a {
+    text-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
+  }
+
   .cinema-scene {
-    --scene-w: min(
-      max(var(--desktop-scene-min), calc(100cqh * 512 / 448)),
-      calc((100cqh * 0.955 - 196px) / var(--strip-k))
-    );
-    --scene-y: clamp(
+    --scene-w: max(var(--desktop-scene-min), calc(100cqh * 512 / 448), 100cqw);
+    --scene-y: max(
       calc(100cqh - var(--scene-w) * 0.875),
-      calc(100cqh * 0.045 - var(--scene-w) * var(--screen-top-ratio)),
-      0px
+      min(
+        calc(var(--top-gap) - var(--scene-w) * var(--screen-top-ratio)),
+        calc(100cqh - 188px - var(--scene-w) * var(--strip-abs))
+      )
     );
   }
 
   .cinema-ticket {
     position: absolute;
     left: clamp(16px, 3vw, 56px);
-    bottom: -14px;
+    bottom: 20px;
     width: clamp(300px, 23vw, 360px);
     margin: 0;
     padding: 0;
@@ -524,7 +563,7 @@ a {
   }
 
   .cinema[data-scene="room"] .cinema-ticket {
-    top: clamp(16px, 3vh, 40px);
+    top: calc(var(--top-gap) + 4px);
     bottom: auto;
     width: clamp(300px, 23vw, 350px);
     transform: rotate(-1.5deg);

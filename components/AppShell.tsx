@@ -33,13 +33,15 @@ function Shell({
   };
 
   return (
-    <div data-mode={mode} className={fit ? "flex h-dvh flex-col overflow-hidden" : "min-h-dvh"}>
-      <SiteHeader
-        mode={mode}
-        onHelp={() => setPanel("help")}
-        onStats={() => setPanel("stats")}
-        onSettings={() => setPanel("settings")}
-      />
+    <div data-mode={mode} className={fit ? "relative flex h-dvh flex-col overflow-hidden" : "min-h-dvh"}>
+      <div className={fit ? "scene-header" : undefined}>
+        <SiteHeader
+          mode={mode}
+          onHelp={() => setPanel("help")}
+          onStats={() => setPanel("stats")}
+          onSettings={() => setPanel("settings")}
+        />
+      </div>
       <main className={fit ? "flex min-h-0 flex-1 flex-col" : undefined}>{children(setPanel)}</main>
       <HowToPlay open={panel === "help"} onClose={close} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
@@ -74,7 +76,7 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
     <Shell mode={mode} fit>
       {(open) => (
         <>
-          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6">
+          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6 lg:absolute lg:inset-x-0 lg:top-[4.25rem] lg:z-30 lg:[text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">
             <Link href={`/archive/${mode}`} className="text-text-soft hover:text-text">
               Wróć do archiwum
             </Link>
