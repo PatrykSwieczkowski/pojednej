@@ -1,0 +1,317 @@
+"use client";
+
+import { Images, Save, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deletePuzzle, discardUploads, getPuzzle, listPuzzles, listTitles, savePuzzle } from "@/app/admin/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { uploadImage } from "@/lib/admin/upload";
+import { useLoader } from "@/lib/admin/useLoader";
+import { addDays, formatPolishDate, isIsoDate, puzzleNumber, warsawDate } from "@/lib/date";
+import { MODES } from "@/lib/modes";
+import type { Mode } from "@/lib/search";
+import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "./AdminUi";
+import { ImageSlot, type StoredImage } from "./ImageSlot";
+import { PuzzleStatus } from "./PuzzleList";
+import { TitlePicker } from "./TitlePicker";
+
+const FRAMES = 6;
+const FRAME_HINTS = ["najtrudniejszy", "bardzo trudny", "trudny", "średni", "łatwy", "najłatwiejszy"];
+
+type Frames = (StoredImage | null)[];
+
+export function firstFreeDate(taken: string[], today: string) {
+  const used = new Set(taken);
+  let date = today;
+  while (used.has(date)) date = addDays(date, 1);
+  return date;
+}
+
+export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: string; initialDate?: string }) {
+  const router = useRouter();
+  const today = warsawDate();
+  const base = `/admin/puzzles/${mode}`;
+
+  const loadTitles = useCallback(() => listTitles(mode), [mode]);
+  const titles = useLoader(loadTitles);
+  const loadPuzzles = useCallback(() => listPuzzles(mode), [mode]);
+  const puzzles = useLoader(loadPuzzles);
+
+  const [loaded, setLoaded] = useState(!id);
+  const [date, setDate] = useState(initialDate && isIsoDate(initialDate) ? initialDate : "");
+  const [titleId, setTitleId] = useState<string | null>(null);
+  const [frames, setFrames] = useState<Frames>(Array(FRAMES).fill(null));
+  const [poster, setPoster] = useState<StoredImage | null>(null);
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const fresh = useRef<Set<string>>(new Set());
+  const multi = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    getPuzzle(id).then((result) => {
+      if (!active) return;
+      if (!result.ok || !result.data) {
+        setMessage({ kind: "error", text: result.ok ? "Ta zagadka już nie istnieje." : result.error });
+      } else {
+        const puzzle = result.data;
+        setDate(puzzle.date);
+        setTitleId(puzzle.titleId);
+        setFrames(Array.from({ length: FRAMES }, (_, index) => puzzle.frames[index] ?? null));
+        setPoster(puzzle.poster);
+      }
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const takenDates = useMemo(
+    () => (puzzles.data ?? []).filter((row) => row.id !== id).map((row) => row.date),
+    [puzzles.data, id],
+  );
+  const suggested = firstFreeDate(takenDates, today);
+  const dateTaken = Boolean(date) && takenDates.includes(date);
+
+  const setBusyKey = (key: string, value: boolean) =>
+    setBusy((current) => {
+      const next = new Set(current);
+      if (value) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  const upload = async (key: string, file: File, apply: (image: StoredImage) => void) => {
+    setBusyKey(key, true);
+    try {
+      const storageId = await uploadImage(file);
+      fresh.current.add(storageId);
+      apply({ id: storageId, url: URL.createObjectURL(file) });
+      setMessage(null);
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Nie udało się wgrać pliku." });
+    } finally {
+      setBusyKey(key, false);
+    }
+  };
+
+  const setFrame = (index: number, image: StoredImage | null) =>
+    setFrames((current) => current.map((frame, position) => (position === index ? image : frame)));
+
+  const move = (index: number, offset: number) =>
+    setFrames((current) => {
+      const next = [...current];
+      [next[index], next[index + offset]] = [next[index + offset], next[index]];
+      return next;
+    });
+
+  const uploadMany = async (files: File[]) => {
+    const empty = frames.flatMap((frame, index) => (frame ? [] : [index]));
+    const queue = files.slice(0, empty.length);
+    await Promise.all(queue.map((file, i) => upload(`frame-${empty[i]}`, file, (image) => setFrame(empty[i], image))));
+    if (files.length > empty.length) {
+      setMessage({ kind: "error", text: `Wolnych miejsc: ${empty.length}. Wgrałem tylko pierwsze pliki.` });
+    }
+  };
+
+  const missing = [
+    !titleId && "wybierz odpowiedź",
+    !isIsoDate(date) && "ustaw datę publikacji",
+    dateTaken && "zmień datę, bo jest zajęta",
+    frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
+  ].filter(Boolean) as string[];
+
+  const save = async () => {
+    if (missing.length) {
+      setMessage({ kind: "error", text: `Zanim zapiszesz: ${missing.join(", ")}.` });
+      return;
+    }
+    setSaving(true);
+    const result = await savePuzzle({
+      id,
+      mode,
+      date,
+      titleId: titleId!,
+      frames: frames.map((frame) => frame!.id),
+      poster: poster?.id,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setMessage({ kind: "error", text: result.error });
+      return;
+    }
+    fresh.current.clear();
+    setMessage({ kind: "success", text: `Zapisano zagadkę #${puzzleNumber(date)} na ${formatPolishDate(date)}.` });
+    if (!id) router.replace(`${base}/${result.data}`);
+  };
+
+  const cancel = async () => {
+    if (fresh.current.size) await discardUploads([...fresh.current]);
+    router.push(base);
+  };
+
+  if (!loaded || titles.loading) {
+    return <LoadingRows rows={6} label="Ładowanie zagadki" />;
+  }
+
+  const number = isIsoDate(date) ? puzzleNumber(date) : null;
+  const titleEntries = (titles.data ?? []).map((row) => ({ ...row, id: row.id as string }));
+
+  return (
+    <>
+      <PageHeader
+        title={id ? `Zagadka #${number ?? ""}: ${MODES[mode].label}` : `Nowa zagadka: ${MODES[mode].label}`}
+        description="Wybierz odpowiedź, datę i 6 kadrów od najtrudniejszego do najłatwiejszego."
+        actions={
+          id && (
+            <ConfirmAction
+              title="Usunąć tę zagadkę?"
+              description="Zagadka zniknie razem z kadrami i plakatem."
+              confirmLabel="Usuń zagadkę"
+              onConfirm={async () => {
+                const result = await deletePuzzle(id);
+                if (result.ok) router.push(base);
+                else setMessage({ kind: "error", text: result.error });
+              }}
+              trigger={
+                <Button variant="outline" className="text-destructive">
+                  <Trash2 />
+                  Usuń
+                </Button>
+              }
+            />
+          )
+        }
+      />
+
+      <div className="space-y-6">
+        {titles.error && <StatusMessage kind="error">{titles.error}</StatusMessage>}
+
+        <Section title="Odpowiedź" description="Tytuł, który gracze muszą odgadnąć.">
+          <TitlePicker
+            mode={mode}
+            titles={titleEntries}
+            selectedId={titleId}
+            onSelect={setTitleId}
+            onCreated={(newId) => {
+              setTitleId(newId);
+              titles.reload();
+            }}
+          />
+        </Section>
+
+        <Section title="Publikacja" description="Zagadka pojawi się o północy czasu polskiego w wybranym dniu.">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <div className="space-y-2">
+              <Label htmlFor="puzzle-date">Data publikacji</Label>
+              <Input
+                id="puzzle-date"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className="w-48"
+                aria-describedby="puzzle-date-note"
+              />
+            </div>
+            {date !== suggested && (
+              <Button type="button" variant="outline" onClick={() => setDate(suggested)}>
+                Najbliższy wolny dzień: {formatPolishDate(suggested)}
+              </Button>
+            )}
+          </div>
+          <div id="puzzle-date-note" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {number !== null && (
+              <>
+                <span className="tabular-nums">Numer zagadki: #{number}</span>
+                <PuzzleStatus published={date <= today} sample={false} />
+              </>
+            )}
+            {dateTaken && <span className="text-destructive">Na ten dzień jest już zagadka w tym trybie.</span>}
+            {id && number !== null && date <= today && (
+              <span>Gracze już widzą tę zagadkę, więc zmiany zobaczą od razu.</span>
+            )}
+          </div>
+        </Section>
+
+        <Section
+          title="Kadry"
+          description="Kadr 1 widać na starcie, każdy kolejny jest łatwiejszy. Zdjęcia zmniejszamy do 1920 px i zapisujemy jako WebP."
+          actions={
+            <>
+              <input
+                ref={multi}
+                type="file"
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/avif"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label="Wgraj kilka kadrów naraz"
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  void uploadMany(files);
+                }}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => multi.current?.click()}>
+                <Images />
+                Wgraj kilka naraz
+              </Button>
+            </>
+          }
+        >
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            {frames.map((frame, index) => (
+              <ImageSlot
+                key={index}
+                label={`Kadr ${index + 1}`}
+                hint={FRAME_HINTS[index]}
+                image={frame}
+                busy={busy.has(`frame-${index}`)}
+                onFile={(file) => upload(`frame-${index}`, file, (image) => setFrame(index, image))}
+                onRemove={() => setFrame(index, null)}
+                onMoveLeft={index > 0 ? () => move(index, -1) : undefined}
+                onMoveRight={index < FRAMES - 1 ? () => move(index, 1) : undefined}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title={mode === "movies" ? "Plakat" : "Okładka"}
+          description="Opcjonalnie. Gracze zobaczą go po zakończeniu gry."
+        >
+          <div className="w-40">
+            <ImageSlot
+              label={mode === "movies" ? "Plakat" : "Okładka"}
+              image={poster}
+              busy={busy.has("poster")}
+              aspect="poster"
+              onFile={(file) => upload("poster", file, setPoster)}
+              onRemove={() => setPoster(null)}
+            />
+          </div>
+        </Section>
+
+        {message && <StatusMessage kind={message.kind}>{message.text}</StatusMessage>}
+
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+          {missing.length > 0 && (
+            <p className="mr-auto text-sm text-muted-foreground">Brakuje: {missing.join(", ")}.</p>
+          )}
+          <Button type="button" variant="outline" onClick={cancel}>
+            {id ? "Wróć do listy" : "Anuluj"}
+          </Button>
+          <Button type="button" onClick={save} disabled={saving || busy.size > 0}>
+            <Save />
+            {saving ? "Zapisuję" : "Zapisz zagadkę"}
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+}

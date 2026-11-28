@@ -48,3 +48,4 @@ next-env.d.ts
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/questions/
+!.env.example
