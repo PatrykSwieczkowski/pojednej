@@ -14,6 +14,7 @@ import { RightIcon, WrongIcon } from "./icons";
 const ART: Record<Mode, { src: string; focus: string }> = {
   movies: { src: SCENES.cinema.back, focus: "57% 38%" },
   games: { src: SCENES.room.back, focus: "56% 46%" },
+  music: { src: "/cinema/music.png", focus: "63% 40%" },
 };
 
 function days(count: number) {
@@ -106,9 +107,10 @@ function Layout({ date, countdown }: { date?: string; countdown: string }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pb-5 sm:px-6 lg:pb-8">
       <h1 className="sr-only">pojednej.com, dzisiejsze zagadki</h1>
-      <div className="grid flex-1 auto-rows-fr gap-4 lg:grid-cols-2 lg:gap-5">
+      <div className="grid flex-1 auto-rows-fr gap-4 lg:grid-cols-3 lg:gap-5">
         <ModeCard mode="movies" date={date} />
         <ModeCard mode="games" date={date} />
+        <ModeCard mode="music" date={date} />
       </div>
       <p className="flex items-baseline justify-center gap-3 text-text-soft">
         Nowe zagadki za

@@ -123,3 +123,18 @@ test("the logo leads to a dashboard with both puzzles and today's result", async
   await expect(page).toHaveURL(/\/games$/);
   await expect(page.locator("figure img").first()).toBeVisible();
 });
+
+test("music reveals one more lyric line after each skip and shows the song with its artist", async ({ page }) => {
+  await skipHelp(page);
+  await page.goto("/music");
+  const lines = page.locator(".lyrics-sheet li.animate-row");
+  await expect(lines).toHaveCount(1);
+  await skip(page, 2);
+  await expect(lines).toHaveCount(3);
+  await skip(page, 4);
+  await expect(page.getByText("KONIEC UTWORU")).toBeVisible();
+  await expect(lines).toHaveCount(6);
+  await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText("");
+  const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(overflow).toBe(0);
+});

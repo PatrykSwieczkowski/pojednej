@@ -17,6 +17,14 @@ const PALETTES: Record<Mode, [string, string, string][]> = {
     ["#101626", "#33508F", "#FFD36B"],
     ["#1A1A0C", "#6E7A1F", "#5FF0D2"],
   ],
+  music: [
+    ["#1E0F0A", "#7A3B1E", "#F2B33D"],
+    ["#160F1F", "#5A2E6E", "#F5A3C7"],
+    ["#0F1A1A", "#2E6B66", "#F7D488"],
+    ["#24100F", "#9C3A2E", "#FFCF99"],
+    ["#141414", "#4A4A4A", "#E8C57A"],
+    ["#1A0E16", "#83305A", "#FFB3A1"],
+  ],
 };
 
 function hash(value: string) {
@@ -58,6 +66,6 @@ export function placeholderPoster(mode: Mode, seed: string, title: string, year:
 <circle cx="300" cy="330" r="190" fill="${light}" fill-opacity=".85"/>
 <text x="300" y="700" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${titleSize}" fill="#FFFFFF">${safeTitle}</text>
 <text x="300" y="770" text-anchor="middle" font-family="Arial, sans-serif" font-size="36" fill="#FFFFFF" fill-opacity=".8">${year}</text>
-<text x="300" y="860" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#FFFFFF" fill-opacity=".7">Przykładowy plakat</text>
+<text x="300" y="860" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#FFFFFF" fill-opacity=".7">${mode === "music" ? "Przykładowa okładka" : "Przykładowy plakat"}</text>
 </svg>`;
 }

@@ -12,6 +12,7 @@ export type PuzzleResult = {
   originalTitle?: string;
   year: number;
   platform?: string;
+  artist?: string;
   poster: Frame | null;
 };
 
@@ -46,7 +47,7 @@ export function ResultPanel({
 
   const heading = status === "won" ? `Trafione w ${attemptsUsed}. próbie` : "Tym razem się nie udało";
   const meta = result
-    ? [result.year, result.originalTitle !== result.title ? result.originalTitle : null, result.platform]
+    ? [result.artist, result.year, result.originalTitle !== result.title ? result.originalTitle : null, result.platform]
         .filter(Boolean)
         .join(", ")
     : "";
@@ -80,7 +81,7 @@ export function ResultPanel({
               Odsłaniam tytuł
             </p>
           )}
-          {extra && <div className="mt-0.5 lg:hidden">{extra}</div>}
+          {extra && <div className="mt-0.5">{extra}</div>}
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <button

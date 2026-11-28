@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { createIndex, editDistance, formatTitle, normalize, search, type TitleEntry } from "./search";
 
+describe("songs", () => {
+  it("finds a song by its artist and shows the artist next to the title", () => {
+    const song = { id: "s", title: "Bohemian Rhapsody", year: 1975, artist: "Queen" };
+    const index = createIndex([song, { id: "t", title: "Imagine", year: 1971, artist: "John Lennon" }]);
+    expect(search(index, "queen").map((entry) => entry.id)).toEqual(["s"]);
+    expect(search(index, "bohemian").map((entry) => entry.id)).toEqual(["s"]);
+    expect(formatTitle(song)).toBe("Bohemian Rhapsody (Queen, 1975)");
+  });
+});
+
 const titles: TitleEntry[] = [
   { id: "1", title: "Ojciec chrzestny", originalTitle: "The Godfather", year: 1972 },
   { id: "2", title: "Ojciec chrzestny II", originalTitle: "The Godfather Part II", year: 1974 },

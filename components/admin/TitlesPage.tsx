@@ -28,7 +28,8 @@ export function TitlesPage({ mode }: { mode: Mode }) {
   }, [titles, query]);
 
   const games = mode === "games";
-  const heading = games ? "Tytuły gier" : "Tytuły filmów";
+  const music = mode === "music";
+  const heading = games ? "Tytuły gier" : music ? "Piosenki" : "Tytuły filmów";
 
   return (
     <>
@@ -94,6 +95,7 @@ export function TitlesPage({ mode }: { mode: Mode }) {
                 <TableHead className="hidden md:table-cell">Tytuł oryginalny</TableHead>
                 <TableHead className="text-right">Rok</TableHead>
                 {games && <TableHead className="hidden lg:table-cell">Platforma</TableHead>}
+                {music && <TableHead>Wykonawca</TableHead>}
                 <TableHead className="hidden text-right sm:table-cell">Zagadki</TableHead>
                 <TableHead className="text-right">
                   <span className="sr-only">Akcje</span>
@@ -109,6 +111,7 @@ export function TitlesPage({ mode }: { mode: Mode }) {
                   {games && (
                     <TableCell className="hidden text-muted-foreground lg:table-cell">{row.platform}</TableCell>
                   )}
+                  {music && <TableCell className="text-muted-foreground">{row.artist}</TableCell>}
                   <TableCell className="hidden text-right tabular-nums sm:table-cell">{row.puzzles}</TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">

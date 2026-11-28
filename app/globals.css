@@ -18,6 +18,7 @@
   --correct: #63db95;
   --accent-movies: #ffb547;
   --accent-games: #4fd6de;
+  --accent-music: #ff8fb1;
   --accent-ink: #1c1016;
   --screen-glow: rgb(255 181 71 / 0.16);
   --shadow: 0 18px 40px -18px rgb(0 0 0 / 0.75);
@@ -39,6 +40,7 @@
   --correct: #1d7a45;
   --accent-movies: #e8930c;
   --accent-games: #1aa3ad;
+  --accent-music: #e0558a;
   --accent-ink: #1c1016;
   --screen-glow: rgb(232 147 12 / 0.18);
   --shadow: 0 18px 40px -22px rgb(74 32 24 / 0.45);
@@ -49,6 +51,11 @@
 [data-mode="movies"] {
   --accent: var(--accent-movies);
   --screen-light: rgb(255 196 120 / 0.42);
+}
+
+[data-mode="music"] {
+  --accent: var(--accent-music);
+  --screen-light: rgb(255 170 200 / 0.3);
 }
 
 [data-mode="games"] {
@@ -378,6 +385,55 @@ a {
   scale: 1.04;
 }
 
+.cinema[data-scene="music"] {
+  --screen-left: 44.922%;
+  --screen-top: 11.607%;
+  --screen-width: 37.109%;
+  --screen-height: 48.214%;
+  --screen-center: 0.6348;
+  --screen-top-ratio: 0.1016;
+  --strip-top: 63.6%;
+  --strip-k: 0.4549;
+  --strip-abs: 0.5565;
+  --phone-scene-w: 205cqw;
+  --desktop-scene-min: 100cqw;
+  --scene-image: url("/cinema/music.png");
+  background: #1a0f0d;
+}
+
+.cinema[data-scene="music"] .cinema-screen {
+  container-type: size;
+  overflow: visible;
+  background: transparent;
+}
+
+.lyrics-sheet {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 4cqh 6cqw 6cqh;
+  color: #3a2312;
+}
+
+.lyrics-sheet ol {
+  display: grid;
+  height: 100%;
+  grid-template-rows: repeat(6, 1fr);
+}
+
+.lyrics-sheet li {
+  display: flex;
+  min-height: 0;
+  align-items: flex-end;
+  padding-bottom: 1.2cqh;
+  border-bottom: 2px dashed rgb(90 55 30 / 0.28);
+  font-family: var(--font-display);
+  font-size: clamp(11px, min(6.2cqw, 6.4cqh), 30px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
 .cinema-view {
   position: relative;
   flex: 1 1 auto;
@@ -574,14 +630,16 @@ a {
   font-size: 7.2cqw;
 }
 
-.cinema[data-scene="room"] .cinema-ticket {
+.cinema[data-scene="room"] .cinema-ticket,
+.cinema[data-scene="music"] .cinema-ticket {
   width: min(calc(100% - 24px), 290px, 32dvh);
   margin-top: 6px;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
 }
 
 @media (max-width: 1023px) {
-  .cinema[data-scene="room"] {
+  .cinema[data-scene="room"],
+  .cinema[data-scene="music"] {
     background:
       repeating-linear-gradient(
         to bottom,
@@ -595,7 +653,8 @@ a {
       #432e28;
   }
 
-  .cinema[data-scene="room"] .cinema-view {
+  .cinema[data-scene="room"] .cinema-view,
+  .cinema[data-scene="music"] .cinema-view {
     box-shadow: 0 6px 10px -4px rgb(0 0 0 / 0.6);
   }
 }
@@ -762,6 +821,14 @@ a {
 
   .cinema {
     container-type: size;
+  }
+
+  .cinema[data-scene="music"] .cinema-ticket {
+    top: calc(var(--top-gap) + 4px);
+    bottom: auto;
+    width: clamp(260px, min(21vw, calc(100cqh - var(--top-gap) - 40px)), 340px);
+    transform: rotate(-3deg);
+    transform-origin: 50% 0;
   }
 
   .cinema-scene,

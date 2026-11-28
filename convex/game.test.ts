@@ -149,3 +149,22 @@ describe("results of other players", () => {
     expect(await t.query(api.game.distribution, { ...args, date: "2026-10-01" })).toBeNull();
   });
 });
+
+describe("music", () => {
+  it("reveals lyric lines one by one and the song with its artist at the end", async () => {
+    const t = convexTest(schema, modules);
+    await t.action(internal.seed.run, {});
+    const args = { mode: "music" as const, date: today() };
+    const songs = await t.query(api.game.titles, { mode: "music" });
+    const answer = songs.find((song) => song.title === "Wonderwall")!;
+    expect(answer.artist).toBe("Oasis");
+    const puzzle = await t.query(api.game.puzzle, { ...args, revealed: 2 });
+    expect(puzzle?.frames).toEqual([]);
+    expect(puzzle?.lines).toHaveLength(2);
+    const result = await t.query(api.game.result, { ...args, attempts: [answer.id] });
+    expect(result).toMatchObject({ title: "Wonderwall", artist: "Oasis" });
+    expect(result?.lines).toHaveLength(6);
+    const movie = await t.query(api.game.puzzle, { mode: "movies", date: today(), revealed: 1 });
+    expect(movie?.lines).toEqual([]);
+  });
+});

@@ -38,8 +38,8 @@ describe("archive routes", () => {
     expect(await meta("seriale")).toEqual({});
   });
 
-  it("prerenders both modes", () => {
-    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
+  it("prerenders every mode", () => {
+    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }, { mode: "music" }]);
   });
 
   it("renders the archive list for a valid mode", async () => {

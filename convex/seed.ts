@@ -7,6 +7,7 @@ import { addDays, warsawDate } from "../lib/date";
 import { placeholderFrame, placeholderPoster } from "../lib/placeholder";
 import movies from "../data/movies.json";
 import games from "../data/games.json";
+import music from "../data/music.json";
 
 type Row = [string, string, number, string?];
 
@@ -15,16 +16,26 @@ const titleValidator = v.object({
   originalTitle: v.optional(v.string()),
   year: v.number(),
   platform: v.optional(v.string()),
+  artist: v.optional(v.string()),
 });
 
-function toTitles(rows: Row[]) {
-  return rows.map(([title, originalTitle, year, platform]) => ({
+function toTitles(rows: Row[], extra: "platform" | "artist") {
+  return rows.map(([title, originalTitle, year, detail]) => ({
     title,
     originalTitle: originalTitle || undefined,
     year,
-    platform: platform || undefined,
+    [extra]: detail || undefined,
   }));
 }
+
+const SAMPLE_LINES = [
+  "Pierwsza przykładowa linijka tekstu",
+  "Druga linijka zastępuje prawdziwy tekst",
+  "Trzecia linijka do testowania gry",
+  "Czwarta linijka, wciąż bez nazwy",
+  "Piąta linijka prawie zdradza tytuł",
+  "Szósta i ostatnia linijka refrenu",
+];
 
 const SAMPLES = {
   movies: [
@@ -36,6 +47,11 @@ const SAMPLES = {
     { title: "Minecraft", year: 2011 },
     { title: "Hollow Knight", year: 2017 },
     { title: "Wiedźmin 3: Dziki Gon", year: 2015 },
+  ],
+  music: [
+    { title: "Bohemian Rhapsody", year: 1975 },
+    { title: "Przeżyj to sam", year: 1985 },
+    { title: "Wonderwall", year: 1995 },
   ],
 } as const;
 
@@ -82,6 +98,7 @@ export const insertPuzzle = internalMutation({
     date: v.string(),
     titleId: v.id("titles"),
     frames: v.array(v.id("_storage")),
+    lines: v.optional(v.array(v.string())),
     poster: v.id("_storage"),
   },
   handler: async (ctx, args) => {
@@ -92,13 +109,13 @@ export const insertPuzzle = internalMutation({
 export const run = internalAction({
   args: {},
   handler: async (ctx) => {
-    const sources = { movies: movies.items as Row[], games: games.items as Row[] };
+    const sources = { movies: movies.items as Row[], games: games.items as Row[], music: music.items as Row[] };
     const today = warsawDate(new Date());
     const report: string[] = [];
 
-    for (const mode of ["movies", "games"] as const) {
+    for (const mode of ["movies", "games", "music"] as const) {
       if ((await ctx.runQuery(internal.seed.countTitles, { mode })) === 0) {
-        const titles = toTitles(sources[mode]);
+        const titles = toTitles(sources[mode], mode === "music" ? "artist" : "platform");
         for (let i = 0; i < titles.length; i += 200) {
           await ctx.runMutation(internal.seed.insertTitles, { mode, titles: titles.slice(i, i + 200) });
         }
@@ -111,14 +128,15 @@ export const run = internalAction({
         if (!titleId) continue;
         const seed = `${mode}-${date}`;
         const frames: Id<"_storage">[] = [];
-        for (let index = 1; index <= 6; index++) {
+        for (let index = 1; index <= (mode === "music" ? 0 : 6); index++) {
           const svg = placeholderFrame(mode, seed, index);
           frames.push(await ctx.storage.store(new Blob([svg], { type: "image/svg+xml" })));
         }
         const poster = await ctx.storage.store(
           new Blob([placeholderPoster(mode, seed, sample.title, sample.year)], { type: "image/svg+xml" }),
         );
-        await ctx.runMutation(internal.seed.insertPuzzle, { mode, date, titleId, frames, poster });
+        const lines = mode === "music" ? SAMPLE_LINES : undefined;
+        await ctx.runMutation(internal.seed.insertPuzzle, { mode, date, titleId, frames, lines, poster });
         report.push(`${mode}: przykładowa zagadka na ${date}`);
       }
     }

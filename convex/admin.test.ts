@@ -197,3 +197,44 @@ describe("titles", () => {
     expect(movies.find((movie) => movie.id === matrix)?.puzzles).toBe(1);
   });
 });
+
+describe("music", () => {
+  it("saves songs with artists and puzzles made of six lyric lines", async () => {
+    const { t, files } = await setup();
+    const overview = await t.query(api.admin.overview, { secret });
+    expect(overview.music).toMatchObject({ total: 3, hasToday: true });
+    const songs = await t.query(api.admin.listTitles, { secret, mode: "music" });
+    expect(songs.find((song) => song.title === "Bohemian Rhapsody")?.artist).toBe("Queen");
+    const songId = await t.mutation(api.admin.saveTitle, {
+      secret,
+      mode: "music",
+      title: " Nowa piosenka ",
+      year: 2024,
+      artist: " Zespół ",
+    });
+    const saved = (await t.query(api.admin.listTitles, { secret, mode: "music" })).find((song) => song.id === songId);
+    expect(saved).toMatchObject({ title: "Nowa piosenka", artist: "Zespół" });
+
+    const lines = ["raz", "dwa", "trzy", "cztery", "pięć", "sześć"];
+    const date = addDays(today(), 3);
+    const base = { secret, mode: "music" as const, date, titleId: songId, frames: [] };
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: lines.slice(0, 5) })).rejects.toThrow(
+      "dokładnie 6 linijek",
+    );
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: [...lines.slice(0, 5), "  "] })).rejects.toThrow(
+      "dokładnie 6 linijek",
+    );
+    await expect(
+      t.mutation(api.admin.savePuzzle, { ...base, lines: [...lines.slice(0, 5), "x".repeat(161)] }),
+    ).rejects.toThrow("najwyżej 160 znaków");
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, frames: files.slice(0, 6), lines })).rejects.toThrow(
+      "nie ma kadrów",
+    );
+    const id = await t.mutation(api.admin.savePuzzle, { ...base, lines: lines.map((line) => ` ${line} `) });
+    const puzzle = await t.query(api.admin.getPuzzle, { secret, id });
+    expect(puzzle?.lines).toEqual(lines);
+    expect(puzzle?.frameCount).toBe(6);
+    const movie = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect((await t.query(api.admin.getPuzzle, { secret, id: movie[0].id }))?.lines).toEqual([]);
+  });
+});

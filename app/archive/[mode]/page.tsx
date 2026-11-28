@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/archive/[mode]">)
 }
 
 export function generateStaticParams() {
-  return [{ mode: "movies" }, { mode: "games" }];
+  return [{ mode: "movies" }, { mode: "games" }, { mode: "music" }];
 }
 
 async function ArchiveRoute({ params }: { params: PageProps<"/archive/[mode]">["params"] }) {

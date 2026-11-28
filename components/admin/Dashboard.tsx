@@ -110,9 +110,10 @@ export function Dashboard() {
         <LoadingRows rows={6} label="Ładowanie pulpitu" />
       ) : (
         data && (
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-3">
             <ModeSummary mode="movies" today={data.today} data={data.movies} />
             <ModeSummary mode="games" today={data.today} data={data.games} />
+            <ModeSummary mode="music" today={data.today} data={data.music} />
           </div>
         )
       )}

@@ -8,13 +8,14 @@ import { Dashboard } from "./Dashboard";
 afterEach(() => window.localStorage.clear());
 
 describe("Dashboard", () => {
-  it("invites to both of today's puzzles", () => {
+  it("invites to all of today's puzzles", () => {
     render(<Dashboard />);
     const number = puzzleNumber(warsawDate());
     expect(screen.getByRole("heading", { name: "Filmy" })).toBeInTheDocument();
     expect(screen.getByText(`Seans #${number}`, { exact: false })).toBeInTheDocument();
     expect(screen.getByText(`Sesja #${number}`, { exact: false })).toBeInTheDocument();
-    expect(screen.getAllByText("Dzisiejsza zagadka czeka")).toHaveLength(2);
+    expect(screen.getAllByText("Dzisiejsza zagadka czeka")).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "Zagraj: Muzyka" })).toHaveAttribute("href", "/music");
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toHaveAttribute("href", "/movies");
     expect(screen.getByRole("link", { name: "Zagraj: Gry" })).toHaveAttribute("href", "/games");
     expect(screen.getByRole("link", { name: "Archiwum: Gry" })).toHaveAttribute("href", "/archive/games");

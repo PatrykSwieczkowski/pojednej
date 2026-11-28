@@ -61,6 +61,7 @@ const ready: Record<string, (page: Page) => Promise<void>> = {
   "/": (page) => expect(page.getByRole("timer")).not.toHaveText("--:--:--"),
   "/movies": (page) => expect(page.locator("figure img").first()).toBeVisible(),
   "/games": (page) => expect(page.locator("figure img").first()).toBeVisible(),
+  "/music": (page) => expect(page.locator(".lyrics-sheet li.animate-row").first()).toBeVisible(),
   "/archive/movies": (page) => expect(page.locator("main ul li a").first()).toBeVisible(),
   "/admin/login": (page) => expect(page.getByLabel("Hasło")).toBeVisible(),
 };
@@ -69,6 +70,7 @@ for (const [name, path] of [
   ["dashboard", "/"],
   ["movies", "/movies"],
   ["games", "/games"],
+  ["music", "/music"],
   ["archive", "/archive/movies"],
   ["admin login", "/admin/login"],
 ] as const) {

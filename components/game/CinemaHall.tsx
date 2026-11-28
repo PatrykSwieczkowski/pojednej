@@ -1,11 +1,12 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-export type SceneName = "cinema" | "room";
+export type SceneName = "cinema" | "room" | "music";
 
-export const SCENES: Record<SceneName, { label: string; back: string; front: string }> = {
+export const SCENES: Record<SceneName, { label: string; back: string; front?: string }> = {
   cinema: { label: "Sala kinowa", back: "/cinema/hall.png", front: "/cinema/hall-front.png" },
   room: { label: "Pokój gracza przy starym komputerze", back: "/cinema/room.png", front: "/cinema/room-front.png" },
+  music: { label: "Pokój z gramofonem", back: "/cinema/music.png" },
 };
 
 export function CinemaHall({
@@ -39,16 +40,18 @@ export function CinemaHall({
             draggable={false}
           />
           <div className="cinema-screen">{screen}</div>
-          <Image
-            className="cinema-layer"
-            src={art.front}
-            alt=""
-            aria-hidden="true"
-            fill
-            unoptimized
-            preload
-            draggable={false}
-          />
+          {art.front && (
+            <Image
+              className="cinema-layer"
+              src={art.front}
+              alt=""
+              aria-hidden="true"
+              fill
+              unoptimized
+              preload
+              draggable={false}
+            />
+          )}
           <div className="cinema-lights" aria-hidden="true" />
           <div className="cinema-strip">{strip}</div>
         </div>

@@ -96,7 +96,7 @@ export function winRate(stats: Stats) {
   return stats.played === 0 ? 0 : Math.round((stats.won / stats.played) * 100);
 }
 
-const MODE_EMOJI: Record<Mode, string> = { movies: "🎬", games: "🎮" };
+const MODE_EMOJI: Record<Mode, string> = { movies: "🎬", games: "🎮", music: "🎵" };
 const ATTEMPT_EMOJI = { wrong: "🟥", skip: "⬜", correct: "🟩" } as const;
 
 export function shareText(mode: Mode, number: number, game: GameState, archive = false) {

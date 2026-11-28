@@ -53,8 +53,9 @@ describe("link previews", () => {
     expect(await html("games")).toContain("Zgadnij grę po zrzucie ekranu");
     expect(await html("movies", ArchiveTwitter)).toContain("Zgadnij film po jednym kadrze");
     expect(await html("seriale")).toContain("Zgadnij film po jednym kadrze");
-    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
-    expect(archiveAlt).toContain("film albo grę");
+    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }, { mode: "music" }]);
+    expect(archiveAlt).toContain("film, grę albo piosenkę");
+    expect(await html("music")).toContain("Zgadnij piosenkę po tekście");
   });
 
   it("draws the apple touch icon", () => {
@@ -79,8 +80,10 @@ describe("search engines and install", () => {
       "https://pojednej.com",
       "https://pojednej.com/movies",
       "https://pojednej.com/games",
+      "https://pojednej.com/music",
       "https://pojednej.com/archive/movies",
       "https://pojednej.com/archive/games",
+      "https://pojednej.com/archive/music",
     ]);
   });
 

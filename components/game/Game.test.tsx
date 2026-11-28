@@ -31,6 +31,7 @@ vi.mock("convex/react", () => ({
             number: 28,
             sample: true,
             frames: Array.from({ length: revealed }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
+            lines: Array.from({ length: revealed }, (_, i) => `linijka ${i + 1}`),
           };
     }
     if (name.includes("distribution")) return args === "skip" ? undefined : { counts: [0, 1, 0, 0, 0, 0, 0], total: 1 };
@@ -78,6 +79,30 @@ async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 describe("Game", () => {
+  it("reveals song lyrics line by line on the sheet in the music room", async () => {
+    const user = userEvent.setup();
+    state.result = {
+      ...finalResult,
+      artist: "Wachowscy",
+      frames: [],
+      lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`),
+    };
+    render(<Game mode="music" date="2026-11-28" />);
+    expect(screen.getByRole("region", { name: "Pokój z gramofonem" })).toBeInTheDocument();
+    expect(screen.getByText("Przykładowa zagadka z tekstem zastępczym")).toBeInTheDocument();
+    expect(screen.getByText("linijka 1")).toBeInTheDocument();
+    expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Karteczka: Utwór numer 28" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    expect(screen.getByText("linijka 2")).toBeInTheDocument();
+    for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    expect(screen.getByText("linijka 6")).toBeInTheDocument();
+    expect(screen.getByText("Wachowscy, 1999, The Matrix")).toBeInTheDocument();
+    expect(screen.getByText("KONIEC UTWORU")).toBeInTheDocument();
+    expect(screen.getAllByRole("timer")).toHaveLength(1);
+  });
+
   it("plays a wrong guess, a skip and a win, then saves the result", async () => {
     const user = userEvent.setup();
     state.check.mockImplementation(async (_fn: unknown, args: { titleId: string }) => ({

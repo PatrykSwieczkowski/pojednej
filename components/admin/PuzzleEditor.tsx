@@ -19,6 +19,7 @@ import { TitlePicker } from "./TitlePicker";
 
 const FRAMES = 6;
 const FRAME_HINTS = ["najtrudniejszy", "bardzo trudny", "trudny", "średni", "łatwy", "najłatwiejszy"];
+const LINE_HINTS = ["najtrudniejsza", "bardzo trudna", "trudna", "średnia", "łatwa", "najłatwiejsza"];
 
 type Frames = (StoredImage | null)[];
 
@@ -43,6 +44,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [date, setDate] = useState(initialDate && isIsoDate(initialDate) ? initialDate : "");
   const [titleId, setTitleId] = useState<string | null>(null);
   const [frames, setFrames] = useState<Frames>(Array(FRAMES).fill(null));
+  const [lines, setLines] = useState<string[]>(Array(FRAMES).fill(""));
+  const music = mode === "music";
   const [poster, setPoster] = useState<StoredImage | null>(null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -62,6 +65,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         setDate(puzzle.date);
         setTitleId(puzzle.titleId);
         setFrames(Array.from({ length: FRAMES }, (_, index) => puzzle.frames[index] ?? null));
+        setLines(Array.from({ length: FRAMES }, (_, index) => puzzle.lines[index] ?? ""));
         setPoster(puzzle.poster);
       }
       setLoaded(true);
@@ -123,7 +127,10 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     !titleId && "wybierz odpowiedź",
     !isIsoDate(date) && "ustaw datę publikacji",
     dateTaken && "zmień datę, bo jest zajęta",
-    frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
+    music
+      ? lines.some((line) => !line.trim()) &&
+        `wpisz wszystkie linijki (${lines.filter((line) => line.trim()).length}/6)`
+      : frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
   ].filter(Boolean) as string[];
 
   const save = async () => {
@@ -137,7 +144,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       mode,
       date,
       titleId: titleId!,
-      frames: frames.map((frame) => frame!.id),
+      frames: music ? [] : frames.map((frame) => frame!.id),
+      lines: music ? lines.map((line) => line.trim()) : undefined,
       poster: poster?.id,
     });
     setSaving(false);
@@ -166,7 +174,11 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     <>
       <PageHeader
         title={id ? `Zagadka #${number ?? ""}: ${MODES[mode].label}` : `Nowa zagadka: ${MODES[mode].label}`}
-        description="Wybierz odpowiedź, datę i 6 kadrów od najtrudniejszego do najłatwiejszego."
+        description={
+          music
+            ? "Wybierz odpowiedź, datę i 6 linijek tekstu od najtrudniejszej do najłatwiejszej."
+            : "Wybierz odpowiedź, datę i 6 kadrów od najtrudniejszego do najłatwiejszego."
+        }
         actions={
           id && (
             <ConfirmAction
@@ -238,48 +250,75 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
           </div>
         </Section>
 
-        <Section
-          title="Kadry"
-          description="Kadr 1 widać na starcie, każdy kolejny jest łatwiejszy. Zdjęcia zmniejszamy do 1920 px i zapisujemy jako WebP."
-          actions={
-            <>
-              <input
-                ref={multi}
-                type="file"
-                multiple
-                accept="image/png,image/jpeg,image/webp,image/avif"
-                className="sr-only"
-                tabIndex={-1}
-                aria-label="Wgraj kilka kadrów naraz"
-                onChange={(event) => {
-                  const files = Array.from(event.target.files ?? []);
-                  event.target.value = "";
-                  void uploadMany(files);
-                }}
-              />
-              <Button type="button" variant="outline" size="sm" onClick={() => multi.current?.click()}>
-                <Images />
-                Wgraj kilka naraz
-              </Button>
-            </>
-          }
-        >
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {frames.map((frame, index) => (
-              <ImageSlot
-                key={index}
-                label={`Kadr ${index + 1}`}
-                hint={FRAME_HINTS[index]}
-                image={frame}
-                busy={busy.has(`frame-${index}`)}
-                onFile={(file) => upload(`frame-${index}`, file, (image) => setFrame(index, image))}
-                onRemove={() => setFrame(index, null)}
-                onMoveLeft={index > 0 ? () => move(index, -1) : undefined}
-                onMoveRight={index < FRAMES - 1 ? () => move(index, 1) : undefined}
-              />
-            ))}
-          </div>
-        </Section>
+        {music ? (
+          <Section
+            title="Linijki tekstu"
+            description="Linijkę 1 widać na starcie, każda kolejna podpowiada więcej. Wpisuj krótkie cytaty, najwyżej 160 znaków."
+          >
+            <ol className="space-y-3">
+              {lines.map((line, index) => (
+                <li key={index} className="space-y-1.5">
+                  <Label htmlFor={`line-${index}`}>
+                    Linijka {index + 1} <span className="font-normal text-muted-foreground">({LINE_HINTS[index]})</span>
+                  </Label>
+                  <Input
+                    id={`line-${index}`}
+                    value={line}
+                    maxLength={160}
+                    onChange={(event) =>
+                      setLines((current) =>
+                        current.map((item, position) => (position === index ? event.target.value : item)),
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+          </Section>
+        ) : (
+          <Section
+            title="Kadry"
+            description="Kadr 1 widać na starcie, każdy kolejny jest łatwiejszy. Zdjęcia zmniejszamy do 1920 px i zapisujemy jako WebP."
+            actions={
+              <>
+                <input
+                  ref={multi}
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp,image/avif"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-label="Wgraj kilka kadrów naraz"
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []);
+                    event.target.value = "";
+                    void uploadMany(files);
+                  }}
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => multi.current?.click()}>
+                  <Images />
+                  Wgraj kilka naraz
+                </Button>
+              </>
+            }
+          >
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {frames.map((frame, index) => (
+                <ImageSlot
+                  key={index}
+                  label={`Kadr ${index + 1}`}
+                  hint={FRAME_HINTS[index]}
+                  image={frame}
+                  busy={busy.has(`frame-${index}`)}
+                  onFile={(file) => upload(`frame-${index}`, file, (image) => setFrame(index, image))}
+                  onRemove={() => setFrame(index, null)}
+                  onMoveLeft={index > 0 ? () => move(index, -1) : undefined}
+                  onMoveRight={index < FRAMES - 1 ? () => move(index, 1) : undefined}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Section
           title={mode === "movies" ? "Plakat" : "Okładka"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Clapperboard, Gamepad2, LayoutDashboard, Library, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Clapperboard, Gamepad2, LayoutDashboard, Library, LogOut, Moon, Music, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,6 +38,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     items: [
       { title: "Filmy", href: "/admin/puzzles/movies", icon: Clapperboard },
       { title: "Gry", href: "/admin/puzzles/games", icon: Gamepad2 },
+      { title: "Muzyka", href: "/admin/puzzles/music", icon: Music },
     ],
   },
   {
@@ -45,6 +46,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     items: [
       { title: "Tytuły filmów", href: "/admin/titles/movies", icon: Library },
       { title: "Tytuły gier", href: "/admin/titles/games", icon: Library },
+      { title: "Piosenki", href: "/admin/titles/music", icon: Library },
     ],
   },
 ];

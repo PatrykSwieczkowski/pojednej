@@ -44,6 +44,7 @@ export const titles = query({
       originalTitle: row.originalTitle,
       year: row.year,
       platform: row.platform,
+      artist: row.artist,
     }));
   },
 });
@@ -59,6 +60,7 @@ export const puzzle = query({
       number: puzzleNumber(found.date),
       sample: found.sample ?? false,
       frames: await frameUrls(ctx, found.frames.slice(0, count)),
+      lines: found.lines?.slice(0, count) ?? [],
     };
   },
 });
@@ -91,8 +93,10 @@ export const result = query({
       originalTitle: title.originalTitle,
       year: title.year,
       platform: title.platform,
+      artist: title.artist,
       poster: found.poster ? (await frameUrls(ctx, [found.poster]))[0] : null,
       frames: await frameUrls(ctx, found.frames),
+      lines: found.lines ?? [],
     };
   },
 });

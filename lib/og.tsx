@@ -21,11 +21,19 @@ const COPY: Record<Mode, { accent: string; glow: string; show: string; headline:
     headline: "Zgadnij grę po zrzucie ekranu",
     line: "6 zrzutów, 6 prób, nowa sesja o północy",
   },
+  music: {
+    accent: "#ff8fb1",
+    glow: "rgba(255,143,177,0.5)",
+    show: "Utwór",
+    headline: "Zgadnij piosenkę po tekście",
+    line: "6 linijek, 6 prób, nowy utwór o północy",
+  },
 };
 
 export const OG_ALT: Record<Mode, string> = {
   movies: "pojednej.com: codzienna gra, w której zgadujesz film po jednym kadrze",
   games: "pojednej.com: codzienna gra, w której zgadujesz grę wideo po zrzucie ekranu",
+  music: "pojednej.com: codzienna gra, w której zgadujesz piosenkę po tekście",
 };
 
 async function font(file: string) {

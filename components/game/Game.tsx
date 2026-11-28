@@ -9,13 +9,16 @@ import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
-import { CinemaHall } from "./CinemaHall";
+import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
+import { LyricsSheet } from "./LyricsSheet";
 import { ResultPanel } from "./ResultPanel";
 import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
+
+const SCENE: Record<Mode, SceneName> = { movies: "cinema", games: "room", music: "music" };
 
 function Countdown({
   label,
@@ -141,7 +144,9 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
-  const AttemptsBoard = mode === "games" ? StickyNote : Ticket;
+  const AttemptsBoard = mode === "movies" ? Ticket : StickyNote;
+  const music = mode === "music";
+  const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
 
   return (
     <div
@@ -153,12 +158,30 @@ export function Game({
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
       <CinemaHall
-        scene={mode === "games" ? "room" : "cinema"}
+        scene={SCENE[mode]}
         lights={status === "playing" ? "dim" : "up"}
-        note={puzzle?.sample ? "Przykładowa zagadka z kadrami zastępczymi" : undefined}
-        screen={<FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />}
+        note={
+          puzzle?.sample
+            ? music
+              ? "Przykładowa zagadka z tekstem zastępczym"
+              : "Przykładowa zagadka z kadrami zastępczymi"
+            : undefined
+        }
+        screen={
+          music ? (
+            <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
+          ) : (
+            <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
+          )
+        }
         strip={
-          <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
+          music ? null : (
+            <FrameStrip
+              revealed={status === "playing" ? revealed : frames.length}
+              active={active}
+              onSelect={setActive}
+            />
+          )
         }
         ticket={
           <AttemptsBoard
@@ -169,7 +192,7 @@ export function Game({
             status={status}
             endedLabel={copy.ended}
             footer={
-              !archive && status !== "playing" ? (
+              !archive && status !== "playing" && mode === "movies" ? (
                 <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
               ) : undefined
             }
@@ -195,7 +218,13 @@ export function Game({
             share={share}
             onStats={onStats}
             others={others}
-            extra={!archive ? <Countdown tone="dark" label={copy.next} /> : undefined}
+            extra={
+              !archive ? (
+                <div className={mode === "movies" ? "lg:hidden" : undefined}>
+                  <Countdown tone="dark" label={copy.next} onElapsed={mode === "movies" ? undefined : onDayChange} />
+                </div>
+              ) : undefined
+            }
           />
         )}
       </div>

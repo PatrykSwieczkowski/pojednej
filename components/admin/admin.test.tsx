@@ -83,10 +83,11 @@ describe("Dashboard", () => {
         today,
         movies: { ...mode, hasToday: true, dates: [today, addDays(today, 1)] },
         games: { ...mode, hasToday: false, lastScheduled: null, dates: [] },
+        music: { ...mode, hasToday: true, dates: [today] },
       }),
     );
     render(<Dashboard />);
-    expect(await screen.findByText("Dzisiejsza zagadka jest gotowa.")).toBeInTheDocument();
+    expect(await screen.findAllByText("Dzisiejsza zagadka jest gotowa.")).toHaveLength(2);
     expect(screen.getByText(/Brak zagadki na dziś/)).toBeInTheDocument();
     expect(screen.getByText("Brak zaplanowanych zagadek.")).toBeInTheDocument();
     const empty = screen.getAllByRole("link", { name: /brak zagadki, dodaj/ })[0];
@@ -200,6 +201,54 @@ describe("TitlesPage and TitleDialog", () => {
 });
 
 describe("PuzzleEditor", () => {
+  it("builds a music puzzle from six lyric lines", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.savePuzzle.mockReturnValue(ok("p-song"));
+    render(<PuzzleEditor mode="music" initialDate={addDays(today, 9)} />);
+    await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "mis");
+    await user.click(screen.getByRole("button", { name: /Miś/ }));
+    expect(screen.queryByRole("button", { name: "Wgraj kilka naraz" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz zagadkę" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("wpisz wszystkie linijki (0/6)");
+    for (let i = 1; i <= 6; i++) await user.type(screen.getByLabelText(new RegExp(`^Linijka ${i}`)), ` linijka ${i} `);
+    expect(screen.getByText("(najłatwiejsza)")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz zagadkę" }));
+    expect(await screen.findByText(/Zapisano zagadkę #/)).toBeInTheDocument();
+    expect(actions.savePuzzle).toHaveBeenLastCalledWith({
+      id: undefined,
+      mode: "music",
+      date: addDays(today, 9),
+      titleId: "t-mis",
+      frames: [],
+      lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`),
+      poster: undefined,
+    });
+  });
+
+  it("adds songs with their artist", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    actions.listTitles.mockReturnValue(
+      ok([{ id: "s1", title: "Wonderwall", year: 1995, artist: "Oasis", puzzles: 1 }]),
+    );
+    actions.saveTitle.mockReturnValue(ok("s-new"));
+    render(<TitlesPage mode="music" />);
+    expect(await screen.findByRole("heading", { name: "Piosenki" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Oasis" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Nowy tytuł" }));
+    const dialog = await screen.findByRole("dialog", { name: "Nowy tytuł" });
+    await user.type(within(dialog).getByLabelText("Tytuł polski"), "Imagine");
+    await user.type(within(dialog).getByLabelText("Rok"), "1971");
+    await user.type(within(dialog).getByLabelText("Wykonawca"), "John Lennon");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuł" }));
+    await waitFor(() =>
+      expect(actions.saveTitle).toHaveBeenLastCalledWith(
+        expect.objectContaining({ mode: "music", title: "Imagine", artist: "John Lennon", platform: undefined }),
+      ),
+    );
+  });
+
   it("builds and saves a new puzzle", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");
@@ -261,6 +310,7 @@ describe("PuzzleEditor", () => {
         ...puzzleRows[1],
         titleId: "t-matrix",
         frames: Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, url: `http://x/${i}`, svg: false })),
+        lines: [],
         poster: { id: "poster", url: "http://x/poster", svg: false },
       }),
     );

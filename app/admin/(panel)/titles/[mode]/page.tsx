@@ -5,7 +5,7 @@ import { TitlesPage } from "@/components/admin/TitlesPage";
 import { isMode } from "@/lib/modes";
 
 export function generateStaticParams() {
-  return [{ mode: "movies" }, { mode: "games" }];
+  return [{ mode: "movies" }, { mode: "games" }, { mode: "music" }];
 }
 
 async function Route({ params }: { params: PageProps<"/admin/titles/[mode]">["params"] }) {

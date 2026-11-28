@@ -108,7 +108,13 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
 export function GameSkeleton({ mode = "movies" }: { mode?: Mode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CinemaHall scene={mode === "games" ? "room" : "cinema"} lights="dim" screen={null} strip={null} ticket={null} />
+      <CinemaHall
+        scene={mode === "games" ? "room" : mode === "music" ? "music" : "cinema"}
+        lights="dim"
+        screen={null}
+        strip={null}
+        ticket={null}
+      />
     </div>
   );
 }

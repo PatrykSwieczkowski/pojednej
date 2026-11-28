@@ -1,4 +1,4 @@
-export type Mode = "movies" | "games";
+export type Mode = "movies" | "games" | "music";
 
 export type TitleEntry = {
   id: string;
@@ -6,6 +6,7 @@ export type TitleEntry = {
   originalTitle?: string;
   year: number;
   platform?: string;
+  artist?: string;
 };
 
 type IndexedTitle = {
@@ -75,9 +76,11 @@ function wordScore(queryWord: string, word: string, isLastQueryWord: boolean) {
 
 export function createIndex(entries: TitleEntry[]): IndexedTitle[] {
   return entries.map((entry) => {
-    const texts = [entry.title, entry.originalTitle].filter(
-      (text, index, all): text is string => Boolean(text) && all.indexOf(text) === index,
-    );
+    const texts = [
+      entry.title,
+      entry.originalTitle,
+      entry.artist ? `${entry.title} ${entry.artist}` : undefined,
+    ].filter((text, index, all): text is string => Boolean(text) && all.indexOf(text) === index);
     return {
       entry,
       variants: texts.map((text) => {
@@ -140,5 +143,6 @@ export function search(index: IndexedTitle[], query: string, limit = 8): TitleEn
 }
 
 export function formatTitle(entry: TitleEntry) {
+  if (entry.artist) return `${entry.title} (${entry.artist}, ${entry.year})`;
   return `${entry.title} (${entry.year})`;
 }

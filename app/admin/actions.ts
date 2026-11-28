@@ -98,6 +98,7 @@ export type PuzzleInput = {
   date: string;
   titleId: string;
   frames: string[];
+  lines?: string[];
   poster?: string;
 };
 
@@ -110,6 +111,7 @@ export async function savePuzzle(input: PuzzleInput) {
       date: input.date,
       titleId: input.titleId as Id<"titles">,
       frames: input.frames as Id<"_storage">[],
+      lines: input.lines,
       poster: input.poster as Id<"_storage"> | undefined,
     }),
   );
@@ -136,6 +138,7 @@ export type TitleInput = {
   originalTitle?: string;
   year: number;
   platform?: string;
+  artist?: string;
 };
 
 export async function saveTitle(input: TitleInput) {
