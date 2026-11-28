@@ -6,9 +6,11 @@ import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
 import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Attempt, type GameState } from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
+import { FEATURES } from "@/lib/features";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
+import { Celebration } from "./Celebration";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -84,6 +86,7 @@ export function Game({
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
   const [others, setOthers] = useState<Distribution | null>(null);
   const [recordedAt, setRecordedAt] = useState(0);
+  const [celebrate, setCelebrate] = useState(false);
   const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
@@ -127,6 +130,7 @@ export function Game({
     const nextRevealed = revealedCount(next);
     if (nextStatus === "playing") setActive(nextRevealed - 1);
     else setActive(Math.min(next.attempts.length, 6) - 1);
+    if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
     else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
@@ -247,6 +251,7 @@ export function Game({
           />
         )}
       </div>
+      {celebrate && <Celebration />}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

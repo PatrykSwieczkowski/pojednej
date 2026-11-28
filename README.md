@@ -162,6 +162,7 @@ Zagadka muzyczna to 6 linijek tekstu od najtrudniejszej do najłatwiejszej, wpis
 
 Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`true` włącza, `false` wyłącza). Każdy dodatek jest osobnym commitem, więc można go też usunąć przez `git revert`.
 
-| Przełącznik  | Co robi                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `decadeHint` | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej |
+| Przełącznik   | Co robi                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `decadeHint`  | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej |
+| `celebration` | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale        |

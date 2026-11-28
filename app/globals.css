@@ -895,6 +895,39 @@ a {
   }
 }
 
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.celebration span {
+  position: absolute;
+  top: -16px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}
+
+:root[data-motion="reduced"] .celebration {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .celebration {
+    display: none;
+  }
+}
+
 dialog::backdrop {
   background: rgb(12 6 9 / 0.72);
   backdrop-filter: blur(3px);

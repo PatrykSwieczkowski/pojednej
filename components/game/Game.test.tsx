@@ -131,6 +131,7 @@ describe("Game", () => {
     expect(screen.getByText("Brawo, to Matrix (1999).")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
+    expect(document.querySelector(".celebration")).toBeInTheDocument();
     expect(screen.getAllByRole("timer")).toHaveLength(2);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(state.resultArgs).toContainEqual({ mode: "movies", date: "2026-11-28", attempts: ["mis", null, "matrix"] });

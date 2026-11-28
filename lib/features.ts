@@ -1,5 +1,6 @@
 export const FEATURES = {
   decadeHint: true,
+  celebration: true,
 };
 
 export const DECADE_HINT_FROM = 5;
