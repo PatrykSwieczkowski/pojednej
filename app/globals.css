@@ -308,17 +308,17 @@ a {
   --text: #f4ece4;
   --text-soft: #d7b8b0;
   --focus: var(--accent);
-  --screen-left: 34.375%;
-  --screen-top: 27.679%;
-  --screen-width: 44.727%;
-  --screen-height: 25.893%;
+  --screen-left: 39.063%;
+  --screen-top: 29.464%;
+  --screen-width: 35.156%;
+  --screen-height: 22.321%;
   --screen-center: 0.5664;
-  --screen-top-ratio: 0.2457;
+  --screen-top-ratio: 0.2578;
   --strip-top: 55.2%;
-  --strip-k: 0.2373;
+  --strip-k: 0.2252;
   --strip-abs: 0.483;
-  --phone-scene-w: 218cqw;
-  --desktop-scene-min: 116cqw;
+  --phone-scene-w: 250cqw;
+  --desktop-scene-min: 128cqw;
   --scene-image: url("/cinema/hall.png");
   position: relative;
   isolation: isolate;
@@ -489,6 +489,10 @@ a {
   height: var(--screen-height);
   overflow: hidden;
   background: #000;
+}
+
+.cinema[data-scene="cinema"] .cinema-screen {
+  box-shadow: 0 0 0 100vmax rgb(14 9 11 / 0.92);
 }
 
 .cinema[data-scene="room"] .cinema-screen img {
@@ -696,7 +700,7 @@ a {
   }
 
   .cinema[data-lights="up"] {
-    --bar-reserve: 264px;
+    --bar-reserve: 276px;
   }
 
   .cinema[data-scene="room"][data-lights="up"] {
