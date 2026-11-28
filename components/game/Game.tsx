@@ -17,17 +17,30 @@ import { ResultPanel } from "./ResultPanel";
 import { Corkboard } from "./Corkboard";
 import { Ticket } from "./Ticket";
 
-function Countdown({ label, onElapsed }: { label: string; onElapsed: () => void }) {
+function Countdown({
+  label,
+  onElapsed,
+  tone = "paper",
+}: {
+  label: string;
+  onElapsed?: () => void;
+  tone?: "paper" | "dark";
+}) {
   const [target] = useState(() => nextWarsawMidnight().getTime());
   const now = useNow();
   const left = Math.max(0, target - now.getTime());
   useEffect(() => {
-    if (left === 0) onElapsed();
+    if (left === 0) onElapsed?.();
   }, [left, onElapsed]);
   return (
-    <p className="flex items-baseline justify-between gap-3 text-ticket-soft">
+    <p
+      className={`flex items-baseline gap-3 ${tone === "paper" ? "justify-between text-base text-ticket-soft" : "whitespace-nowrap text-xs text-text-soft"}`}
+    >
       {label}
-      <span className="tabular font-display text-2xl font-bold text-ticket-ink" role="timer">
+      <span
+        className={`tabular font-display font-bold ${tone === "paper" ? "text-2xl text-ticket-ink" : "text-base text-text"}`}
+        role="timer"
+      >
         {formatCountdown(left)}
       </span>
     </p>
@@ -124,13 +137,18 @@ export function Game({
   const AttemptsBoard = mode === "games" ? Corkboard : Ticket;
 
   return (
-    <>
+    <div
+      className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
+        status === "playing" ? "pb-[5.25rem] sm:pb-[5.75rem]" : "pb-[8rem] sm:pb-[8.75rem]"
+      }`}
+    >
       <h1 className="sr-only">
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
       <CinemaHall
         scene={mode === "games" ? "room" : "cinema"}
         lights={status === "playing" ? "dim" : "up"}
+        note={puzzle?.sample ? "Przykładowa zagadka z kadrami zastępczymi" : undefined}
         screen={<FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />}
         strip={
           <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
@@ -151,24 +169,8 @@ export function Game({
           />
         }
       />
-      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-8 pb-40 sm:px-6 lg:pb-32">
-        {status !== "playing" && (
-          <ResultPanel
-            result={result}
-            status={status}
-            attemptsUsed={game.attempts.length}
-            share={share}
-            onStats={onStats}
-          />
-        )}
-        {puzzle?.sample && (
-          <p className="text-center text-sm text-text-soft">
-            Przykładowa zagadka z kadrami zastępczymi. Prawdziwe kadry dodasz w panelu admina.
-          </p>
-        )}
-      </div>
-      {status === "playing" && (
-        <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1.25rem)] sm:left-1/2 sm:w-[min(38rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+      <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+        {status === "playing" ? (
           <GuessInput
             titles={titles}
             placeholder={copy.placeholder}
@@ -178,11 +180,20 @@ export function Game({
             onGuess={guess}
             onSkip={() => commit({ kind: "skip" })}
           />
-        </div>
-      )}
+        ) : (
+          <ResultPanel
+            result={result}
+            status={status}
+            attemptsUsed={game.attempts.length}
+            share={share}
+            onStats={onStats}
+            extra={!archive ? <Countdown tone="dark" label={copy.next} /> : undefined}
+          />
+        )}
+      </div>
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-    </>
+    </div>
   );
 }

@@ -35,12 +35,12 @@ export function Corkboard({
 }) {
   return (
     <section aria-label={`Tablica: ${show} numer ${number}`} className="corkboard">
-      <div className="index-card relative mx-auto w-fit max-w-full -rotate-1 px-4 pt-3.5 pb-2 text-[#3a2312] shadow-[0_6px_10px_-4px_rgb(0_0_0/0.5)]">
+      <div className="index-card relative mx-auto w-fit max-w-full -rotate-1 px-3 pt-3 pb-1.5 text-[#3a2312] lg:px-4 lg:pt-3.5 lg:pb-2 shadow-[0_6px_10px_-4px_rgb(0_0_0/0.5)]">
         <Pin />
-        <p className="font-display text-[1.875rem] leading-none font-black whitespace-nowrap">
+        <p className="font-display text-[1.5rem] leading-none font-black whitespace-nowrap lg:text-[1.875rem]">
           {show} <span className="tabular">#{number}</span>
         </p>
-        <p className="mt-1 text-xs text-[#6b4a2c]">{dateLabel}</p>
+        <p className="board-date mt-1 text-xs text-[#6b4a2c]">{dateLabel}</p>
         {status !== "playing" && (
           <p
             aria-hidden="true"
@@ -52,14 +52,14 @@ export function Corkboard({
           </p>
         )}
       </div>
-      <ol className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3.5">
+      <ol className="mt-3.5 grid grid-cols-3 gap-x-2 gap-y-2.5 lg:mt-5 lg:grid-cols-2 lg:gap-x-3 lg:gap-y-3.5">
         {Array.from({ length: MAX_ATTEMPTS }, (_, index) => {
           const attempt = attempts[index];
           return (
             <li
               key={index}
               style={{ rotate: `${TILTS[index]}deg` }}
-              className={`relative flex min-h-[3.75rem] flex-col justify-between px-2.5 pt-2.5 pb-2 text-ticket-ink ${
+              className={`relative flex min-h-[2.9rem] min-w-0 flex-col justify-between px-2 pt-2 pb-1.5 text-ticket-ink lg:min-h-[3.75rem] lg:px-2.5 lg:pt-2.5 lg:pb-2 ${
                 attempt
                   ? "animate-row bg-[#f7e27a] shadow-[0_5px_8px_-3px_rgb(0_0_0/0.5)]"
                   : "border-2 border-dashed border-[#5b3a1e]/45"
@@ -70,9 +70,11 @@ export function Corkboard({
                 Próba {index + 1}
               </span>
               {attempt ? (
-                <span className="mt-1 flex items-center gap-1.5 text-sm leading-tight">
+                <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-tight lg:text-sm">
                   <AttemptMark attempt={attempt} />
-                  <span className={`line-clamp-2 min-w-0 ${attempt.kind === "correct" ? "font-bold" : ""}`}>
+                  <span
+                    className={`line-clamp-1 min-w-0 lg:line-clamp-2 ${attempt.kind === "correct" ? "font-bold" : ""}`}
+                  >
                     {attempt.kind === "skip" ? "pominięte" : attempt.label}
                   </span>
                 </span>
@@ -84,7 +86,7 @@ export function Corkboard({
         })}
       </ol>
       {footer && (
-        <div className="index-card relative mt-4 px-3 py-2 text-[#3a2312] shadow-[0_5px_8px_-3px_rgb(0_0_0/0.5)]">
+        <div className="index-card relative mt-4 px-3 py-2 text-[#3a2312] shadow-[0_5px_8px_-3px_rgb(0_0_0/0.5)] max-lg:hidden">
           <Pin color="#2b6cb0" />
           {footer}
         </div>

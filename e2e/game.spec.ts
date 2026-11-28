@@ -90,3 +90,23 @@ test("copies the result", async ({ page, context }, info) => {
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.replace(/\r/g, "")).toMatch(/^pojednej\.com 🎬 #\d+\n⬜ ⬜ ⬜ ⬜ ⬜ ⬜$/);
 });
+
+test("fits the whole game on one screen without scrolling", async ({ page }) => {
+  await skipHelp(page);
+  for (const path of ["/", "/games"]) {
+    await openGame(page, path);
+    const fits = () =>
+      page.evaluate(() => ({
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+        stripAboveBar:
+          document.querySelector(".cinema-strip")!.getBoundingClientRect().bottom <=
+          document.querySelector('[class*="bottom-(--kb"]')!.getBoundingClientRect().top,
+      }));
+    expect(await fits()).toEqual({ overflow: 0, stripAboveBar: true });
+    await skip(page, 6);
+    await expect(page.getByRole("button", { name: "Kopiuj wynik" })).toBeVisible();
+    expect(await fits()).toEqual({ overflow: 0, stripAboveBar: true });
+    await page.evaluate(() => localStorage.clear());
+    await page.addInitScript(() => localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true })));
+  }
+});

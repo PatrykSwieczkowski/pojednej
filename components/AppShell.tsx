@@ -16,7 +16,15 @@ import Link from "next/link";
 
 type Panel = "help" | "settings" | "stats" | null;
 
-function Shell({ mode, children }: { mode: Mode; children: (open: (panel: Panel) => void) => ReactNode }) {
+function Shell({
+  mode,
+  fit = false,
+  children,
+}: {
+  mode: Mode;
+  fit?: boolean;
+  children: (open: (panel: Panel) => void) => ReactNode;
+}) {
   const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
 
   const close = () => {
@@ -25,14 +33,14 @@ function Shell({ mode, children }: { mode: Mode; children: (open: (panel: Panel)
   };
 
   return (
-    <div data-mode={mode} className="min-h-dvh">
+    <div data-mode={mode} className={fit ? "flex h-dvh flex-col overflow-hidden" : "min-h-dvh"}>
       <SiteHeader
         mode={mode}
         onHelp={() => setPanel("help")}
         onStats={() => setPanel("stats")}
         onSettings={() => setPanel("settings")}
       />
-      <main>{children(setPanel)}</main>
+      <main className={fit ? "flex min-h-0 flex-1 flex-col" : undefined}>{children(setPanel)}</main>
       <HowToPlay open={panel === "help"} onClose={close} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
       {panel === "stats" && <StatsModal mode={mode} open onClose={close} />}
@@ -49,7 +57,7 @@ function DailyGame({ mode, onStats }: { mode: Mode; onStats: () => void }) {
 export function DailyPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
   return (
-    <Shell mode={mode}>
+    <Shell mode={mode} fit>
       {(open) => (mounted ? <DailyGame mode={mode} onStats={() => open("stats")} /> : <GameSkeleton mode={mode} />)}
     </Shell>
   );
@@ -63,10 +71,10 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
 export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }) {
   const mounted = useMounted();
   return (
-    <Shell mode={mode}>
+    <Shell mode={mode} fit>
       {(open) => (
         <>
-          <div className="mx-auto w-full max-w-6xl px-4 pb-3 sm:px-6">
+          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6">
             <Link href={`/archive/${mode}`} className="text-text-soft hover:text-text">
               Wróć do archiwum
             </Link>
@@ -84,6 +92,8 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
 
 export function GameSkeleton({ mode = "movies" }: { mode?: Mode }) {
   return (
-    <CinemaHall scene={mode === "games" ? "room" : "cinema"} lights="dim" screen={null} strip={null} ticket={null} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CinemaHall scene={mode === "games" ? "room" : "cinema"} lights="dim" screen={null} strip={null} ticket={null} />
+    </div>
   );
 }

@@ -7,20 +7,20 @@ import { RightIcon, SkipIcon, WrongIcon } from "../icons";
 export function AttemptMark({ attempt }: { attempt: Attempt }) {
   if (attempt.kind === "wrong")
     return (
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#b3261e] text-white">
+      <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#b3261e] text-white">
         <WrongIcon size={16} />
         <span className="sr-only">Źle:</span>
       </span>
     );
   if (attempt.kind === "skip")
     return (
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ticket-ink/15 text-ticket-ink">
+      <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink">
         <SkipIcon size={16} />
         <span className="sr-only">Pominięte</span>
       </span>
     );
   return (
-    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1d7a45] text-white">
+    <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#1d7a45] text-white">
       <RightIcon size={16} />
       <span className="sr-only">Dobrze:</span>
     </span>
@@ -49,17 +49,17 @@ export function Ticket({
       aria-label={`Bilet: ${show} numer ${number}`}
       className="ticket-notch relative overflow-hidden rounded-[14px] bg-ticket text-ticket-ink shadow-(--shadow)"
     >
-      <div className="flex min-h-[4.25rem] flex-wrap items-end justify-between gap-x-3 gap-y-1.5 px-5 pt-4 pb-3">
-        <p className="font-display text-[2.25rem] leading-[0.9] font-black tracking-[-0.01em] whitespace-nowrap sm:text-[2.5rem]">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 px-4 pt-2.5 pb-2 lg:min-h-[4.25rem] lg:gap-y-1.5 lg:px-5 lg:pt-4 lg:pb-3">
+        <p className="font-display text-[1.75rem] leading-[0.9] font-black tracking-[-0.01em] whitespace-nowrap lg:text-[2.5rem]">
           {show} <span className="tabular">#{number}</span>
         </p>
         {status === "playing" ? (
-          <p className="pb-1 text-right text-sm text-ticket-soft">{dateLabel}</p>
+          <p className="board-date pb-0.5 text-right text-xs text-ticket-soft lg:pb-1 lg:text-sm">{dateLabel}</p>
         ) : (
           <p
             aria-hidden="true"
-            className={`animate-stamp shrink-0 rounded-md border-[3px] px-2 py-0.5 font-display text-xl leading-tight font-black whitespace-nowrap ${
-              status === "won" ? "border-[#1d7a45] text-[#1d7a45]" : "border-[#b3261e] text-[#b3261e]"
+            className={`animate-stamp shrink-0 rounded-md border-[3px] px-2 py-0.5 font-display text-base leading-tight lg:text-xl font-black whitespace-nowrap ${
+              status === "won" ? "border-[#14582f] text-[#14582f]" : "border-[#8c1d17] text-[#8c1d17]"
             }`}
           >
             {status === "won" ? "WYGRANA" : endedLabel}
@@ -67,38 +67,38 @@ export function Ticket({
         )}
       </div>
       <div className="perforation" aria-hidden="true" />
-      <ol className="px-5 pt-2 pb-3">
+      <ol className="grid grid-cols-3 gap-x-2 px-3 pt-1 pb-1.5 lg:block lg:px-5 lg:pt-2 lg:pb-3">
         {Array.from({ length: MAX_ATTEMPTS }, (_, index) => {
           const attempt = attempts[index];
           return (
             <li
               key={index}
-              className={`flex min-h-10 items-center gap-3 border-b border-dashed border-ticket-ink/20 py-1.5 last:border-b-0 ${
+              className={`flex min-h-11 min-w-0 flex-col justify-center gap-0.5 border-b border-dashed border-ticket-ink/20 py-1 lg:min-h-10 lg:flex-row lg:items-center lg:justify-start lg:gap-3 lg:py-1.5 lg:last:border-b-0 ${
                 attempt ? "animate-row" : ""
               }`}
             >
-              <span className="tabular w-14 shrink-0 font-display text-lg font-bold text-ticket-soft">
+              <span className="tabular shrink-0 font-display text-sm font-bold text-ticket-soft lg:w-14 lg:text-lg">
                 Rząd {index + 1}
               </span>
               {attempt ? (
-                <>
+                <span className="flex min-w-0 items-center gap-1.5 text-xs lg:gap-3 lg:text-base">
                   <AttemptMark attempt={attempt} />
                   <span className={`min-w-0 truncate ${attempt.kind === "correct" ? "font-bold" : ""}`}>
                     {attempt.kind === "skip" ? "pominięte" : attempt.label}
                   </span>
-                </>
+                </span>
               ) : (
-                <span className="text-sm text-ticket-soft">wolne miejsce</span>
+                <span className="text-xs text-ticket-soft lg:text-sm">wolne miejsce</span>
               )}
             </li>
           );
         })}
       </ol>
       {footer && (
-        <>
+        <div className="max-lg:hidden">
           <div className="perforation" aria-hidden="true" />
           <div className="px-5 pt-2 pb-4">{footer}</div>
-        </>
+        </div>
       )}
     </section>
   );

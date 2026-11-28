@@ -14,8 +14,10 @@ export function CinemaHall({
   screen,
   strip,
   ticket,
+  note,
 }: {
   scene?: SceneName;
+  note?: string;
   lights: "dim" | "up";
   screen: ReactNode;
   strip: ReactNode;
@@ -50,8 +52,9 @@ export function CinemaHall({
           <div className="cinema-lights" aria-hidden="true" />
           <div className="cinema-strip">{strip}</div>
         </div>
+        {note && <p className="cinema-note">{note}</p>}
       </div>
-      <div className="cinema-ticket">{ticket}</div>
+      {ticket && <div className="cinema-ticket">{ticket}</div>}
     </section>
   );
 }
