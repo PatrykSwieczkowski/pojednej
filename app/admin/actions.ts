@@ -1,5 +1,6 @@
 "use server";
 
+import type { ImportedTitle } from "@/lib/admin/titleList";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { cookies } from "next/headers";
@@ -149,4 +150,8 @@ export async function saveTitle(input: TitleInput) {
 
 export async function deleteTitle(id: string) {
   return run((secret, client) => client.mutation(api.admin.deleteTitle, { secret, id: id as Id<"titles"> }));
+}
+
+export async function importTitles(mode: Mode, titles: ImportedTitle[]) {
+  return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
 }

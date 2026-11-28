@@ -11,6 +11,7 @@ const actions = vi.hoisted(() => ({
   savePuzzle: vi.fn(),
   discardUploads: vi.fn(),
   listTitles: vi.fn(),
+  importTitles: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
   getUploadUrl: vi.fn(),
@@ -224,6 +225,30 @@ describe("PuzzleEditor", () => {
       lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`),
       poster: undefined,
     });
+  });
+
+  it("imports a pasted list of titles", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    actions.listTitles.mockReturnValue(ok([]));
+    actions.importTitles.mockReturnValueOnce(fail("Brak dostępu.")).mockReturnValue(ok({ added: 2, skipped: 1 }));
+    render(<TitlesPage mode="music" />);
+    await user.click(await screen.findByRole("button", { name: "Wklej listę" }));
+    const dialog = await screen.findByRole("dialog", { name: "Wklej listę tytułów" });
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Wklej co najmniej jedną linię.");
+    await user.type(within(dialog).getByLabelText("Lista tytułów"), "Bez roku");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Linia 1");
+    await user.clear(within(dialog).getByLabelText("Lista tytułów"));
+    await user.type(within(dialog).getByLabelText("Lista tytułów"), "Imagine; 1971; John Lennon");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Brak dostępu.");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(await screen.findByText("Dodano 2, pominięto 1 (już były w bazie).")).toBeInTheDocument();
+    expect(actions.importTitles).toHaveBeenLastCalledWith("music", [
+      { title: "Imagine", year: 1971, artist: "John Lennon", originalTitle: undefined, platform: undefined },
+    ]);
   });
 
   it("adds songs with their artist", async () => {

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useLoader } from "@/lib/admin/useLoader";
 import { normalize, type Mode } from "@/lib/search";
 import { ConfirmAction, EmptyState, LoadingRows, PageHeader, StatusMessage } from "./AdminUi";
+import { ImportDialog } from "./ImportDialog";
 import { TitleDialog } from "./TitleDialog";
 
 const PAGE = 100;
@@ -24,7 +25,9 @@ export function TitlesPage({ mode }: { mode: Mode }) {
   const filtered = useMemo(() => {
     const term = normalize(query);
     if (!term) return titles;
-    return titles.filter((row) => normalize(`${row.title} ${row.originalTitle ?? ""} ${row.year}`).includes(term));
+    return titles.filter((row) =>
+      normalize(`${row.title} ${row.originalTitle ?? ""} ${row.artist ?? ""} ${row.year}`).includes(term),
+    );
   }, [titles, query]);
 
   const games = mode === "games";
@@ -37,19 +40,28 @@ export function TitlesPage({ mode }: { mode: Mode }) {
         title={heading}
         description="Baza podpowiedzi dla graczy. Każda zagadka musi wskazywać tytuł z tej listy."
         actions={
-          <TitleDialog
-            mode={mode}
-            onSaved={() => {
-              setMessage({ kind: "success", text: "Dodano tytuł." });
-              reload();
-            }}
-            trigger={
-              <Button>
-                <Plus />
-                Nowy tytuł
-              </Button>
-            }
-          />
+          <div className="flex flex-wrap gap-2">
+            <ImportDialog
+              mode={mode}
+              onImported={(text) => {
+                setMessage({ kind: "success", text });
+                reload();
+              }}
+            />
+            <TitleDialog
+              mode={mode}
+              onSaved={() => {
+                setMessage({ kind: "success", text: "Dodano tytuł." });
+                reload();
+              }}
+              trigger={
+                <Button>
+                  <Plus />
+                  Nowy tytuł
+                </Button>
+              }
+            />
+          </div>
         }
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

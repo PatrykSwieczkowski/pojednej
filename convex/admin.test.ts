@@ -238,3 +238,28 @@ describe("music", () => {
     expect((await t.query(api.admin.getPuzzle, { secret, id: movie[0].id }))?.lines).toEqual([]);
   });
 });
+
+describe("title import", () => {
+  it("adds new titles in bulk and skips ones already in the base", async () => {
+    const { t } = await setup();
+    const result = await t.mutation(api.admin.importTitles, {
+      secret,
+      mode: "music",
+      titles: [
+        { title: "Bohemian Rhapsody", year: 1975, artist: "Queen" },
+        { title: "Nowa", year: 2024, artist: "Ktoś" },
+        { title: "Nowa", year: 2024, artist: "Ktoś" },
+      ],
+    });
+    expect(result).toEqual({ added: 1, skipped: 2 });
+    const songs = await t.query(api.admin.listTitles, { secret, mode: "music" });
+    expect(songs.filter((song) => song.title === "Nowa")).toHaveLength(1);
+    await expect(
+      t.mutation(api.admin.importTitles, {
+        secret,
+        mode: "music",
+        titles: Array.from({ length: 501 }, (_, i) => ({ title: `S${i}`, year: 2000 })),
+      }),
+    ).rejects.toThrow("najwyżej 500");
+  });
+});

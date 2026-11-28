@@ -69,6 +69,8 @@ Sekret wygenerujesz poleceniem `node -e "console.log(require('crypto').randomByt
 
 ## Panel admina
 
+W bazie tytułów przycisk „Wklej listę” dodaje wiele tytułów naraz: jeden w linii, pola rozdzielone średnikiem albo tabulatorem (filmy: tytuł polski; rok; tytuł oryginalny, gry: tytuł; rok; platforma, piosenki: tytuł; rok; wykonawca). Tytuły, które już są w bazie, są pomijane.
+
 Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu przeglądarka dostaje podpisane ciasteczko sesji `httpOnly` ważne 7 dni. Każda zmiana danych idzie przez akcje serwerowe Next.js, które przekazują `ADMIN_SECRET` do Convex, więc sekret nigdy nie trafia do przeglądarki.
 
 ### Jak dodać zagadkę

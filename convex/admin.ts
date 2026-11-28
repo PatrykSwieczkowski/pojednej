@@ -271,6 +271,29 @@ export const saveTitle = mutation({
   },
 });
 
+export const importTitles = mutation({
+  args: { secret: v.string(), mode: modeValidator, titles: v.array(v.object(titleFields)) },
+  handler: async (ctx, { secret, mode, titles }) => {
+    assertSecret(secret);
+    if (titles.length > 500) throw new ConvexError("Jednorazowo można dodać najwyżej 500 tytułów.");
+    const existing = await ctx.db
+      .query("titles")
+      .withIndex("by_mode", (q) => q.eq("mode", mode))
+      .collect();
+    const seen = new Set(existing.map((row) => `${row.title}|${row.year}`));
+    let added = 0;
+    for (const fields of titles) {
+      const clean = cleanTitle(fields);
+      const key = `${clean.title}|${clean.year}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      await ctx.db.insert("titles", { mode, ...clean });
+      added++;
+    }
+    return { added, skipped: titles.length - added };
+  },
+});
+
 export const deleteTitle = mutation({
   args: { secret: v.string(), id: v.id("titles") },
   handler: async (ctx, { secret, id }) => {
