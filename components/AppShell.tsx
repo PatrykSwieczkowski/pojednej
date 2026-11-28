@@ -6,6 +6,7 @@ import { useMounted } from "@/lib/hooks";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
+import { CinemaHall } from "./game/CinemaHall";
 import { Game } from "./game/Game";
 import { HowToPlay } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
@@ -82,11 +83,5 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
 }
 
 export function GameSkeleton() {
-  return (
-    <div className="cinema min-h-[70dvh]" aria-hidden="true">
-      <div className="cinema-stage">
-        <div className="cinema-screen" />
-      </div>
-    </div>
-  );
+  return <CinemaHall lights="dim" screen={null} strip={null} ticket={null} />;
 }

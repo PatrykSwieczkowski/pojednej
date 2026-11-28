@@ -82,6 +82,8 @@ Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu prze
 
 Wskazówki do kadrów:
 
+- Na stronie gry kadr leży pod kurtynami sali, które zachodzą na około 3% jego szerokości z każdej strony i trochę od góry. Nie umieszczaj kluczowych szczegółów przy samych krawędziach.
+
 - W trybie gier pierwszy kadr może być mocno przybliżonym wycinkiem, a kolejne coraz szersze.
 - Używaj tylko obrazów, do których masz prawa. Projekt nie pobiera obrazów z internetu.
 - Zmiana opublikowanej zagadki jest od razu widoczna dla graczy.
@@ -141,6 +143,10 @@ Obrazy z Convex optymalizuje `next/image` (AVIF i WebP), a kolejny kadr ładuje 
 ## Jak działa ochrona odpowiedzi
 
 Przeglądarka dostaje tylko adresy kadrów, które gracz już odsłonił, oraz jeden kolejny do wczytania z wyprzedzeniem. Odpowiedź sprawdza zapytanie `game:checkGuess` na serwerze, a tytuł, rok i plakat zwraca `game:result` dopiero po wygranej albo po 6 próbach. Gra nie ma kont, więc zdeterminowana osoba może sprawdzać tytuły jeden po drugim przez API, tak samo jak w innych grach tego typu.
+
+## Tło sali kinowej
+
+Pikselowe tło sali w `public/cinema/hall.png` (512 × 448 px) wygenerowano w PixelLab (model Pixen, seed 77) z opisu: „pixel art, symmetrical one-point perspective, interior of a dark movie theater seen from the middle seat of the audience, first person view, exactly one cinema screen perfectly centered, rows of red velvet cinema seats in the foreground getting smaller toward the screen, silhouettes of a few viewers heads, side walls with small warm wall sconce lamps converging toward a large blank bright white cinema screen in the upper center, red stage curtains framing the screen, faint projector light beam with dust, moody warm lighting, deep plum burgundy and amber palette”. `public/cinema/hall-front.png` to ta sama grafika z przezroczystym ekranem. Leży nad kadrem, więc kurtyny i lambrekin zachodzą na jego brzegi. Po wymianie tła zaktualizuj położenie ekranu w klasach `.cinema-scene`, `.cinema-screen` i `.cinema-strip` w `app/globals.css`.
 
 ## Licencje
 
