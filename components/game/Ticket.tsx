@@ -7,20 +7,20 @@ import { RightIcon, SkipIcon, WrongIcon } from "../icons";
 export function AttemptMark({ attempt }: { attempt: Attempt }) {
   if (attempt.kind === "wrong")
     return (
-      <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#b3261e] text-white">
+      <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#b3261e] text-white">
         <WrongIcon size={16} />
         <span className="sr-only">Źle:</span>
       </span>
     );
   if (attempt.kind === "skip")
     return (
-      <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink">
+      <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink">
         <SkipIcon size={16} />
         <span className="sr-only">Pominięte</span>
       </span>
     );
   return (
-    <span className="grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#1d7a45] text-white">
+    <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#1d7a45] text-white">
       <RightIcon size={16} />
       <span className="sr-only">Dobrze:</span>
     </span>

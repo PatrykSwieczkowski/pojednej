@@ -446,15 +446,97 @@ a {
 
 .sticky-note {
   position: relative;
-  padding: 18px 14px 12px;
+  container-type: inline-size;
+  aspect-ratio: 70 / 69;
   color: #3a2a0c;
-  background:
-    linear-gradient(rgb(120 90 10 / 0.12), transparent 14px), linear-gradient(135deg, #fbe98c, #f5d95c 70%, #eccb48);
-  border-radius: 2px 2px 14px 2px / 2px 2px 6px 2px;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.35) inset,
-    0 14px 18px -10px rgb(0 0 0 / 0.65),
-    2px 4px 6px rgb(0 0 0 / 0.25);
+  background: url("/cinema/note.png") 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.sticky-note-head {
+  position: absolute;
+  top: 0;
+  right: 7cqw;
+  left: 7cqw;
+  display: flex;
+  height: 15.7cqw;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  font-size: 8.5cqw;
+}
+
+.sticky-note-date {
+  font-size: 3.6cqw;
+  color: #4f3d0e;
+}
+
+.sticky-note-stamp {
+  position: absolute;
+  top: 1.5cqw;
+  right: -4cqw;
+  padding: 0 1.5cqw;
+  font-size: 5.5cqw;
+  rotate: 10deg;
+}
+
+.sticky-note ol {
+  position: absolute;
+  top: 15.7cqw;
+  right: 7cqw;
+  left: 5cqw;
+}
+
+.sticky-note li {
+  display: flex;
+  height: 10cqw;
+  min-width: 0;
+  align-items: flex-end;
+  gap: 1.8cqw;
+  padding-bottom: 0.9cqw;
+  font-size: 5cqw;
+  line-height: 1;
+}
+
+.sticky-note-number {
+  width: 5cqw;
+  flex: none;
+  color: #6a5314;
+}
+
+.sticky-note .attempt-mark {
+  width: 6.2cqw;
+  height: 6.2cqw;
+}
+
+.sticky-note .attempt-mark svg {
+  width: 4.4cqw;
+  height: 4.4cqw;
+}
+
+.sticky-note-foot {
+  position: absolute;
+  display: none;
+  top: 75.7cqw;
+  right: 20cqw;
+  left: 6cqw;
+  height: 10cqw;
+  align-items: flex-end;
+  padding-bottom: 0.9cqw;
+}
+
+.sticky-note-foot p {
+  width: 100%;
+  font-size: 4.2cqw;
+  color: #4f3d0e;
+}
+
+.sticky-note-foot [role="timer"] {
+  font-size: 6.5cqw;
+}
+
+.cinema[data-scene="room"] .cinema-ticket {
+  width: min(calc(100% - 24px), 290px, 34dvh);
 }
 
 .cinema-lights {
@@ -476,11 +558,7 @@ a {
 }
 
 @media (max-width: 1023px) and (max-height: 740px) {
-  .cinema-ticket .sticky-note {
-    padding: 10px 12px 8px;
-  }
-
-  .cinema-ticket li {
+  .cinema-ticket .ticket-notch li {
     min-height: 2.35rem;
     padding-top: 0.3rem;
     padding-bottom: 0.3rem;
@@ -494,6 +572,10 @@ a {
 @media (min-width: 1024px) {
   .cinema {
     --top-gap: 84px;
+  }
+
+  .sticky-note-foot {
+    display: flex;
   }
 
   .cinema-note {
@@ -558,7 +640,7 @@ a {
   }
 
   .cinema[data-scene="room"] .cinema-ticket {
-    --note-w: clamp(220px, calc(var(--scene-w) * 0.13), 270px);
+    --note-w: clamp(260px, calc(var(--scene-w) * 0.16), 330px);
     left: min(calc(var(--scene-x) + var(--scene-w) * 0.79), calc(100cqw - var(--note-w) - 24px));
     top: clamp(calc(var(--top-gap) + 300px), calc(var(--scene-y) + var(--scene-w) * 0.875 * 0.86), calc(100cqh - 32px));
     bottom: auto;

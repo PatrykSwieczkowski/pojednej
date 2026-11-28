@@ -20,6 +20,7 @@ describe("StickyNote", () => {
     expect(screen.getByText("Źle:")).toBeInTheDocument();
     expect(screen.getByText("pominięte")).toBeInTheDocument();
     expect(screen.getAllByText("jeszcze wolna")).toHaveLength(4);
+    expect(screen.getByText("28 listopada 2026")).toBeInTheDocument();
     expect(screen.queryByText("KONIEC SESJI")).not.toBeInTheDocument();
   });
 
