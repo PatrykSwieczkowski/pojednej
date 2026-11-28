@@ -87,6 +87,7 @@ export function Game({
   const [others, setOthers] = useState<Distribution | null>(null);
   const [recordedAt, setRecordedAt] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
+  const [slow, setSlow] = useState(false);
   const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
@@ -104,6 +105,13 @@ export function Game({
       active = false;
     };
   }, [convex, mode, date, status, recordedAt]);
+
+  const loading = puzzle === undefined;
+  useEffect(() => {
+    if (!loading) return;
+    const id = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(id);
+  }, [loading]);
 
   const frameCount = status === "playing" ? revealed : 6;
   useEffect(() => {
@@ -200,11 +208,13 @@ export function Game({
         lights={status === "playing" ? "dim" : "up"}
         hint={status === "playing" ? puzzle?.hint : null}
         note={
-          puzzle?.sample
-            ? music
-              ? "Przykładowa zagadka z tekstem zastępczym"
-              : "Przykładowa zagadka z kadrami zastępczymi"
-            : undefined
+          loading && slow
+            ? "Wolne połączenie, wciąż wczytuję zagadkę"
+            : puzzle?.sample
+              ? music
+                ? "Przykładowa zagadka z tekstem zastępczym"
+                : "Przykładowa zagadka z kadrami zastępczymi"
+              : undefined
         }
         screen={
           music ? (

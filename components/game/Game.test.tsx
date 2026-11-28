@@ -28,6 +28,7 @@ vi.mock("convex/react", () => ({
         { id: "mis", title: "Miś", year: 1981 },
       ];
     if (name.includes("puzzle")) {
+      if (state.puzzle === "loading") return undefined;
       const revealed = (args as { revealed: number }).revealed;
       return state.puzzle === null
         ? null
@@ -184,6 +185,18 @@ describe("Game", () => {
     await guess(user, "mis");
     expect(screen.getByText(/Nie udało się sprawdzić odpowiedzi/)).toBeInTheDocument();
     expect(screen.queryByText("Miś (1981)")).not.toBeInTheDocument();
+  });
+
+  it("tells the player about a slow connection while the puzzle loads", () => {
+    vi.useFakeTimers();
+    state.puzzle = "loading";
+    render(<Game mode="movies" date="2026-11-28" />);
+    expect(screen.queryByText("Wolne połączenie, wciąż wczytuję zagadkę")).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+    expect(screen.getByText("Wolne połączenie, wciąż wczytuję zagadkę")).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("explains a missing puzzle", () => {
