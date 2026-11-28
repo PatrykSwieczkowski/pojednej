@@ -14,7 +14,7 @@ import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
 import { ResultPanel } from "./ResultPanel";
-import { Corkboard } from "./Corkboard";
+import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
 
 function Countdown({
@@ -34,7 +34,7 @@ function Countdown({
   }, [left, onElapsed]);
   return (
     <p
-      className={`flex items-baseline gap-3 ${tone === "paper" ? "justify-between text-base text-ticket-soft" : "whitespace-nowrap text-xs text-text-soft"}`}
+      className={`flex items-baseline gap-3 ${tone === "paper" ? "justify-between text-sm whitespace-nowrap text-ticket-soft" : "whitespace-nowrap text-xs text-text-soft"}`}
     >
       {label}
       <span
@@ -134,7 +134,7 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
-  const AttemptsBoard = mode === "games" ? Corkboard : Ticket;
+  const AttemptsBoard = mode === "games" ? StickyNote : Ticket;
 
   return (
     <div
