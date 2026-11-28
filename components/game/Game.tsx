@@ -142,7 +142,10 @@ export function Game({
       const { correct } = await convex.query(api.game.checkGuess, { mode, date, titleId: entry.id });
       const label = formatTitle(entry);
       commit(correct ? { kind: "correct", titleId: entry.id, label } : { kind: "wrong", titleId: entry.id, label });
-      if (!correct) setShakeKey((value) => value + 1);
+      if (!correct) {
+        setShakeKey((value) => value + 1);
+        if (FEATURES.vibration) navigator.vibrate?.(90);
+      }
     } catch {
       setAnnouncement("Nie udało się sprawdzić odpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
     } finally {

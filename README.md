@@ -166,3 +166,4 @@ Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`tr
 | ------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `decadeHint`  | po 4 nieudanych próbach pokazuje podpowiedź z dekadą wydania, liczoną na serwerze, więc rok nie wycieka wcześniej |
 | `celebration` | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale        |
+| `vibration`   | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                |

@@ -109,6 +109,8 @@ describe("Game", () => {
 
   it("plays a wrong guess, a skip and a win, then saves the result", async () => {
     const user = userEvent.setup();
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     state.check.mockImplementation(async (_fn: unknown, args: { titleId: string }) => ({
       correct: args.titleId === "matrix",
     }));
@@ -128,6 +130,7 @@ describe("Game", () => {
     expect(screen.getByAltText("Kadr z filmu, kadr 1 z 6")).toBeInTheDocument();
 
     await guess(user, "matrix");
+    expect(vibrate).toHaveBeenCalledWith(90);
     expect(screen.getByText("Brawo, to Matrix (1999).")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
