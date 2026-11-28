@@ -2,6 +2,7 @@ export const FEATURES = {
   decadeHint: true,
   celebration: true,
   vibration: true,
+  randomArchive: true,
 };
 
 export const DECADE_HINT_FROM = 5;

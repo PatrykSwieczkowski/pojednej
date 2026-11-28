@@ -2,8 +2,10 @@
 
 import { useQuery } from "convex/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { formatPolishDate, warsawDate } from "@/lib/date";
+import { FEATURES } from "@/lib/features";
 import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { playedState, type PlayedState } from "@/lib/storage";
@@ -30,6 +32,12 @@ export function ArchiveList({ mode }: { mode: Mode }) {
   const copy = MODES[mode];
   const puzzles = useQuery(api.game.archive, { mode });
   const today = warsawDate();
+  const router = useRouter();
+  const unplayed = (puzzles ?? []).filter((puzzle) => puzzle.date !== today && playedState(mode, puzzle.date) === null);
+  const surprise = () => {
+    const pick = unplayed[Math.floor(Math.random() * unplayed.length)];
+    router.push(`/archive/${mode}/${pick.number}`);
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
@@ -39,6 +47,15 @@ export function ArchiveList({ mode }: { mode: Mode }) {
       <p className="mt-3 max-w-[60ch] text-text-soft">
         Zagraj w poprzednie zagadki. Wyniki z archiwum zapisują się osobno i nie zmieniają serii ani statystyk.
       </p>
+      {FEATURES.randomArchive && unplayed.length > 0 && (
+        <button
+          type="button"
+          onClick={surprise}
+          className="mt-5 inline-flex h-11 items-center rounded-full bg-accent px-5 font-display text-lg font-bold text-accent-ink transition-[filter] hover:brightness-110"
+        >
+          Losuj nierozegraną ({unplayed.length})
+        </button>
+      )}
 
       {puzzles === undefined ? (
         <p className="mt-8 text-text-soft" role="status">
