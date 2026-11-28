@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { GameStatus } from "@/lib/game";
-import { CopyIcon, RightIcon } from "../icons";
+import { CopyIcon, RightIcon, StatsIcon } from "../icons";
 import type { Frame } from "./FrameStage";
 
 export type PuzzleResult = {
@@ -19,11 +19,13 @@ export function ResultPanel({
   status,
   attemptsUsed,
   share,
+  onStats,
 }: {
   result: PuzzleResult | null | undefined;
   status: GameStatus;
   attemptsUsed: number;
   share: string;
+  onStats?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -37,7 +39,7 @@ export function ResultPanel({
     }
   };
 
-  const heading = status === "won" ? `Trafione w ${attemptsUsed}. rzędzie` : "Tym razem się nie udało";
+  const heading = status === "won" ? `Trafione w ${attemptsUsed}. próbie` : "Tym razem się nie udało";
 
   return (
     <section aria-live="polite" className="flex gap-4 sm:gap-5">
@@ -71,14 +73,27 @@ export function ResultPanel({
             Odsłaniam tytuł
           </p>
         )}
-        <button
-          type="button"
-          onClick={copy}
-          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-5 font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110"
-        >
-          {copied ? <RightIcon size={20} /> : <CopyIcon size={20} />}
-          {copied ? "Skopiowano" : "Kopiuj wynik"}
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-5 font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110"
+          >
+            {copied ? <RightIcon size={20} /> : <CopyIcon size={20} />}
+            {copied ? "Skopiowano" : "Kopiuj wynik"}
+          </button>
+          {onStats && (
+            <button
+              type="button"
+              onClick={onStats}
+              aria-label="Statystyki"
+              title="Statystyki"
+              className="grid size-12 place-items-center rounded-full border-2 border-line text-text-soft transition-colors hover:border-text-soft hover:text-text"
+            >
+              <StatsIcon size={20} />
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

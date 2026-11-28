@@ -7,11 +7,21 @@ import { SettingsModal } from "./modals/Settings";
 import { SiteHeader } from "./SiteHeader";
 
 vi.mock("./game/Game", () => ({
-  Game: ({ mode, date }: { mode: string; date: string }) => (
-    <p>
-      gra {mode} {date}
-    </p>
+  Game: ({ mode, date, archive, onStats }: { mode: string; date: string; archive?: boolean; onStats?: () => void }) => (
+    <div>
+      <p>
+        gra {mode} {date}
+        {archive ? " archiwum" : ""}
+      </p>
+      <button type="button" onClick={onStats}>
+        pokaż statystyki
+      </button>
+    </div>
   ),
+}));
+
+vi.mock("./archive/ArchiveList", () => ({
+  ArchiveList: ({ mode }: { mode: string }) => <p>lista {mode}</p>,
 }));
 
 describe("SiteHeader", () => {
@@ -22,6 +32,7 @@ describe("SiteHeader", () => {
     render(<SiteHeader mode="games" onHelp={onHelp} onStats={onStats} onSettings={onSettings} />);
     expect(screen.getByRole("link", { name: "Gry" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Filmy" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Archiwum" })).toHaveAttribute("href", "/archive/games");
     await userEvent.click(screen.getByRole("button", { name: "Jak grać" }));
     await userEvent.click(screen.getByRole("button", { name: "Statystyki" }));
     await userEvent.click(screen.getByRole("button", { name: "Ustawienia" }));
@@ -72,6 +83,23 @@ describe("app shell", () => {
     unmount();
     render(<DailyPage mode="games" />);
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
+  });
+
+  it("opens stats from the game and renders archive pages", async () => {
+    window.localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true }));
+    const { DailyPage, ArchiveListPage, ArchiveGamePage } = await import("./AppShell");
+    const { unmount } = render(<DailyPage mode="movies" />);
+    await userEvent.click(screen.getByRole("button", { name: "pokaż statystyki" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
+    unmount();
+    const list = render(<ArchiveListPage mode="games" />);
+    expect(screen.getByText("lista games")).toBeInTheDocument();
+    list.unmount();
+    render(<ArchiveGamePage mode="movies" number={27} />);
+    expect(screen.getByText("gra movies 2026-11-27 archiwum")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wróć do archiwum" })).toHaveAttribute("href", "/archive/movies");
+    await userEvent.click(screen.getByRole("button", { name: "pokaż statystyki" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
   });
 
   it("renders a skeleton placeholder", async () => {
