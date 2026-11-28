@@ -8,11 +8,13 @@ const state = vi.hoisted(() => ({
   puzzle: undefined as unknown,
   result: undefined as unknown,
   check: vi.fn(),
+  record: vi.fn(),
   resultArgs: [] as unknown[],
 }));
 
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: state.check }),
+  useMutation: () => state.record,
   useQuery: (fn: unknown, args: unknown) => {
     const name = String((fn as { _name?: string })?._name ?? fn);
     if (name.includes("titles"))
@@ -31,6 +33,7 @@ vi.mock("convex/react", () => ({
             frames: Array.from({ length: revealed }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
           };
     }
+    if (name.includes("distribution")) return args === "skip" ? undefined : { counts: [0, 1, 0, 0, 0, 0, 0], total: 1 };
     if (name.includes("result")) {
       state.resultArgs.push(args);
       return args === "skip" ? undefined : state.result;
@@ -40,7 +43,16 @@ vi.mock("convex/react", () => ({
 }));
 
 vi.mock("@/convex/_generated/api", () => ({
-  api: { game: { titles: "game:titles", puzzle: "game:puzzle", result: "game:result", checkGuess: "game:checkGuess" } },
+  api: {
+    game: {
+      titles: "game:titles",
+      puzzle: "game:puzzle",
+      result: "game:result",
+      checkGuess: "game:checkGuess",
+      distribution: "game:distribution",
+      recordPlay: "game:recordPlay",
+    },
+  },
 }));
 
 const finalResult = {
@@ -56,6 +68,8 @@ beforeEach(() => {
   state.result = finalResult;
   state.resultArgs = [];
   state.check.mockReset();
+  state.record.mockReset();
+  state.record.mockResolvedValue(true);
 });
 
 async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
@@ -96,6 +110,11 @@ describe("Game", () => {
     expect(stats.played).toBe(1);
     expect(stats.distribution[2]).toBe(1);
     expect(loadGame("movies", "2026-11-28").recorded).toBe(true);
+    expect(state.record).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "movies", date: "2026-11-28", attempts: ["mis", null, "matrix"] }),
+    );
+    expect(state.record.mock.calls[0][0].player).toMatch(/^[0-9a-f-]{36}$/);
+    expect(screen.getByText("Jak poszło innym", { exact: false })).toHaveTextContent("(1 gracz)");
   });
 
   it("restores a finished game and loses after six skips without touching stats in the archive", async () => {

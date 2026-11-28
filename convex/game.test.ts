@@ -116,3 +116,36 @@ describe("archive", () => {
     );
   });
 });
+
+describe("results of other players", () => {
+  it("counts each player once with an outcome checked on the server", async () => {
+    const { t, matrix, mis } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    const empty = await t.query(api.game.distribution, args);
+    expect(empty).toEqual({ counts: [0, 0, 0, 0, 0, 0, 0], total: 0 });
+    const record = (player: string, attempts: (string | null)[]) =>
+      t.mutation(api.game.recordPlay, { ...args, player, attempts });
+    expect(await record("player-aaaa", [mis.id, matrix.id])).toBe(true);
+    expect(await record("player-aaaa", [matrix.id])).toBe(false);
+    expect(await record("player-bbbb", [matrix.id])).toBe(true);
+    expect(await record("player-cccc", [null, null, null, null, null, mis.id])).toBe(true);
+    expect(await record("player-dddd", [mis.id])).toBe(false);
+    expect(await record("short", [matrix.id])).toBe(false);
+    expect(
+      await record(
+        "player-eeee",
+        Array.from({ length: 7 }, () => null),
+      ),
+    ).toBe(false);
+    expect(
+      await t.mutation(api.game.recordPlay, {
+        ...args,
+        date: "2026-10-01",
+        player: "player-ffff",
+        attempts: [matrix.id],
+      }),
+    ).toBe(false);
+    expect(await t.query(api.game.distribution, args)).toEqual({ counts: [1, 1, 0, 0, 0, 0, 1], total: 3 });
+    expect(await t.query(api.game.distribution, { ...args, date: "2026-10-01" })).toBeNull();
+  });
+});

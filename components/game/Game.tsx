@@ -1,6 +1,6 @@
 "use client";
 
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
@@ -8,7 +8,7 @@ import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Atte
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
-import { loadGame, loadStats, saveGame, saveStats } from "@/lib/storage";
+import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
 import { CinemaHall } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -78,6 +78,8 @@ export function Game({
   const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
+  const others = useQuery(api.game.distribution, status === "playing" ? "skip" : { mode, date });
+  const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
 
@@ -93,6 +95,11 @@ export function Game({
     if (nextStatus !== "playing" && !next.recorded) {
       if (!archive) saveStats(mode, recordResult(loadStats(mode), next, number));
       next = { ...next, recorded: true };
+      const player = playerId();
+      if (player) {
+        const ids = next.attempts.map((item) => (item.kind === "skip" ? null : item.titleId));
+        recordPlay({ mode, date, player, attempts: ids }).catch(() => {});
+      }
     }
     saveGame(mode, date, next, archive);
     setGame(next);
@@ -139,7 +146,7 @@ export function Game({
   return (
     <div
       className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
-        status === "playing" ? "pb-[5.25rem] sm:pb-[5.75rem]" : "pb-[8rem] sm:pb-[8.75rem]"
+        status === "playing" ? "pb-[5.25rem] sm:pb-[5.75rem]" : "pb-[13rem] sm:pb-[15rem]"
       }`}
     >
       <h1 className="sr-only">
@@ -187,6 +194,7 @@ export function Game({
             attemptsUsed={game.attempts.length}
             share={share}
             onStats={onStats}
+            others={others}
             extra={!archive ? <Countdown tone="dark" label={copy.next} /> : undefined}
           />
         )}

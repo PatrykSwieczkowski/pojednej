@@ -90,3 +90,18 @@ describe("applying settings", () => {
     expect(document.documentElement.dataset.motion).toBe("full");
   });
 });
+
+describe("playerId", () => {
+  it("creates one anonymous id per browser and survives blocked storage", async () => {
+    const { playerId } = await import("./storage");
+    window.localStorage.clear();
+    const first = playerId();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(playerId()).toBe(first);
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(playerId()).toBeNull();
+    spy.mockRestore();
+  });
+});

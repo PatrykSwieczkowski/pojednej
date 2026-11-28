@@ -1,10 +1,18 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { query, type QueryCtx } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 
 const MAX_FRAMES = 6;
+const OUTCOMES = MAX_FRAMES + 1;
+const attemptsValidator = v.array(v.union(v.string(), v.null()));
+
+function outcomeOf(titleId: Id<"titles">, attempts: (string | null)[]) {
+  const index = attempts.indexOf(titleId);
+  if (index >= 0 && index < MAX_FRAMES) return index;
+  return attempts.length >= MAX_FRAMES ? MAX_FRAMES : null;
+}
 
 async function publishedPuzzle(ctx: QueryCtx, mode: Doc<"puzzles">["mode"], date: string) {
   if (!isIsoDate(date) || date > warsawDate(new Date())) return null;
@@ -68,7 +76,7 @@ export const result = query({
   args: {
     mode: modeValidator,
     date: v.string(),
-    attempts: v.array(v.union(v.string(), v.null())),
+    attempts: attemptsValidator,
   },
   handler: async (ctx, { mode, date, attempts }) => {
     const found = await publishedPuzzle(ctx, mode, date);
@@ -86,6 +94,46 @@ export const result = query({
       poster: found.poster ? (await frameUrls(ctx, [found.poster]))[0] : null,
       frames: await frameUrls(ctx, found.frames),
     };
+  },
+});
+
+export const recordPlay = mutation({
+  args: { mode: modeValidator, date: v.string(), player: v.string(), attempts: attemptsValidator },
+  handler: async (ctx, { mode, date, player, attempts }) => {
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(player) || attempts.length > MAX_FRAMES) return false;
+    const found = await publishedPuzzle(ctx, mode, date);
+    if (!found) return false;
+    const outcome = outcomeOf(found.titleId, attempts);
+    if (outcome === null) return false;
+    const seen = await ctx.db
+      .query("plays")
+      .withIndex("by_puzzle_player", (q) => q.eq("puzzleId", found._id).eq("player", player))
+      .unique();
+    if (seen) return false;
+    await ctx.db.insert("plays", { puzzleId: found._id, player, outcome });
+    const stats = await ctx.db
+      .query("puzzleStats")
+      .withIndex("by_puzzle", (q) => q.eq("puzzleId", found._id))
+      .unique();
+    const counts = stats?.counts ?? Array.from({ length: OUTCOMES }, () => 0);
+    const next = counts.map((count, index) => (index === outcome ? count + 1 : count));
+    if (stats) await ctx.db.patch(stats._id, { counts: next });
+    else await ctx.db.insert("puzzleStats", { puzzleId: found._id, counts: next });
+    return true;
+  },
+});
+
+export const distribution = query({
+  args: { mode: modeValidator, date: v.string() },
+  handler: async (ctx, { mode, date }) => {
+    const found = await publishedPuzzle(ctx, mode, date);
+    if (!found) return null;
+    const stats = await ctx.db
+      .query("puzzleStats")
+      .withIndex("by_puzzle", (q) => q.eq("puzzleId", found._id))
+      .unique();
+    const counts = stats?.counts ?? Array.from({ length: OUTCOMES }, () => 0);
+    return { counts, total: counts.reduce((sum, count) => sum + count, 0) };
   },
 });
 

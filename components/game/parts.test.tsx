@@ -89,11 +89,20 @@ describe("ResultPanel", () => {
   it("shows the answer and copies the share text", async () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(<ResultPanel result={result} status="won" attemptsUsed={2} share="pojednej.com 🎮 #3" />);
+    render(
+      <ResultPanel
+        result={result}
+        status="won"
+        attemptsUsed={2}
+        share="pojednej.com 🎮 #3"
+        others={{ counts: [1, 1, 0, 0, 0, 0, 0], total: 2 }}
+      />,
+    );
     expect(screen.getByText("Trafione w 2. próbie")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Wiedźmin 3: Dziki Gon" })).toBeInTheDocument();
     expect(screen.getByText("2015, The Witcher 3: Wild Hunt, PC")).toBeInTheDocument();
     expect(screen.getByAltText("Plakat: Wiedźmin 3: Dziki Gon")).toBeInTheDocument();
+    expect(screen.getByText("W 2. próbie: 50%, to Twój wynik")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
     expect(writeText).toHaveBeenCalledWith("pojednej.com 🎮 #3");
     expect(screen.getByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
@@ -102,7 +111,16 @@ describe("ResultPanel", () => {
   it("keeps working when the clipboard is blocked and while the answer loads", async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
-    render(<ResultPanel result={undefined} status="lost" attemptsUsed={6} share="x" />);
+    render(
+      <ResultPanel
+        result={undefined}
+        status="lost"
+        attemptsUsed={6}
+        share="x"
+        others={{ counts: [0, 0, 0, 0, 0, 0, 2], total: 2 }}
+      />,
+    );
+    expect(screen.getByText("Nie trafili: 100%, to Twój wynik")).toBeInTheDocument();
     expect(screen.getByText("Tym razem się nie udało")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Odsłaniam tytuł");
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));

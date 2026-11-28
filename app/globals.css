@@ -575,7 +575,7 @@ a {
 }
 
 .cinema[data-scene="room"] .cinema-ticket {
-  width: min(calc(100% - 24px), 290px, 34dvh);
+  width: min(calc(100% - 24px), 290px, 32dvh);
   margin-top: 6px;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
 }
@@ -633,6 +633,15 @@ a {
 @media (min-width: 1024px) {
   .cinema {
     --top-gap: 84px;
+    --bar-reserve: 188px;
+  }
+
+  .cinema[data-lights="up"] {
+    --bar-reserve: 264px;
+  }
+
+  .cinema[data-scene="room"][data-lights="up"] {
+    --bar-reserve: 280px;
   }
 
   .sticky-note-foot {
@@ -762,7 +771,7 @@ a {
       calc(100cqh - var(--scene-w) * 0.875),
       min(
         calc(var(--top-gap) - var(--scene-w) * var(--screen-top-ratio)),
-        calc(100cqh - 188px - var(--scene-w) * var(--strip-abs))
+        calc(100cqh - var(--bar-reserve) - var(--scene-w) * var(--strip-abs))
       )
     );
   }
@@ -773,7 +782,7 @@ a {
       calc(100cqh - var(--scene-w) * 0.875),
       min(
         calc(var(--top-gap) - var(--scene-w) * var(--screen-top-ratio)),
-        calc(100cqh - 188px - var(--scene-w) * var(--strip-abs)),
+        calc(100cqh - var(--bar-reserve) - var(--scene-w) * var(--strip-abs)),
         max(calc(8px - var(--scene-w) * var(--screen-top-ratio)), calc(100cqh - 290px - var(--scene-w) * 0.6125))
       )
     );

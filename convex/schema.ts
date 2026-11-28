@@ -20,4 +20,15 @@ export default defineSchema({
     poster: v.optional(v.id("_storage")),
     sample: v.optional(v.boolean()),
   }).index("by_mode_date", ["mode", "date"]),
+
+  plays: defineTable({
+    puzzleId: v.id("puzzles"),
+    player: v.string(),
+    outcome: v.number(),
+  }).index("by_puzzle_player", ["puzzleId", "player"]),
+
+  puzzleStats: defineTable({
+    puzzleId: v.id("puzzles"),
+    counts: v.array(v.number()),
+  }).index("by_puzzle", ["puzzleId"]),
 });
