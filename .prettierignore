@@ -1,0 +1,11 @@
+.agents
+.claude
+.impeccable
+.next
+.convex
+coverage
+node_modules
+convex/_generated
+package-lock.json
+skills-lock.json
+data

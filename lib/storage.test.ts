@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyStats } from "./game";
+import {
+  applySettings,
+  hasSeenHelp,
+  loadGame,
+  loadSettings,
+  loadStats,
+  markHelpSeen,
+  saveGame,
+  saveSettings,
+  saveStats,
+  settingsScript,
+} from "./storage";
+
+function mockColorScheme(light: boolean) {
+  window.matchMedia = vi.fn().mockReturnValue({ matches: light }) as unknown as typeof window.matchMedia;
+}
+
+beforeEach(() => {
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.motion;
+});
+
+describe("game storage", () => {
+  it("keeps daily and archive games apart", () => {
+    saveGame("movies", "2026-11-28", { attempts: [{ kind: "skip" }], recorded: false });
+    expect(loadGame("movies", "2026-11-28").attempts).toHaveLength(1);
+    expect(loadGame("movies", "2026-11-28", true).attempts).toHaveLength(0);
+    expect(loadGame("games", "2026-11-28").attempts).toHaveLength(0);
+  });
+
+  it("falls back to an empty game when stored data is broken", () => {
+    window.localStorage.setItem("pojednej:v1:game:movies:2026-01-01", "{oops");
+    expect(loadGame("movies", "2026-01-01")).toEqual({ attempts: [], recorded: false });
+  });
+
+  it("survives a storage that throws", () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    expect(() => saveStats("movies", emptyStats())).not.toThrow();
+    spy.mockRestore();
+  });
+});
+
+describe("stats and settings storage", () => {
+  it("stores stats per mode", () => {
+    saveStats("games", { ...emptyStats(), played: 3 });
+    expect(loadStats("games").played).toBe(3);
+    expect(loadStats("movies").played).toBe(0);
+  });
+
+  it("stores settings and the help flag", () => {
+    expect(loadSettings()).toEqual({ theme: "dark", motion: "system" });
+    saveSettings({ theme: "light", motion: "reduced" });
+    expect(loadSettings().theme).toBe("light");
+    expect(hasSeenHelp()).toBe(false);
+    markHelpSeen();
+    expect(hasSeenHelp()).toBe(true);
+  });
+});
+
+describe("applying settings", () => {
+  it("uses the system preference for the system theme", () => {
+    mockColorScheme(true);
+    applySettings({ theme: "system", motion: "system" });
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.motion).toBeUndefined();
+  });
+
+  it("applies an explicit theme and motion choice", () => {
+    mockColorScheme(true);
+    applySettings({ theme: "dark", motion: "reduced" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.motion).toBe("reduced");
+  });
+
+  it("starts in the dark theme even when the system is light", () => {
+    mockColorScheme(true);
+    new Function(settingsScript)();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("runs the inline script before paint", () => {
+    mockColorScheme(false);
+    saveSettings({ theme: "system", motion: "full" });
+    new Function(settingsScript)();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.motion).toBe("full");
+  });
+});
