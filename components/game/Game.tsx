@@ -14,6 +14,7 @@ import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
 import { LyricsSheet } from "./LyricsSheet";
+import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
 import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
@@ -81,10 +82,25 @@ export function Game({
   const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
-  const others = useQuery(api.game.distribution, status === "playing" ? "skip" : { mode, date });
+  const [others, setOthers] = useState<Distribution | null>(null);
+  const [recordedAt, setRecordedAt] = useState(0);
   const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
+
+  useEffect(() => {
+    if (status === "playing") return;
+    let active = true;
+    convex
+      .query(api.game.distribution, { mode, date, player: playerId() ?? undefined })
+      .then((data) => {
+        if (active) setOthers(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [convex, mode, date, status, recordedAt]);
 
   const excluded = useMemo(
     () => new Set(game.attempts.flatMap((attempt) => (attempt.kind === "skip" ? [] : [attempt.titleId]))),
@@ -101,7 +117,9 @@ export function Game({
       const player = playerId();
       if (player) {
         const ids = next.attempts.map((item) => (item.kind === "skip" ? null : item.titleId));
-        recordPlay({ mode, date, player, attempts: ids }).catch(() => {});
+        recordPlay({ mode, date, player, attempts: ids })
+          .then(() => setRecordedAt(Date.now()))
+          .catch(() => {});
       }
     }
     saveGame(mode, date, next, archive);

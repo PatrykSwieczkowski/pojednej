@@ -1,11 +1,15 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 
 const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
+const COUNT_BATCH = 500;
+const PLAYER = /^[A-Za-z0-9-]{8,64}$/;
+
 const attemptsValidator = v.array(v.union(v.string(), v.null()));
 
 function outcomeOf(titleId: Id<"titles">, attempts: (string | null)[]) {
@@ -104,7 +108,7 @@ export const result = query({
 export const recordPlay = mutation({
   args: { mode: modeValidator, date: v.string(), player: v.string(), attempts: attemptsValidator },
   handler: async (ctx, { mode, date, player, attempts }) => {
-    if (!/^[A-Za-z0-9-]{8,64}$/.test(player) || attempts.length > MAX_FRAMES) return false;
+    if (!PLAYER.test(player) || attempts.length > MAX_FRAMES) return false;
     const found = await publishedPuzzle(ctx, mode, date);
     if (!found) return false;
     const outcome = outcomeOf(found.titleId, attempts);
@@ -114,29 +118,58 @@ export const recordPlay = mutation({
       .withIndex("by_puzzle_player", (q) => q.eq("puzzleId", found._id).eq("player", player))
       .unique();
     if (seen) return false;
-    await ctx.db.insert("plays", { puzzleId: found._id, player, outcome });
-    const stats = await ctx.db
-      .query("puzzleStats")
-      .withIndex("by_puzzle", (q) => q.eq("puzzleId", found._id))
-      .unique();
-    const counts = stats?.counts ?? Array.from({ length: OUTCOMES }, () => 0);
-    const next = counts.map((count, index) => (index === outcome ? count + 1 : count));
-    if (stats) await ctx.db.patch(stats._id, { counts: next });
-    else await ctx.db.insert("puzzleStats", { puzzleId: found._id, counts: next });
+    await ctx.db.insert("plays", { puzzleId: found._id, player, outcome, counted: false });
     return true;
   },
 });
 
+export const countPlays = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const batch = await ctx.db
+      .query("plays")
+      .withIndex("by_counted", (q) => q.eq("counted", false))
+      .take(COUNT_BATCH);
+    const added = new Map<Id<"puzzles">, number[]>();
+    for (const play of batch) {
+      const counts = added.get(play.puzzleId) ?? Array.from({ length: OUTCOMES }, () => 0);
+      counts[play.outcome]++;
+      added.set(play.puzzleId, counts);
+      await ctx.db.patch(play._id, { counted: true });
+    }
+    for (const [puzzleId, extra] of added) {
+      const stats = await ctx.db
+        .query("puzzleStats")
+        .withIndex("by_puzzle", (q) => q.eq("puzzleId", puzzleId))
+        .first();
+      const counts = Array.from({ length: OUTCOMES }, (_, index) => (stats?.counts[index] ?? 0) + extra[index]);
+      if (stats) await ctx.db.patch(stats._id, { counts });
+      else await ctx.db.insert("puzzleStats", { puzzleId, counts });
+    }
+    if (batch.length === COUNT_BATCH) await ctx.scheduler.runAfter(0, internal.game.countPlays, {});
+    return batch.length;
+  },
+});
+
 export const distribution = query({
-  args: { mode: modeValidator, date: v.string() },
-  handler: async (ctx, { mode, date }) => {
+  args: { mode: modeValidator, date: v.string(), player: v.optional(v.string()) },
+  handler: async (ctx, { mode, date, player }) => {
     const found = await publishedPuzzle(ctx, mode, date);
     if (!found) return null;
-    const stats = await ctx.db
+    const rows = await ctx.db
       .query("puzzleStats")
       .withIndex("by_puzzle", (q) => q.eq("puzzleId", found._id))
-      .unique();
-    const counts = stats?.counts ?? Array.from({ length: OUTCOMES }, () => 0);
+      .collect();
+    const counts = Array.from({ length: OUTCOMES }, (_, index) =>
+      rows.reduce((sum, row) => sum + (row.counts[index] ?? 0), 0),
+    );
+    if (player && PLAYER.test(player)) {
+      const mine = await ctx.db
+        .query("plays")
+        .withIndex("by_puzzle_player", (q) => q.eq("puzzleId", found._id).eq("player", player))
+        .unique();
+      if (mine && mine.counted === false) counts[mine.outcome]++;
+    }
     return { counts, total: counts.reduce((sum, count) => sum + count, 0) };
   },
 });

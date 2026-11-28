@@ -134,6 +134,8 @@ proxy.ts              ochrona panelu i kody 404 dla nieznanych adresów
 
 ## Wdrożenie
 
+Pełny opis hostingu dla kilku tysięcy graczy, szacunek ruchu i test obciążenia są w [docs/hosting.md](docs/hosting.md).
+
 1. Utwórz projekt w Convex i wdroż funkcje: `npx convex deploy`. Ustaw w nim `ADMIN_SECRET` (`npx convex env set ADMIN_SECRET ... --prod`).
 2. Wdroż Next.js, na przykład na Vercel. Ustaw `NEXT_PUBLIC_CONVEX_URL` produkcyjnego wdrożenia Convex, `NEXT_PUBLIC_SITE_URL`, `ADMIN_PASSWORD` i ten sam `ADMIN_SECRET`.
 3. Uruchom seed na produkcji (`npx convex run seed:run --prod`), jeśli chcesz zacząć od startowej bazy tytułów. Przykładowe zagadki usuniesz w panelu.

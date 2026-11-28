@@ -27,10 +27,14 @@ export default defineSchema({
     puzzleId: v.id("puzzles"),
     player: v.string(),
     outcome: v.number(),
-  }).index("by_puzzle_player", ["puzzleId", "player"]),
+    counted: v.optional(v.boolean()),
+  })
+    .index("by_puzzle_player", ["puzzleId", "player"])
+    .index("by_counted", ["counted"]),
 
   puzzleStats: defineTable({
     puzzleId: v.id("puzzles"),
+    shard: v.optional(v.number()),
     counts: v.array(v.number()),
   }).index("by_puzzle", ["puzzleId"]),
 });
