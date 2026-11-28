@@ -1,27 +1,34 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-export const HALL_IMAGE = "/cinema/hall.png";
-export const HALL_FRONT_IMAGE = "/cinema/hall-front.png";
+export type SceneName = "cinema" | "room";
+
+export const SCENES: Record<SceneName, { label: string; back: string; front: string }> = {
+  cinema: { label: "Sala kinowa", back: "/cinema/hall.png", front: "/cinema/hall-front.png" },
+  room: { label: "Pokój gracza przy starym komputerze", back: "/cinema/room.png", front: "/cinema/room-front.png" },
+};
 
 export function CinemaHall({
+  scene = "cinema",
   lights,
   screen,
   strip,
   ticket,
 }: {
+  scene?: SceneName;
   lights: "dim" | "up";
   screen: ReactNode;
   strip: ReactNode;
   ticket: ReactNode;
 }) {
+  const art = SCENES[scene];
   return (
-    <section className="cinema" data-lights={lights} aria-label="Sala kinowa">
+    <section className="cinema" data-scene={scene} data-lights={lights} aria-label={art.label}>
       <div className="cinema-view">
         <div className="cinema-scene">
           <Image
             className="cinema-layer"
-            src={HALL_IMAGE}
+            src={art.back}
             alt=""
             aria-hidden="true"
             fill
@@ -32,7 +39,7 @@ export function CinemaHall({
           <div className="cinema-screen">{screen}</div>
           <Image
             className="cinema-layer"
-            src={HALL_FRONT_IMAGE}
+            src={art.front}
             alt=""
             aria-hidden="true"
             fill

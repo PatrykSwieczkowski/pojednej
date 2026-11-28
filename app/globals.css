@@ -302,14 +302,38 @@ a {
   --text-soft: #d7b8b0;
   --focus: var(--accent);
   --hall-h: clamp(600px, calc(100dvh - 72px), 1000px);
-  --view-h: 112cqw;
-  --scene-w: 218cqw;
-  --scene-y: calc(10px - var(--scene-w) * 0.2457);
+  --screen-left: 34.375%;
+  --screen-top: 27.679%;
+  --screen-width: 44.727%;
+  --screen-height: 25.893%;
+  --screen-center: 0.5664;
+  --screen-top-ratio: 0.2457;
+  --strip-top: 55.2%;
+  --phone-scene-w: 218cqw;
+  --desktop-scene-min: 116cqw;
+  --phone-view-h: 112cqw;
+  --view-h: var(--phone-view-h);
+  --scene-w: var(--phone-scene-w);
+  --scene-y: calc(10px - var(--scene-w) * var(--screen-top-ratio));
   position: relative;
   isolation: isolate;
   container-type: inline-size;
   color-scheme: dark;
   background: #120a0c;
+}
+
+.cinema[data-scene="room"] {
+  --screen-left: 49.023%;
+  --screen-top: 29.018%;
+  --screen-width: 29.297%;
+  --screen-height: 27.232%;
+  --screen-center: 0.6357;
+  --screen-top-ratio: 0.2539;
+  --strip-top: 60.4%;
+  --phone-scene-w: 280cqw;
+  --desktop-scene-min: 118cqw;
+  --phone-view-h: 122cqw;
+  background: #0f0d14;
 }
 
 .cinema-view {
@@ -320,7 +344,7 @@ a {
 
 .cinema-scene {
   position: absolute;
-  left: calc(50cqw - var(--scene-w) * 0.5664);
+  left: clamp(calc(100cqw - var(--scene-w)), calc(50cqw - var(--scene-w) * var(--screen-center)), 0px);
   top: var(--scene-y);
   width: var(--scene-w);
   aspect-ratio: 512 / 448;
@@ -339,19 +363,33 @@ a {
 
 .cinema-screen {
   position: absolute;
-  left: 34.375%;
-  top: 27.679%;
-  width: 44.727%;
-  height: 25.893%;
+  left: var(--screen-left);
+  top: var(--screen-top);
+  width: var(--screen-width);
+  height: var(--screen-height);
   overflow: hidden;
   background: #000;
+}
+
+.cinema[data-scene="room"] .cinema-screen img {
+  object-fit: contain;
+}
+
+.cinema[data-scene="room"] .cinema-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.45)),
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
 }
 
 .cinema-strip {
   position: absolute;
   z-index: 3;
-  left: 56.64%;
-  top: 55.2%;
+  left: calc(var(--screen-left) + var(--screen-width) / 2);
+  top: var(--strip-top);
   width: min(28rem, calc(100cqw - 24px));
   transform: translateX(-50%);
 }
@@ -388,10 +426,10 @@ a {
 @media (min-width: 1024px) {
   .cinema {
     --view-h: var(--hall-h);
-    --scene-w: max(116cqw, calc(var(--hall-h) * 512 / 448));
+    --scene-w: max(var(--desktop-scene-min), calc(var(--hall-h) * 512 / 448));
     --scene-y: clamp(
       calc(var(--hall-h) - var(--scene-w) * 0.875),
-      calc(var(--hall-h) * 0.045 - var(--scene-w) * 0.2457),
+      calc(var(--hall-h) * 0.045 - var(--scene-w) * var(--screen-top-ratio)),
       0px
     );
     height: var(--hall-h);

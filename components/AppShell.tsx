@@ -50,7 +50,7 @@ export function DailyPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
   return (
     <Shell mode={mode}>
-      {(open) => (mounted ? <DailyGame mode={mode} onStats={() => open("stats")} /> : <GameSkeleton />)}
+      {(open) => (mounted ? <DailyGame mode={mode} onStats={() => open("stats")} /> : <GameSkeleton mode={mode} />)}
     </Shell>
   );
 }
@@ -74,7 +74,7 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
           {mounted ? (
             <Game mode={mode} date={dateForNumber(number)} archive onStats={() => open("stats")} />
           ) : (
-            <GameSkeleton />
+            <GameSkeleton mode={mode} />
           )}
         </>
       )}
@@ -82,6 +82,8 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
   );
 }
 
-export function GameSkeleton() {
-  return <CinemaHall lights="dim" screen={null} strip={null} ticket={null} />;
+export function GameSkeleton({ mode = "movies" }: { mode?: Mode }) {
+  return (
+    <CinemaHall scene={mode === "games" ? "room" : "cinema"} lights="dim" screen={null} strip={null} ticket={null} />
+  );
 }

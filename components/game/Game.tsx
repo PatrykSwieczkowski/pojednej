@@ -127,6 +127,7 @@ export function Game({
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
       <CinemaHall
+        scene={mode === "games" ? "room" : "cinema"}
         lights={status === "playing" ? "dim" : "up"}
         screen={<FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />}
         strip={
