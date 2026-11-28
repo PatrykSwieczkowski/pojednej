@@ -6,7 +6,16 @@ import { LOGO_DOT } from "./site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const COPY: Record<Mode, { accent: string; glow: string; show: string; headline: string; line: string }> = {
+type Preview = Mode | "all";
+
+const COPY: Record<Preview, { accent: string; glow: string; show: string; headline: string; line: string }> = {
+  all: {
+    accent: "#ffb547",
+    glow: "rgba(255,143,177,0.45)",
+    show: "Trzy zagadki",
+    headline: "Zgadnij film, grę i piosenkę",
+    line: "3 zagadki dziennie, 6 prób w każdej, nowe o północy",
+  },
   movies: {
     accent: "#ffb547",
     glow: "rgba(255,181,71,0.55)",
@@ -30,7 +39,8 @@ const COPY: Record<Mode, { accent: string; glow: string; show: string; headline:
   },
 };
 
-export const OG_ALT: Record<Mode, string> = {
+export const OG_ALT: Record<Preview, string> = {
+  all: "pojednej.com: codzienna gra, w której zgadujesz film po kadrze, grę po zrzucie ekranu i piosenkę po tekście",
   movies: "pojednej.com: codzienna gra, w której zgadujesz film po jednym kadrze",
   games: "pojednej.com: codzienna gra, w której zgadujesz grę wideo po zrzucie ekranu",
   music: "pojednej.com: codzienna gra, w której zgadujesz piosenkę po tekście",
@@ -40,7 +50,7 @@ async function font(file: string) {
   return readFile(join(process.cwd(), "assets/fonts", file));
 }
 
-export async function renderOg(mode: Mode) {
+export async function renderOg(mode: Preview) {
   const copy = COPY[mode];
   const [marquee, brand, regular, bold] = await Promise.all([
     font("BigShoulders-Black.ttf"),

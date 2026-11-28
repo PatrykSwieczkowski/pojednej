@@ -8,6 +8,8 @@ import GamesTwitter from "./games/twitter-image";
 import manifest from "./manifest";
 import MoviesRouteOg from "./movies/opengraph-image";
 import MoviesRouteTwitter from "./movies/twitter-image";
+import MusicOg from "./music/opengraph-image";
+import MusicTwitter from "./music/twitter-image";
 import MoviesOg, { alt as moviesAlt, contentType, size } from "./opengraph-image";
 import robots from "./robots";
 import sitemap from "./sitemap";
@@ -26,7 +28,7 @@ type Captured = { element: React.ReactElement; options: { width: number; fonts?:
 
 describe("link previews", () => {
   it("renders a branded image per mode with Polish copy and bundled fonts", async () => {
-    const movies = (await MoviesOg()) as unknown as Captured;
+    const movies = (await MoviesRouteOg()) as unknown as Captured;
     const games = (await GamesOg()) as unknown as Captured;
     const moviesHtml = renderToStaticMarkup(movies.element);
     expect(moviesHtml).toContain("Zgadnij film po jednym kadrze");
@@ -41,9 +43,13 @@ describe("link previews", () => {
     expect(contentType).toBe("image/png");
     expect(moviesAlt).toContain("film");
     expect(gamesAlt).toContain("grę wideo");
-    expect(renderToStaticMarkup(((await MoviesTwitter()) as unknown as Captured).element)).toBe(moviesHtml);
+    expect(renderToStaticMarkup(((await MoviesTwitter()) as unknown as Captured).element)).toContain(
+      "Zgadnij film, grę i piosenkę",
+    );
     expect(renderToStaticMarkup(((await GamesTwitter()) as unknown as Captured).element)).toContain("Sesja");
-    expect(renderToStaticMarkup(((await MoviesRouteOg()) as unknown as Captured).element)).toBe(moviesHtml);
+    expect(renderToStaticMarkup(((await MoviesOg()) as unknown as Captured).element)).toContain("3 zagadki dziennie");
+    expect(renderToStaticMarkup(((await MusicOg()) as unknown as Captured).element)).toContain("Utwór codziennie");
+    expect(renderToStaticMarkup(((await MusicTwitter()) as unknown as Captured).element)).toContain("piosenkę");
     expect(renderToStaticMarkup(((await MoviesRouteTwitter()) as unknown as Captured).element)).toBe(moviesHtml);
   });
 
