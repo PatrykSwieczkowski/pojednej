@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Big_Shoulders } from "next/font/google";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
+import { openGraphBase, siteUrl } from "@/lib/site";
 import { settingsScript } from "@/lib/storage";
 import "./globals.css";
 
@@ -16,10 +17,8 @@ const body = Atkinson_Hyperlegible_Next({
   weight: "variable",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pojednej.com";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "pojednej.com: zgadnij film po jednym kadrze",
     template: "%s | pojednej.com",
@@ -27,12 +26,7 @@ export const metadata: Metadata = {
   description:
     "Codzienna gra: zgadnij film po kadrze albo grę po zrzucie ekranu. Sześć kadrów, sześć prób, nowy seans o północy.",
   applicationName: "pojednej.com",
-  openGraph: {
-    type: "website",
-    locale: "pl_PL",
-    siteName: "pojednej.com",
-    url: "/",
-  },
+  openGraph: openGraphBase,
   twitter: { card: "summary_large_image" },
 };
 

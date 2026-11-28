@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { guess, openGame, skip, skipHelp } from "./helpers";
+import { exact, guess, openGame, revealAnswer, skip, skipHelp } from "./helpers";
 
 test("shows how to play on the first visit only", async ({ page }) => {
   await page.goto("/");
@@ -12,19 +12,24 @@ test("shows how to play on the first visit only", async ({ page }) => {
   await expect(dialog).toBeHidden();
 });
 
-test("reveals frames after skips and wrong answers and keeps the game after a reload", async ({ page }) => {
+test("reveals frames after skips and wrong answers and keeps the game after a reload", async ({ page, browser }) => {
+  const answer = await revealAnswer(browser, "/");
+  const wrong =
+    answer === "Seksmisja"
+      ? { query: "mis", label: "Miś (1981)", option: exact("Miś") }
+      : { query: "seksmisia", label: "Seksmisja (1984)", option: exact("Seksmisja") };
   await skipHelp(page);
   await openGame(page);
   await expect(page.getByRole("button", { name: "Kadr 2 jeszcze zakryty" })).toBeDisabled();
   await skip(page);
   await expect(page.getByRole("button", { name: "Pokaż kadr 2" })).toHaveAttribute("aria-pressed", "true");
-  await guess(page, "seksmisia", /Seksmisja/);
-  await expect(page.getByText("Seksmisja (1984)")).toBeVisible();
+  await guess(page, wrong.query, wrong.option);
+  await expect(page.getByText(wrong.label)).toBeVisible();
   await expect(page.getByRole("button", { name: "Pokaż kadr 3" })).toBeVisible();
   await page.getByRole("button", { name: "Pokaż kadr 1" }).click();
   await expect(page.getByAltText("Kadr z filmu, kadr 1 z 6")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Seksmisja (1984)")).toBeVisible();
+  await expect(page.getByText(wrong.label)).toBeVisible();
   await expect(page.getByText("pominięte", { exact: true })).toBeVisible();
 });
 
@@ -41,7 +46,7 @@ test("loses after six skips, then wins with the revealed title in a fresh browse
   const fresh = await context.newPage();
   await skipHelp(fresh);
   await openGame(fresh, "/games");
-  await guess(fresh, title, new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await guess(fresh, title, exact(title));
   await expect(fresh.getByText("WYGRANA")).toBeVisible();
   await expect(fresh.getByText("Trafione w 1. próbie")).toBeVisible();
   await fresh.getByRole("button", { name: "Statystyki" }).last().click();

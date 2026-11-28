@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import NotFound from "../not-found";
 import ArchiveGameRoutePage from "./[mode]/[number]/page";
-import ArchivePage, { generateStaticParams } from "./[mode]/page";
+import ArchivePage, { generateMetadata, generateStaticParams } from "./[mode]/page";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -28,6 +28,16 @@ async function resolve(element: React.ReactElement) {
 }
 
 describe("archive routes", () => {
+  it("describes each archive for search engines and link previews", async () => {
+    const meta = (mode: string) => generateMetadata({ params: Promise.resolve({ mode }) } as never);
+    const games = await meta("games");
+    expect(games.title).toBe("Archiwum: Gry");
+    expect(games.alternates?.canonical).toBe("/archive/games");
+    expect(games.openGraph).toMatchObject({ url: "/archive/games", locale: "pl_PL", title: "Archiwum: Gry" });
+    expect((await meta("movies")).description).toContain("filmowe");
+    expect(await meta("seriale")).toEqual({});
+  });
+
   it("prerenders both modes", () => {
     expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
   });

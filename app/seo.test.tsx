@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import AppleIcon, { size as appleSize } from "./apple-icon";
+import ArchiveOg, { alt as archiveAlt, generateStaticParams } from "./archive/[mode]/opengraph-image";
+import ArchiveTwitter from "./archive/[mode]/twitter-image";
 import GamesOg, { alt as gamesAlt } from "./games/opengraph-image";
 import GamesTwitter from "./games/twitter-image";
 import manifest from "./manifest";
@@ -39,6 +41,16 @@ describe("link previews", () => {
     expect(renderToStaticMarkup(((await GamesTwitter()) as unknown as Captured).element)).toContain("Sesja");
   });
 
+  it("renders the archive preview for its own mode", async () => {
+    const html = async (mode: string, image = ArchiveOg) =>
+      renderToStaticMarkup(((await image({ params: Promise.resolve({ mode }) })) as unknown as Captured).element);
+    expect(await html("games")).toContain("Zgadnij grę po zrzucie ekranu");
+    expect(await html("movies", ArchiveTwitter)).toContain("Zgadnij film po jednym kadrze");
+    expect(await html("seriale")).toContain("Zgadnij film po jednym kadrze");
+    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
+    expect(archiveAlt).toContain("film albo grę");
+  });
+
   it("draws the apple touch icon", () => {
     const icon = AppleIcon() as unknown as Captured;
     expect(appleSize).toEqual({ width: 180, height: 180 });
@@ -46,8 +58,13 @@ describe("link previews", () => {
   });
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("search engines and install", () => {
   it("lists public pages and hides the admin", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(robots()).toEqual({
       rules: { userAgent: "*", allow: "/", disallow: ["/admin"] },
       sitemap: "https://pojednej.com/sitemap.xml",
@@ -60,7 +77,18 @@ describe("search engines and install", () => {
     ]);
   });
 
-  it("describes the app for home screens", () => {
-    expect(manifest()).toMatchObject({ lang: "pl", short_name: "pojednej", display: "standalone" });
+  it("uses the configured site address without a trailing slash", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://staging.pojednej.com/");
+    expect(robots().sitemap).toBe("https://staging.pojednej.com/sitemap.xml");
+    expect(sitemap()[1].url).toBe("https://staging.pojednej.com/games");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(sitemap()[0].url).toBe("https://pojednej.com");
+  });
+
+  it("describes the app for home screens with installable icons", () => {
+    const app = manifest();
+    expect(app).toMatchObject({ lang: "pl", short_name: "pojednej", display: "standalone" });
+    expect(app.icons?.map((icon) => icon.sizes)).toEqual(["any", "192x192", "512x512", "512x512"]);
+    expect(app.icons?.at(-1)?.purpose).toBe("maskable");
   });
 });

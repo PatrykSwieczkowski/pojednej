@@ -60,7 +60,14 @@ describe("archive paths", () => {
   });
 
   it("lets valid archive pages through", async () => {
-    for (const path of ["/archive/movies", "/archive/games/", "/archive/games/142"]) {
+    for (const path of [
+      "/archive/movies",
+      "/archive/games/",
+      "/archive/games/142",
+      "/archive/games/1234567",
+      "/archive/games/opengraph-image",
+      "/archive/movies/twitter-image",
+    ]) {
       expect((await proxy(request(path))).status, path).toBe(200);
     }
   });

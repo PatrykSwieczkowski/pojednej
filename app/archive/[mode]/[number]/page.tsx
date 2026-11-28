@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArchiveGamePage, GameSkeleton } from "@/components/AppShell";
-import { isMode } from "@/lib/modes";
+import { isMode, isPuzzleNumber } from "@/lib/modes";
 
 export const metadata: Metadata = {
   title: "Zagadka z archiwum",
@@ -10,9 +10,8 @@ export const metadata: Metadata = {
 
 async function ArchiveGameRoute({ params }: { params: PageProps<"/archive/[mode]/[number]">["params"] }) {
   const { mode, number } = await params;
-  const parsed = Number(number);
-  if (!isMode(mode) || !Number.isInteger(parsed) || parsed < 1 || String(parsed) !== number) notFound();
-  return <ArchiveGamePage mode={mode} number={parsed} />;
+  if (!isMode(mode) || !isPuzzleNumber(number)) notFound();
+  return <ArchiveGamePage mode={mode} number={Number(number)} />;
 }
 
 export default function ArchiveGameRoutePage(props: PageProps<"/archive/[mode]/[number]">) {

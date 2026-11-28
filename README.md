@@ -106,7 +106,7 @@ Podpięcie TMDB albo IGDB sprowadza się do zapisu rekordów w tabeli `titles` w
 | `npm run format`        | formatowanie (Prettier)                          |
 | `npm run format:check`  | sprawdzenie formatowania                         |
 
-Testy end-to-end potrzebują działającego `npx convex dev`. Przed startem same uruchamiają seed, a serwer Next.js startują, jeśli jeszcze nie działa. Sprawdzają rozgrywkę, archiwum, kopiowanie wyniku, panel admina, kody 404, podgląd linków i audyt dostępności WCAG 2.1 AA w dwóch rozmiarach ekranu: desktop 1440 × 900 i Pixel 7.
+Testy end-to-end potrzebują działającego `npx convex dev`. Przed startem uruchamiają seed, ale tylko na wdrożeniu lokalnym albo deweloperskim (`CONVEX_DEPLOYMENT` zaczyna się od `anonymous:`, `local:` lub `dev:`), a z ustawionym `CONVEX_DEPLOY_KEY` odmawiają startu. Serwer Next.js startują same, jeśli jeszcze nie działa. Żeby sprawdzić inną stronę, ustaw `E2E_BASE_URL`: wtedy testy nie uruchamiają lokalnego serwera ani seeda. Sprawdzają rozgrywkę, archiwum, kopiowanie wyniku, panel admina, kody 404, podgląd linków i audyt dostępności WCAG 2.1 AA w dwóch rozmiarach ekranu: desktop 1440 × 900 i Pixel 7.
 
 ## Struktura projektu
 

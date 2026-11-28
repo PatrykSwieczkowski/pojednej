@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openGame, skip, skipHelp } from "./helpers";
+import { openGame, settle, skip, skipHelp } from "./helpers";
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -12,8 +12,10 @@ test("archive lets players replay an older puzzle without touching the streak", 
   await skipHelp(page);
   await page.goto("/archive/movies");
   await expect(page.getByRole("heading", { name: "Archiwum: Filmy" })).toBeVisible();
-  const older = page.locator("main ul li a").nth(1);
-  await older.click();
+  const tickets = page.locator("main ul li a");
+  await expect(tickets.first()).toBeVisible();
+  test.skip((await tickets.count()) < 2, "archiwum ma tylko dzisiejszą zagadkę");
+  await tickets.nth(1).click();
   await expect(page.getByRole("link", { name: "Wróć do archiwum" })).toBeVisible();
   await expect(page.locator("figure img").first()).toBeVisible();
   await skip(page, 6);
@@ -25,20 +27,41 @@ test("archive lets players replay an older puzzle without touching the streak", 
 });
 
 test("unknown pages show the Polish 404", async ({ page }) => {
-  const response = await page.goto("/archive/seriale");
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Nie ma takiego seansu" })).toBeVisible();
+  for (const path of ["/archive/seriale", "/archive/movies/07"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(page.getByRole("heading", { name: "Nie ma takiego seansu" })).toBeVisible();
+  }
 });
 
-test("pages share a link preview and stay out of the admin in search engines", async ({ page, request }) => {
-  await page.goto("/games");
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/games\/opengraph-image/);
-  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "pl_PL");
-  const image = await request.get("/opengraph-image");
-  expect(image.headers()["content-type"]).toBe("image/png");
+test("each mode shares its own link preview and the admin stays out of search engines", async ({ page, request }) => {
+  for (const [path, image] of [
+    ["/", /\/opengraph-image/],
+    ["/games", /\/games\/opengraph-image/],
+    ["/archive/games", /\/archive\/games\/opengraph-image/],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", image);
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "pl_PL");
+  }
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/archive\/games$/);
+  const preview = await request.get("/archive/games/opengraph-image");
+  expect(preview.headers()["content-type"]).toBe("image/png");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /admin");
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
+    expect.arrayContaining(["192x192", "512x512"]),
+  );
 });
+
+const ready: Record<string, (page: Page) => Promise<void>> = {
+  "/": (page) => expect(page.locator("figure img").first()).toBeVisible(),
+  "/games": (page) => expect(page.locator("figure img").first()).toBeVisible(),
+  "/archive/movies": (page) => expect(page.locator("main ul li a").first()).toBeVisible(),
+  "/admin/login": (page) => expect(page.getByLabel("Hasło")).toBeVisible(),
+};
 
 for (const [name, path] of [
   ["movies", "/"],
@@ -48,25 +71,28 @@ for (const [name, path] of [
 ] as const) {
   test(`${name} page passes the accessibility audit`, async ({ page }) => {
     await skipHelp(page);
+    await settle(page);
     await page.goto(path);
-    await page.waitForLoadState("networkidle");
+    await ready[path](page);
     await expectAccessible(page);
   });
 }
 
 test("finished game and dialogs pass the accessibility audit in both themes", async ({ page }) => {
   await skipHelp(page);
+  await settle(page);
   await openGame(page);
   await skip(page, 6);
   await expect(page.getByText("KONIEC SEANSU")).toBeVisible();
-  await page.waitForTimeout(800);
+  await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText("");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Ustawienia" }).click();
   await page.getByText("Jasny").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(400);
+  await expect(page.getByRole("dialog", { name: "Ustawienia" })).toBeHidden();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Jak grać" }).click();
-  await page.waitForTimeout(400);
+  await expect(page.getByRole("dialog", { name: "Jak grać" })).toBeVisible();
   await expectAccessible(page);
 });

@@ -1,17 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "./lib/admin/session";
+import { isMode, isPuzzleNumber } from "./lib/modes";
 
-const MODES = new Set(["movies", "games"]);
+const METADATA_IMAGES = new Set(["opengraph-image", "twitter-image"]);
 
 function invalidArchivePath(pathname: string) {
-  const [, , mode, number, ...rest] = pathname.split("/");
-  if (!MODES.has(mode) || rest.length > 0) return true;
-  return number !== undefined && number !== "" && !/^[1-9]\d{0,5}$/.test(number);
+  const [, , mode, segment, ...rest] = pathname.split("/");
+  if (!isMode(mode) || rest.length > 0) return true;
+  if (segment === undefined || segment === "" || METADATA_IMAGES.has(segment)) return false;
+  return !isPuzzleNumber(segment);
 }
 
 function invalidAdminModePath(pathname: string) {
   const [, , section, mode] = pathname.split("/");
-  return (section === "puzzles" || section === "titles") && mode !== undefined && !MODES.has(mode);
+  return (section === "puzzles" || section === "titles") && mode !== undefined && !isMode(mode);
 }
 
 function notFound(request: NextRequest) {

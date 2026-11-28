@@ -1,7 +1,11 @@
 import type { Mode } from "./search";
 
-export function isMode(value: string): value is Mode {
+export function isMode(value: string | undefined): value is Mode {
   return value === "movies" || value === "games";
+}
+
+export function isPuzzleNumber(value: string | undefined) {
+  return value !== undefined && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }
 
 export const MODES: Record<
