@@ -105,6 +105,19 @@ export function Game({
     };
   }, [convex, mode, date, status, recordedAt]);
 
+  const frameCount = status === "playing" ? revealed : 6;
+  useEffect(() => {
+    if (!FEATURES.arrowKeys || mode === "music") return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable=true]")) return;
+      if (event.key === "ArrowRight") setActive((current) => Math.min(frameCount - 1, current + 1));
+      if (event.key === "ArrowLeft") setActive((current) => Math.max(0, current - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, frameCount]);
+
   const excluded = useMemo(
     () => new Set(game.attempts.flatMap((attempt) => (attempt.kind === "skip" ? [] : [attempt.titleId]))),
     [game.attempts],

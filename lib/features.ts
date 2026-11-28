@@ -4,6 +4,7 @@ export const FEATURES = {
   vibration: true,
   randomArchive: true,
   dailySummary: true,
+  arrowKeys: true,
 };
 
 export const DECADE_HINT_FROM = 5;

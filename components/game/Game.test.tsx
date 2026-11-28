@@ -161,6 +161,22 @@ describe("Game", () => {
     expect(loadGame("games", "2026-11-26", true).attempts).toHaveLength(6);
   });
 
+  it("moves between revealed frames with the arrow keys outside the answer field", async () => {
+    const user = userEvent.setup();
+    render(<Game mode="movies" date="2026-11-26" archive />);
+    await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    await user.click(screen.getByRole("button", { name: "Pokaż kadr 1" }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "Pokaż kadr 2" })).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "Pokaż kadr 2" })).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("button", { name: "Pokaż kadr 1" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("combobox"));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "Pokaż kadr 1" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("tells the player when the answer could not be checked", async () => {
     const user = userEvent.setup();
     state.check.mockRejectedValue(new Error("offline"));
