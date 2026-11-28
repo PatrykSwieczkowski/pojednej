@@ -9,3 +9,5 @@ export const openGraphBase = {
   locale: "pl_PL",
   siteName: SITE_NAME,
 } as const;
+
+export const LOGO_DOT = "#F2B33D";

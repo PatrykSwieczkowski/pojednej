@@ -25,6 +25,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Logo } from "@/components/Logo";
 import { useMounted } from "@/lib/hooks";
 import { applySettings, loadSettings, saveSettings } from "@/lib/storage";
 
@@ -116,11 +117,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   className="hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center"
                 >
                   <Link href="/admin" aria-label="pojednej.com, panel administratora">
-                    <span className="font-display text-[1.75rem] leading-none font-black tracking-[-0.02em] group-data-[collapsible=icon]:hidden">
-                      pojednej
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      <Logo className="text-[1.5rem]" />
                     </span>
-                    <span className="hidden font-display text-2xl leading-none font-black text-primary group-data-[collapsible=icon]:block">
-                      p
+                    <span className="hidden group-data-[collapsible=icon]:block">
+                      <Logo short className="text-[1.375rem]" />
                     </span>
                   </Link>
                 </SidebarMenuButton>

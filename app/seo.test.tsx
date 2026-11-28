@@ -29,9 +29,11 @@ describe("link previews", () => {
     const moviesHtml = renderToStaticMarkup(movies.element);
     expect(moviesHtml).toContain("Zgadnij film po jednym kadrze");
     expect(moviesHtml).toContain("#ffb547");
+    expect(moviesHtml).toContain("pojednej");
+    expect(moviesHtml).toContain("#F2B33D");
     expect(renderToStaticMarkup(games.element)).toContain("Zgadnij grę po zrzucie ekranu");
     expect(movies.options.width).toBe(1200);
-    expect(movies.options.fonts?.map((font) => font.name)).toEqual(["Marquee", "Atkinson", "Atkinson"]);
+    expect(movies.options.fonts?.map((font) => font.name)).toEqual(["Marquee", "Bricolage", "Atkinson", "Atkinson"]);
     expect(movies.options.fonts?.every((font) => font.data.byteLength > 10_000)).toBe(true);
     expect(size).toEqual({ width: 1200, height: 630 });
     expect(contentType).toBe("image/png");

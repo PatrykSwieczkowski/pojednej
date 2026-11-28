@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { ArchiveIcon, HelpIcon, SettingsIcon, StatsIcon } from "./icons";
+import { Logo } from "./Logo";
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -35,9 +36,10 @@ export function SiteHeader({
     <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
       <Link
         href={MODES[mode].path}
-        className="mr-auto font-display text-[1.875rem] leading-none font-black tracking-[-0.02em] text-text no-underline sm:text-[2.25rem]"
+        aria-label="pojednej.com, dzisiejsza zagadka"
+        className="mr-auto text-text no-underline"
       >
-        pojednej
+        <Logo className="text-[1.625rem] sm:text-[2rem]" />
       </Link>
       <nav aria-label="Tryb gry" className="order-last w-full sm:order-none sm:w-auto">
         <ul className="grid grid-cols-2 rounded-full border border-line p-1 sm:flex">

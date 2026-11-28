@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { Mode } from "./search";
+import { LOGO_DOT } from "./site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -33,8 +34,9 @@ async function font(file: string) {
 
 export async function renderOg(mode: Mode) {
   const copy = COPY[mode];
-  const [marquee, regular, bold] = await Promise.all([
+  const [marquee, brand, regular, bold] = await Promise.all([
     font("BigShoulders-Black.ttf"),
+    font("BricolageGrotesque-ExtraBold.ttf"),
     font("AtkinsonHyperlegibleNext-Regular.ttf"),
     font("AtkinsonHyperlegibleNext-Bold.ttf"),
   ]);
@@ -89,31 +91,37 @@ export async function renderOg(mode: Mode) {
           ))}
         </div>
       </div>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          background: "#f2c6b0",
-          color: "#2a1418",
-          borderRadius: 16,
-          padding: "36px 36px 32px",
-        }}
-      >
-        <div style={{ display: "flex", fontFamily: "Marquee", fontSize: 96, lineHeight: 0.9, letterSpacing: -1 }}>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 20 }}>
+        <div style={{ display: "flex", fontFamily: "Bricolage", fontSize: 84, lineHeight: 1, letterSpacing: -4.2 }}>
           pojednej
+          <span style={{ color: LOGO_DOT }}>.</span>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24, marginBottom: 24 }}>
-          {Array.from({ length: 22 }, (_, index) => (
-            <div key={index} style={{ display: "flex", width: 7, height: 7, borderRadius: 4, background: "#1c1016" }} />
-          ))}
-        </div>
-        <div style={{ display: "flex", fontSize: 38, fontWeight: 700, lineHeight: 1.15 }}>{copy.headline}</div>
-        <div style={{ display: "flex", marginTop: 16, fontSize: 26, color: "#6b3a34", lineHeight: 1.3 }}>
-          {copy.line}
-        </div>
-        <div style={{ display: "flex", marginTop: "auto", fontFamily: "Marquee", fontSize: 40, color: "#6b3a34" }}>
-          {copy.show} codziennie
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            flex: 1,
+            background: "#f2c6b0",
+            color: "#2a1418",
+            borderRadius: 16,
+            padding: "26px 32px 26px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 22 }}>
+            {Array.from({ length: 22 }, (_, index) => (
+              <div
+                key={index}
+                style={{ display: "flex", width: 7, height: 7, borderRadius: 4, background: "#1c1016" }}
+              />
+            ))}
+          </div>
+          <div style={{ display: "flex", fontSize: 38, fontWeight: 700, lineHeight: 1.15 }}>{copy.headline}</div>
+          <div style={{ display: "flex", marginTop: 16, fontSize: 26, color: "#6b3a34", lineHeight: 1.3 }}>
+            {copy.line}
+          </div>
+          <div style={{ display: "flex", marginTop: "auto", fontFamily: "Marquee", fontSize: 40, color: "#6b3a34" }}>
+            {copy.show} codziennie
+          </div>
         </div>
       </div>
     </div>,
@@ -121,6 +129,7 @@ export async function renderOg(mode: Mode) {
       ...OG_SIZE,
       fonts: [
         { name: "Marquee", data: marquee, weight: 900, style: "normal" },
+        { name: "Bricolage", data: brand, weight: 800, style: "normal" },
         { name: "Atkinson", data: regular, weight: 400, style: "normal" },
         { name: "Atkinson", data: bold, weight: 700, style: "normal" },
       ],

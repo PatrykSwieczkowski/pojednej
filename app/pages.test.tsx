@@ -8,6 +8,7 @@ import Home from "./page";
 vi.mock("next/font/google", () => ({
   Big_Shoulders: () => ({ variable: "font-marquee" }),
   Atkinson_Hyperlegible_Next: () => ({ variable: "font-body" }),
+  Bricolage_Grotesque: () => ({ className: "font-brand" }),
 }));
 
 vi.mock("@/components/AppShell", () => ({
