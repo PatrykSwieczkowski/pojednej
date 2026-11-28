@@ -122,7 +122,7 @@ describe("results of other players", () => {
     const { t, matrix, mis } = await setup();
     const args = { mode: "movies" as const, date: today() };
     const empty = await t.query(api.game.distribution, args);
-    expect(empty).toEqual({ counts: [0, 0, 0, 0, 0, 0, 0], total: 0 });
+    expect(empty).toEqual({ counts: [0, 0, 0, 0, 0, 0, 0], total: 0, mistake: null });
     const record = (player: string, attempts: (string | null)[]) =>
       t.mutation(api.game.recordPlay, { ...args, player, attempts });
     expect(await record("player-aaaa", [mis.id, matrix.id])).toBe(true);
@@ -145,14 +145,19 @@ describe("results of other players", () => {
         attempts: [matrix.id],
       }),
     ).toBe(false);
-    expect(await t.query(api.game.distribution, args)).toEqual({ counts: [0, 0, 0, 0, 0, 0, 0], total: 0 });
+    expect(await t.query(api.game.distribution, args)).toEqual({
+      counts: [0, 0, 0, 0, 0, 0, 0],
+      total: 0,
+      mistake: null,
+    });
     expect(await t.query(api.game.distribution, { ...args, player: "player-aaaa" })).toEqual({
       counts: [0, 1, 0, 0, 0, 0, 0],
       total: 1,
+      mistake: null,
     });
     expect(await t.mutation(internal.game.countPlays, {})).toBe(3);
     expect(await t.mutation(internal.game.countPlays, {})).toBe(0);
-    const counted = { counts: [1, 1, 0, 0, 0, 0, 1], total: 3 };
+    const counted = { counts: [1, 1, 0, 0, 0, 0, 1], total: 3, mistake: { title: "Miś", percent: 67 } };
     expect(await t.query(api.game.distribution, args)).toEqual(counted);
     expect(await t.query(api.game.distribution, { ...args, player: "player-aaaa" })).toEqual(counted);
     expect(await t.query(api.game.distribution, { ...args, player: "bad id" })).toEqual(counted);

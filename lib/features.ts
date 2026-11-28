@@ -5,6 +5,7 @@ export const FEATURES = {
   randomArchive: true,
   dailySummary: true,
   arrowKeys: true,
+  topMistake: true,
 };
 
 export const DECADE_HINT_FROM = 5;

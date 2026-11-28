@@ -10,6 +10,7 @@ const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
 const COUNT_BATCH = 500;
 const PLAYER = /^[A-Za-z0-9-]{8,64}$/;
+const TITLE_ID = /^[a-z0-9]{10,64}$/;
 
 const attemptsValidator = v.array(v.union(v.string(), v.null()));
 
@@ -121,7 +122,10 @@ export const recordPlay = mutation({
       .withIndex("by_puzzle_player", (q) => q.eq("puzzleId", found._id).eq("player", player))
       .unique();
     if (seen) return false;
-    await ctx.db.insert("plays", { puzzleId: found._id, player, outcome, counted: false });
+    const wrong = attempts
+      .filter((id): id is string => id !== null && id !== found.titleId && TITLE_ID.test(id))
+      .slice(0, MAX_FRAMES);
+    await ctx.db.insert("plays", { puzzleId: found._id, player, outcome, wrong, counted: false });
     return true;
   },
 });
@@ -133,11 +137,12 @@ export const countPlays = internalMutation({
       .query("plays")
       .withIndex("by_counted", (q) => q.eq("counted", false))
       .take(COUNT_BATCH);
-    const added = new Map<Id<"puzzles">, number[]>();
+    const added = new Map<Id<"puzzles">, { counts: number[]; wrong: Record<string, number> }>();
     for (const play of batch) {
-      const counts = added.get(play.puzzleId) ?? Array.from({ length: OUTCOMES }, () => 0);
-      counts[play.outcome]++;
-      added.set(play.puzzleId, counts);
+      const entry = added.get(play.puzzleId) ?? { counts: Array.from({ length: OUTCOMES }, () => 0), wrong: {} };
+      entry.counts[play.outcome]++;
+      for (const id of play.wrong ?? []) entry.wrong[id] = (entry.wrong[id] ?? 0) + 1;
+      added.set(play.puzzleId, entry);
       await ctx.db.patch(play._id, { counted: true });
     }
     for (const [puzzleId, extra] of added) {
@@ -145,9 +150,11 @@ export const countPlays = internalMutation({
         .query("puzzleStats")
         .withIndex("by_puzzle", (q) => q.eq("puzzleId", puzzleId))
         .first();
-      const counts = Array.from({ length: OUTCOMES }, (_, index) => (stats?.counts[index] ?? 0) + extra[index]);
-      if (stats) await ctx.db.patch(stats._id, { counts });
-      else await ctx.db.insert("puzzleStats", { puzzleId, counts });
+      const counts = Array.from({ length: OUTCOMES }, (_, index) => (stats?.counts[index] ?? 0) + extra.counts[index]);
+      const wrong = { ...(stats?.wrong ?? {}) };
+      for (const [id, count] of Object.entries(extra.wrong)) wrong[id] = (wrong[id] ?? 0) + count;
+      if (stats) await ctx.db.patch(stats._id, { counts, wrong });
+      else await ctx.db.insert("puzzleStats", { puzzleId, counts, wrong });
     }
     if (batch.length === COUNT_BATCH) await ctx.scheduler.runAfter(0, internal.game.countPlays, {});
     return batch.length;
@@ -173,7 +180,18 @@ export const distribution = query({
         .unique();
       if (mine && mine.counted === false) counts[mine.outcome]++;
     }
-    return { counts, total: counts.reduce((sum, count) => sum + count, 0) };
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const wrong = new Map<string, number>();
+    for (const row of rows)
+      for (const [id, count] of Object.entries(row.wrong ?? {})) wrong.set(id, (wrong.get(id) ?? 0) + count);
+    const [topId, topCount] = [...wrong.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
+    const topTitleId = topId ? ctx.db.normalizeId("titles", topId) : null;
+    const topTitle = topTitleId ? await ctx.db.get(topTitleId) : null;
+    const mistake =
+      topTitle && topCount && total > 0
+        ? { title: topTitle.title, percent: Math.round((topCount / total) * 100) }
+        : null;
+    return { counts, total, mistake };
   },
 });
 

@@ -1,4 +1,10 @@
-export type Distribution = { counts: number[]; total: number };
+import { FEATURES } from "@/lib/features";
+
+export type Distribution = {
+  counts: number[];
+  total: number;
+  mistake?: { title: string; percent: number } | null;
+};
 
 export function playersLabel(count: number) {
   const tens = count % 100;
@@ -20,9 +26,17 @@ export function OthersChart({ distribution, mine }: { distribution: Distribution
 
   return (
     <div className="mt-2.5 border-t border-line pt-2">
-      <p className="text-xs text-text-soft">
-        Jak poszło innym <span className="tabular">({playersLabel(total)})</span>
-      </p>
+      <div className="flex items-baseline justify-between gap-3 text-xs text-text-soft">
+        <p className="shrink-0">
+          Jak poszło innym <span className="tabular">({playersLabel(total)})</span>
+        </p>
+        {FEATURES.topMistake && distribution.mistake && (
+          <p className="min-w-0 truncate text-right">
+            Najczęściej mylono z: <span className="font-bold text-text">{distribution.mistake.title}</span>{" "}
+            <span className="tabular">({distribution.mistake.percent}%)</span>
+          </p>
+        )}
+      </div>
       <ol aria-label="Rozkład wyników wszystkich graczy" className="mt-1.5 grid grid-cols-7 gap-1.5">
         {percents.map((percent, index) => {
           const own = index === mine;

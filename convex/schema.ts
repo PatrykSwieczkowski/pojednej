@@ -27,6 +27,7 @@ export default defineSchema({
     puzzleId: v.id("puzzles"),
     player: v.string(),
     outcome: v.number(),
+    wrong: v.optional(v.array(v.string())),
     counted: v.optional(v.boolean()),
   })
     .index("by_puzzle_player", ["puzzleId", "player"])
@@ -36,5 +37,6 @@ export default defineSchema({
     puzzleId: v.id("puzzles"),
     shard: v.optional(v.number()),
     counts: v.array(v.number()),
+    wrong: v.optional(v.record(v.string(), v.number())),
   }).index("by_puzzle", ["puzzleId"]),
 });

@@ -4,7 +4,13 @@ import { OthersChart, playersLabel } from "./OthersChart";
 
 describe("OthersChart", () => {
   it("shows how many players needed each attempt and marks your own result", () => {
-    render(<OthersChart distribution={{ counts: [1, 2, 1, 0, 0, 0, 0], total: 4 }} mine={1} />);
+    render(
+      <OthersChart
+        distribution={{ counts: [1, 2, 1, 0, 0, 0, 0], total: 4, mistake: { title: "Miś", percent: 25 } }}
+        mine={1}
+      />,
+    );
+    expect(screen.getByText("Najczęściej mylono z:", { exact: false })).toHaveTextContent("Miś (25%)");
     expect(screen.getByText("Jak poszło innym", { exact: false })).toHaveTextContent("(4 gracze)");
     expect(screen.getByText("W 1. próbie: 25%")).toBeInTheDocument();
     expect(screen.getByText("W 2. próbie: 50%, to Twój wynik")).toBeInTheDocument();

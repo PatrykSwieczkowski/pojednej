@@ -170,3 +170,4 @@ Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`tr
 | `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                   |
 | `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów |
 | `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                 |
+| `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                        |
