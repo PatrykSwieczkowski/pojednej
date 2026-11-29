@@ -5,14 +5,10 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, type RefObject } from "react";
 import { api } from "@/convex/_generated/api";
 import { puzzleNumber, warsawDate } from "@/lib/date";
-import { FEATURES } from "@/lib/features";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
-import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { playedState } from "@/lib/storage";
 import type { PuzzleResult } from "./ResultPanel";
-
-export type EndingStyle = "screen" | "curtain";
 
 export type EndingProps = {
   mode: Mode;
@@ -25,13 +21,6 @@ export type EndingProps = {
   next?: { href: string; label: string };
   onClose: () => void;
 };
-
-export function endingStyle(search: string): EndingStyle {
-  const chosen = new URLSearchParams(search).get("koniec");
-  if (chosen === "kurtyna") return "curtain";
-  if (chosen === "ekran") return "screen";
-  return FEATURES.endStyle;
-}
 
 function days(count: number) {
   return count === 1 ? "1 dzień" : `${count} dni`;
@@ -154,78 +143,6 @@ function Actions({
   );
 }
 
-export function ScreenEnding(props: EndingProps) {
-  const { primary, info: ending } = useEnding(props);
-  const { mode, result, attempts, streak, archive, next, onClose } = props;
-  const copy = MODES[mode];
-
-  if (mode === "games") {
-    return (
-      <section role="dialog" aria-labelledby={ending.titleId} className="ending-crt">
-        <h2 id={ending.titleId} className="sr-only">
-          {ending.heading}
-        </h2>
-        <div className="ending-crt-text">
-          <p className="ending-crt-dim">
-            {copy.show.toUpperCase()} #{ending.number} {ending.won ? "UKOŃCZONA" : "PRZEGRANA"}
-          </p>
-          <p className="ending-crt-title">{(result?.title ?? "Wczytywanie").toUpperCase()}</p>
-          <p className="ending-crt-dim">
-            {ending.verdict.toUpperCase()}
-            {!archive && streak > 0 ? `, SERIA ${days(streak).toUpperCase()}` : ""}
-          </p>
-          <Squares
-            attempts={attempts}
-            label={ending.score}
-            className={(kind) => `ending-crt-square ${kind ? `is-${kind}` : ""}`}
-          />
-          <Actions
-            ending={ending}
-            primaryRef={primary}
-            next={next}
-            onClose={onClose}
-            primaryClass="ending-crt-option"
-            secondaryClass="ending-crt-option"
-            backClass="ending-crt-option"
-            backLabel="Wróć do zrzutów"
-          />
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section
-      role="dialog"
-      aria-labelledby={ending.titleId}
-      className={`ending-card ${mode === "music" ? "is-paper" : ""}`}
-    >
-      <h2 id={ending.titleId} className="sr-only">
-        {ending.heading}
-      </h2>
-      <p className="ending-card-word">Koniec</p>
-      <div aria-hidden="true" className="ending-card-rule" />
-      <p className="ending-card-title">{result?.title ?? "Odsłaniam tytuł"}</p>
-      <p className="ending-card-meta">
-        {result ? `${result.year}, ` : ""}
-        {ending.verdict.toLowerCase()}
-        {!archive && streak > 0 ? `, seria ${days(streak)}` : ""}
-      </p>
-      <Squares attempts={attempts} label={ending.score} className={mode === "music" ? PAPER_SQUARE : FILM_SQUARE} />
-      <Actions
-        ending={ending}
-        primaryRef={primary}
-        next={next}
-        onClose={onClose}
-        primaryClass="ending-card-primary"
-        secondaryClass="ending-card-secondary"
-        backClass="ending-card-back"
-        backLabel={mode === "music" ? "Wróć do tekstu" : "Wróć do kadrów"}
-      />
-    </section>
-  );
-}
-
 export function CurtainEnding(props: EndingProps) {
   const { primary, info: ending } = useEnding(props);
   const { mode, result, attempts, streak, archive, next, onClose } = props;
@@ -240,9 +157,9 @@ export function CurtainEnding(props: EndingProps) {
         </h2>
         <p className="ending-curtain-sub">{ending.won ? "To był" : "Odpowiedź to"}</p>
         <p className="ending-curtain-title">{result?.title ?? "Odsłaniam tytuł"}</p>
+        {result && <p className="ending-curtain-year">{result.year}</p>}
         <p className="ending-curtain-sub">
-          {result ? `${result.year}, ` : ""}
-          {ending.verdict.toLowerCase()}
+          {ending.verdict}
           {!archive && streak > 0 ? `, seria ${days(streak)}` : ""}
         </p>
         <Squares attempts={attempts} label={ending.score} className={mode === "movies" ? FILM_SQUARE : PAPER_SQUARE} />

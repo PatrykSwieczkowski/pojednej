@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { warsawDate } from "@/lib/date";
 import { saveGame } from "@/lib/storage";
-import { CurtainEnding, ScreenEnding, endingStyle, type EndingProps } from "./Ending";
+import { CurtainEnding, type EndingProps } from "./Ending";
 
 const archive = vi.hoisted(() => ({ rows: undefined as { date: string; number: number }[] | undefined }));
 
@@ -32,16 +32,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("endingStyle", () => {
-  it("lets the address pick the style and falls back to the feature switch", () => {
-    expect(endingStyle("?koniec=kurtyna")).toBe("curtain");
-    expect(endingStyle("?koniec=ekran")).toBe("screen");
-    expect(endingStyle("")).toBe("screen");
-  });
-});
-
-describe("ScreenEnding", () => {
-  it("shows a film end card with the next puzzle and the archive backlog", async () => {
+describe("CurtainEnding", () => {
+  it("shows the answer, its year and the next puzzle, and closes with the button or Escape", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const onClose = vi.fn();
     archive.rows = [
@@ -51,16 +43,17 @@ describe("ScreenEnding", () => {
       { date: "2026-11-26", number: 26 },
     ];
     saveGame("movies", "2026-11-27", { attempts: [{ kind: "skip" }], recorded: false }, true);
-    render(<ScreenEnding {...won} onClose={onClose} />);
+    render(<CurtainEnding {...won} onClose={onClose} />);
     await act(async () => {
       vi.advanceTimersByTime(10);
     });
     expect(screen.getByRole("dialog", { name: "Brawo!" })).toBeInTheDocument();
-    expect(screen.getByText("Koniec")).toBeInTheDocument();
-    expect(screen.getByText("1999, trafione w 3. próbie, seria 3 dni")).toBeInTheDocument();
+    expect(screen.getByText("To był")).toBeInTheDocument();
+    expect(screen.getByText("Matrix")).toBeInTheDocument();
+    expect(screen.getByText("1999")).toHaveClass("ending-curtain-year");
+    expect(screen.getByText("Trafione w 3. próbie, seria 3 dni")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Twój wynik: 3 z 6" })).toBeInTheDocument();
-    const next = screen.getByRole("link", { name: "Zagraj teraz: Gry" });
-    expect(next).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Zagraj teraz: Gry" })).toHaveFocus();
     expect(screen.getByRole("link", { name: /Nadrób zaległe w archiwum/ })).toHaveTextContent(
       "W archiwum czekają jeszcze 2 zagadki",
     );
@@ -70,32 +63,7 @@ describe("ScreenEnding", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("shows a retro menu on the game monitor and a paper card for music", () => {
-    archive.rows = [{ date: "2026-11-29", number: 29 }];
-    const { unmount } = render(
-      <ScreenEnding
-        {...won}
-        mode="games"
-        status="lost"
-        attempts={[]}
-        next={undefined}
-        result={{ title: "Hades", year: 2020, poster: null }}
-      />,
-    );
-    expect(screen.getByRole("dialog", { name: "Tym razem nie wyszło" })).toBeInTheDocument();
-    expect(screen.getByText("SESJA #29 PRZEGRANA")).toBeInTheDocument();
-    expect(screen.getByText("HADES")).toBeInTheDocument();
-    expect(screen.getByText("Wszystkie wcześniejsze zagadki masz za sobą")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Wróć do zagadki" })).toHaveTextContent("Wróć do zrzutów");
-    unmount();
-    render(<ScreenEnding {...won} mode="music" archive streak={0} result={null} />);
-    expect(screen.getByText("Odsłaniam tytuł")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Wróć do zagadki" })).toHaveTextContent("Wróć do tekstu");
-  });
-});
-
-describe("CurtainEnding", () => {
-  it("closes the curtain with the answer and leads to the next archive puzzle", () => {
+  it("after a loss in the archive leads to the next unplayed archive puzzle", () => {
     archive.rows = [
       { date: "2026-11-20", number: 20 },
       { date: "2026-11-19", number: 19 },
@@ -112,6 +80,7 @@ describe("CurtainEnding", () => {
     );
     expect(screen.getByRole("heading", { name: "Tym razem nie wyszło" })).toBeInTheDocument();
     expect(screen.getByText("Odpowiedź to")).toBeInTheDocument();
+    expect(screen.getByText("Tym razem bez trafienia")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Twój wynik: bez trafienia" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Następna z archiwum: #19/ })).toHaveAttribute(
       "href",
@@ -120,18 +89,23 @@ describe("CurtainEnding", () => {
     expect(screen.getByText("W archiwum czekają jeszcze 2 zagadki")).toBeInTheDocument();
   });
 
-  it("names large backlogs and single puzzles correctly", () => {
+  it("waits for the answer, names backlogs correctly and leads to the archive when nothing is left today", () => {
     archive.rows = Array.from({ length: 14 }, (_, index) => ({
       date: `2026-10-${String(index + 1).padStart(2, "0")}`,
       number: index + 1,
     }));
-    const { unmount } = render(<CurtainEnding {...won} mode="games" />);
+    const { unmount } = render(<CurtainEnding {...won} mode="games" result={undefined} />);
+    expect(screen.getByText("Odsłaniam tytuł")).toBeInTheDocument();
     expect(screen.getByText("W archiwum czeka jeszcze 14 zagadek")).toBeInTheDocument();
-    expect(screen.getByText("To był")).toBeInTheDocument();
     unmount();
     archive.rows = [{ date: "2026-10-01", number: 1 }];
-    render(<CurtainEnding {...won} mode="music" streak={1} />);
+    const { unmount: second } = render(<CurtainEnding {...won} mode="music" streak={1} next={undefined} />);
     expect(screen.getByText("W archiwum czeka jeszcze 1 zagadka")).toBeInTheDocument();
-    expect(screen.getByText("1999, trafione w 3. próbie, seria 1 dzień")).toBeInTheDocument();
+    expect(screen.getByText("Trafione w 3. próbie, seria 1 dzień")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Nadrób zaległe w archiwum/ })).toHaveAttribute("href", "/archive/music");
+    second();
+    archive.rows = [{ date: "2026-11-29", number: 29 }];
+    render(<CurtainEnding {...won} />);
+    expect(screen.getByText("Wszystkie wcześniejsze zagadki masz za sobą")).toBeInTheDocument();
   });
 });

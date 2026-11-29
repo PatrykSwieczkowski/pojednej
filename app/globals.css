@@ -1156,63 +1156,6 @@ a {
   }
 }
 
-.cinema-screen {
-  container-type: size;
-}
-
-.ending-card {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45em;
-  padding: 5cqh 6cqw;
-  background: radial-gradient(ellipse at 50% 40%, #1a1012, #050304 75%);
-  color: #f4ece4;
-  font-size: clamp(9px, min(4.1cqh, 2.6cqw), 19px);
-  text-align: center;
-  animation: ending-fade 900ms ease-out both;
-}
-
-.ending-card.is-paper {
-  background: transparent;
-  color: #2e1c06;
-}
-
-.ending-card-word {
-  font-family: var(--font-display);
-  font-size: 1.15em;
-  font-weight: 700;
-  letter-spacing: 0.6em;
-  margin-right: -0.6em;
-  text-transform: lowercase;
-  opacity: 0.7;
-}
-
-.ending-card-rule {
-  width: 22%;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.35;
-}
-
-.ending-card-title {
-  font-family: var(--font-display);
-  font-size: 2.6em;
-  font-weight: 900;
-  line-height: 0.95;
-  text-wrap: balance;
-}
-
-.ending-card-meta {
-  font-size: 0.85em;
-  opacity: 0.75;
-}
-
-.ending-card-primary,
 .ending-curtain-primary {
   display: inline-flex;
   align-items: center;
@@ -1228,12 +1171,10 @@ a {
   transition: filter 150ms ease;
 }
 
-.ending-card-primary:hover,
 .ending-curtain-primary:hover {
   filter: brightness(1.1);
 }
 
-.ending-card-secondary,
 .ending-curtain-secondary {
   color: inherit;
   font-family: var(--font-display);
@@ -1244,7 +1185,6 @@ a {
   text-underline-offset: 0.25em;
 }
 
-.ending-card-back,
 .ending-curtain-back {
   color: inherit;
   font-size: 0.8em;
@@ -1254,120 +1194,8 @@ a {
   cursor: pointer;
 }
 
-.ending-card-back:hover,
 .ending-curtain-back:hover {
   opacity: 1;
-}
-
-.ending-crt {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  padding: 7cqh 8cqw;
-  background: radial-gradient(ellipse at 50% 50%, #062a1c, #010805 80%);
-  color: #8dffbd;
-  font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
-  font-size: clamp(9px, min(4.6cqh, 2.9cqw), 19px);
-  text-shadow: 0 0 6px rgb(141 255 189 / 0.55);
-  animation: ending-crt-on 500ms steps(6) both;
-}
-
-.ending-crt-text {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 0.35em;
-}
-
-.ending-crt-dim {
-  opacity: 0.7;
-}
-
-.ending-crt-title {
-  font-size: 1.7em;
-  font-weight: 700;
-  line-height: 1.05;
-}
-
-.ending-crt [role="img"] {
-  justify-content: flex-start;
-  margin: 0.2em 0 0.4em;
-}
-
-.ending-crt nav {
-  align-items: flex-start;
-  gap: 0.15em;
-}
-
-.ending-crt-square {
-  width: 0.9em;
-  height: 0.9em;
-  border: 1px solid currentColor;
-}
-
-.ending-crt-square.is-correct {
-  background: #8dffbd;
-}
-
-.ending-crt-square.is-wrong {
-  border-color: #ff7a6b;
-  background: #ff7a6b;
-}
-
-.ending-crt-square.is-skip {
-  background: rgb(141 255 189 / 0.35);
-}
-
-.ending-crt-option {
-  position: relative;
-  display: block;
-  border: 0;
-  background: none;
-  padding: 0.1em 0.5em 0.1em 1.4em;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  outline: none;
-}
-
-.ending-crt-option span {
-  display: block;
-  font-size: 0.85em;
-  opacity: 0.75;
-}
-
-.ending-crt-option::before {
-  content: ">";
-  position: absolute;
-  left: 0.3em;
-  opacity: 0;
-}
-
-.ending-crt-option:is(:hover, :focus)::before {
-  opacity: 1;
-  animation: ending-blink 1s steps(1) infinite;
-}
-
-.ending-crt-option:is(:hover, :focus) {
-  background: #8dffbd;
-  color: #02140c;
-  text-shadow: none;
-}
-
-.ending-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  container-type: size;
-}
-
-.ending-overlay .ending-card,
-.ending-overlay .ending-crt {
-  font-size: clamp(12px, min(3.6cqh, 4.2cqw), 20px);
 }
 
 .ending-curtain {
@@ -1451,6 +1279,15 @@ a {
   opacity: 0.85;
 }
 
+.ending-curtain-year {
+  font-family: var(--font-display);
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
 .ending-curtain-title {
   font-family: var(--font-display);
   font-size: 2.6em;
@@ -1480,19 +1317,6 @@ a {
   from {
     opacity: 0;
     transform: translateY(0.6em);
-  }
-}
-
-@keyframes ending-crt-on {
-  from {
-    opacity: 0;
-    transform: scaleY(0.02);
-  }
-}
-
-@keyframes ending-blink {
-  50% {
-    opacity: 0;
   }
 }
 

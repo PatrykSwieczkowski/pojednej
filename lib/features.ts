@@ -9,5 +9,4 @@ export const FEATURES = {
   nativeShare: true,
   nextMode: true,
   endScreen: true,
-  endStyle: "screen" as "screen" | "curtain",
 };
