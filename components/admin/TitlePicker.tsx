@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createIndex, search, type Mode, type TitleEntry } from "@/lib/search";
+import { createIndex, search, type TitleMode, type TitleEntry } from "@/lib/search";
 import { TitleDialog } from "./TitleDialog";
 
 export function TitlePicker({
@@ -15,7 +15,7 @@ export function TitlePicker({
   onSelect,
   onCreated,
 }: {
-  mode: Mode;
+  mode: TitleMode;
   titles: TitleEntry[];
   selectedId: string | null;
   onSelect: (id: string) => void;

@@ -1,11 +1,19 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-export const modeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
+export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
+
+export const modeValidator = v.union(
+  v.literal("movies"),
+  v.literal("games"),
+  v.literal("music"),
+  v.literal("cast"),
+  v.literal("plot"),
+);
 
 export default defineSchema({
   titles: defineTable({
-    mode: modeValidator,
+    mode: titleModeValidator,
     title: v.string(),
     originalTitle: v.optional(v.string()),
     year: v.number(),

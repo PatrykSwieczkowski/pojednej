@@ -59,7 +59,13 @@ describe("link previews", () => {
     expect(await html("games")).toContain("Zgadnij grę po zrzucie ekranu");
     expect(await html("movies", ArchiveTwitter)).toContain("Zgadnij film po jednym kadrze");
     expect(await html("seriale")).toContain("Zgadnij film po jednym kadrze");
-    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }, { mode: "music" }]);
+    expect(generateStaticParams()).toEqual([
+      { mode: "movies" },
+      { mode: "cast" },
+      { mode: "plot" },
+      { mode: "games" },
+      { mode: "music" },
+    ]);
     expect(archiveAlt).toContain("film, grę albo piosenkę");
     expect(await html("music")).toContain("Zgadnij piosenkę po tekście");
   });
@@ -85,8 +91,12 @@ describe("search engines and install", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://pojednej.com",
       "https://pojednej.com/movies",
+      "https://pojednej.com/movies/cast",
+      "https://pojednej.com/movies/plot",
       "https://pojednej.com/games",
       "https://pojednej.com/archive/movies",
+      "https://pojednej.com/archive/cast",
+      "https://pojednej.com/archive/plot",
       "https://pojednej.com/archive/games",
     ]);
   });
@@ -94,7 +104,7 @@ describe("search engines and install", () => {
   it("uses the configured site address without a trailing slash", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://staging.pojednej.com/");
     expect(robots().sitemap).toBe("https://staging.pojednej.com/sitemap.xml");
-    expect(sitemap()[2].url).toBe("https://staging.pojednej.com/games");
+    expect(sitemap()[4].url).toBe("https://staging.pojednej.com/games");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(sitemap()[0].url).toBe("https://pojednej.com");
   });

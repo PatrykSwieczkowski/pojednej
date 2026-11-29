@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { formatPolishDate, warsawDate } from "@/lib/date";
 import { FEATURES } from "@/lib/features";
-import { MODES } from "@/lib/modes";
+import { MODES, groupOf } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { playedState, type PlayedState } from "@/lib/storage";
 import { RightIcon, WrongIcon } from "../icons";
@@ -111,12 +111,13 @@ export function ArchiveList({ mode }: { mode: Mode }) {
     const pick = unplayed[Math.floor(Math.random() * unplayed.length)];
     router.push(`/archive/${mode}/${pick.number}`);
   };
-  const Card = CARD[mode];
+  const group = groupOf(mode);
+  const Card = CARD[group];
 
   return (
-    <div className={`archive is-${mode} mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6`}>
-      {mode !== "music" && <div aria-hidden="true" className="archive-scene" />}
-      <h1 className={`archive-heading ${mode === "games" ? pixel.className : ""}`}>Archiwum: {copy.label}</h1>
+    <div className={`archive is-${group} mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6`}>
+      {group !== "music" && <div aria-hidden="true" className="archive-scene" />}
+      <h1 className={`archive-heading ${group === "games" ? pixel.className : ""}`}>Archiwum: {copy.label}</h1>
       <p className="archive-lead">
         Zagraj w poprzednie zagadki. Wyniki z archiwum zapisują się osobno i nie zmieniają serii ani statystyk.
       </p>
@@ -137,7 +138,7 @@ export function ArchiveList({ mode }: { mode: Mode }) {
       ) : puzzles.length === 0 ? (
         <p className="mt-8">Archiwum jest jeszcze puste. Pierwsza zagadka pojawi się tu dzień po publikacji.</p>
       ) : (
-        <ul className={`archive-grid ${mode === "games" ? pixel.className : ""}`}>
+        <ul className={`archive-grid ${group === "games" ? pixel.className : ""}`}>
           {puzzles.map((puzzle) => {
             const isToday = puzzle.date === today;
             return (

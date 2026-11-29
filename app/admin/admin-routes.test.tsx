@@ -53,7 +53,8 @@ describe("admin routes", () => {
   });
 
   it("renders lists for valid modes and rejects others", async () => {
-    expect(puzzleParams()).toEqual(titleParams());
+    expect(puzzleParams().map((entry) => entry.mode)).toEqual(["movies", "cast", "plot", "games", "music"]);
+    expect(titleParams().map((entry) => entry.mode)).toEqual(["movies", "games", "music"]);
     render(await inner(PuzzlesPage(params({ mode: "games" }))));
     expect(screen.getByText("lista games")).toBeInTheDocument();
     render(await inner(AdminTitlesPage(params({ mode: "movies" }))));

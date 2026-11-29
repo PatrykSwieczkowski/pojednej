@@ -1,11 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { puzzleNumber, warsawDate } from "@/lib/date";
 import { emptyStats } from "@/lib/game";
 import { saveGame, saveStats } from "@/lib/storage";
 import { Dashboard } from "./Dashboard";
 
-afterEach(() => window.localStorage.clear());
+const convex = vi.hoisted(() => ({ available: ["movies", "cast", "plot", "games"] as string[] | undefined }));
+
+vi.mock("convex/react", () => ({ useQuery: () => convex.available }));
+vi.mock("@/convex/_generated/api", () => ({ api: { game: { available: "game:available" } } }));
+
+afterEach(() => {
+  window.localStorage.clear();
+  convex.available = ["movies", "cast", "plot", "games"];
+});
 
 describe("Dashboard", () => {
   it("invites to all of today's puzzles", () => {
@@ -36,6 +44,8 @@ describe("Dashboard", () => {
     saveGame("games", date, { attempts: [{ kind: "skip" }], recorded: false });
     saveStats("games", { ...emptyStats(), currentStreak: 4, lastWonNumber: number - 1 });
     const { unmount } = render(<Dashboard />);
+    expect(screen.getByRole("tab", { name: "Obsada" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Kadry, trafione" }));
     expect(screen.getByText("Trafione w 2. próbie")).toBeInTheDocument();
     expect(screen.getByText("Seria: 1 dzień")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zobacz wynik: Filmy" })).toBeInTheDocument();
@@ -57,6 +67,18 @@ describe("DashboardSkeleton", () => {
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toBeInTheDocument();
     expect(screen.queryByText(/Seans #/)).not.toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("--:--:--");
+  });
+});
+
+describe("Dashboard tabs", () => {
+  it("shows only the movie modes that have a puzzle today", () => {
+    convex.available = ["movies", "games"];
+    const { unmount } = render(<Dashboard />);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    unmount();
+    convex.available = undefined;
+    render(<Dashboard />);
+    expect(screen.queryByRole("tab", { name: "Obsada" })).not.toBeInTheDocument();
   });
 });
 

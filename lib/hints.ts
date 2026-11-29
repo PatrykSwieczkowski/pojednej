@@ -12,6 +12,16 @@ export const HINTS: Record<Mode, HintKind[]> = {
     { key: "year", label: "Rok premiery", source: "year" },
     { key: "director", label: "Reżyseria", source: "clue", placeholder: "np. Pete Docter" },
   ],
+  cast: [
+    { key: "studio", label: "Studio", source: "clue", placeholder: "np. Pixar" },
+    { key: "year", label: "Rok premiery", source: "year" },
+    { key: "director", label: "Reżyseria", source: "clue", placeholder: "np. Pete Docter" },
+  ],
+  plot: [
+    { key: "studio", label: "Studio", source: "clue", placeholder: "np. Pixar" },
+    { key: "year", label: "Rok premiery", source: "year" },
+    { key: "director", label: "Reżyseria", source: "clue", placeholder: "np. Pete Docter" },
+  ],
   games: [
     { key: "studio", label: "Studio", source: "clue", placeholder: "np. CD Projekt Red" },
     { key: "year", label: "Rok wydania", source: "year" },

@@ -2,9 +2,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
-import { modeValidator } from "./schema";
+import { modeValidator, titleModeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 import { availableHints } from "../lib/hints";
+import { ALL_MODES } from "../lib/modes";
 
 const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
@@ -38,7 +39,7 @@ async function frameUrls(ctx: QueryCtx, frames: Id<"_storage">[]) {
 }
 
 export const titles = query({
-  args: { mode: modeValidator },
+  args: { mode: titleModeValidator },
   handler: async (ctx, { mode }) => {
     const rows = await ctx.db
       .query("titles")
@@ -203,6 +204,16 @@ export const distribution = query({
         ? { title: topTitle.title, percent: Math.round((topCount / total) * 100) }
         : null;
     return { counts, total, mistake };
+  },
+});
+
+export const available = query({
+  args: { date: v.string() },
+  handler: async (ctx, { date }) => {
+    const found = await Promise.all(
+      ALL_MODES.map(async (mode) => ((await publishedPuzzle(ctx, mode, date)) ? mode : null)),
+    );
+    return found.filter((mode) => mode !== null);
   },
 });
 

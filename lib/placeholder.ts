@@ -1,6 +1,7 @@
-import type { Mode } from "./search";
+import { groupOf } from "./modes";
+import type { Mode, TitleMode } from "./search";
 
-const PALETTES: Record<Mode, [string, string, string][]> = {
+const PALETTES: Record<TitleMode, [string, string, string][]> = {
   movies: [
     ["#2B1020", "#7A2E3A", "#FFB547"],
     ["#1A1030", "#5B2A6E", "#F08A5D"],
@@ -38,7 +39,8 @@ function hash(value: string) {
 
 export function placeholderFrame(mode: Mode, seed: string, index: number) {
   const h = hash(`${seed}:${index}`);
-  const [deep, mid, light] = PALETTES[mode][h % PALETTES[mode].length];
+  const palette = PALETTES[groupOf(mode)];
+  const [deep, mid, light] = palette[h % palette.length];
   const angle = h % 360;
   const cx = 20 + (h % 60);
   const cy = 25 + ((h >> 8) % 50);
@@ -57,7 +59,8 @@ export function placeholderFrame(mode: Mode, seed: string, index: number) {
 
 export function placeholderPoster(mode: Mode, seed: string, title: string, year: number) {
   const h = hash(seed);
-  const [deep, mid, light] = PALETTES[mode][h % PALETTES[mode].length];
+  const palette = PALETTES[groupOf(mode)];
+  const [deep, mid, light] = palette[h % palette.length];
   const safeTitle = title.replace(/[<>&"]/g, "");
   const titleSize = Math.min(56, Math.floor(1000 / Math.max(1, safeTitle.length)));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">

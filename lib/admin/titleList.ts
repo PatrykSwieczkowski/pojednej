@@ -1,4 +1,4 @@
-import type { Mode } from "../search";
+import type { TitleMode } from "../search";
 
 export type ImportedTitle = {
   title: string;
@@ -10,13 +10,13 @@ export type ImportedTitle = {
 
 export const IMPORT_LIMIT = 500;
 
-export const IMPORT_FORMAT: Record<Mode, string> = {
+export const IMPORT_FORMAT: Record<TitleMode, string> = {
   movies: "Tytuł polski; rok; tytuł oryginalny",
   games: "Tytuł; rok; platforma",
   music: "Tytuł; rok; wykonawca",
 };
 
-export function parseTitleList(mode: Mode, text: string) {
+export function parseTitleList(mode: TitleMode, text: string) {
   const rows: ImportedTitle[] = [];
   const errors: string[] = [];
   text.split(/\r?\n/).forEach((raw, index) => {

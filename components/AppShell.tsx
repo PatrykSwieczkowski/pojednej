@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { dateForNumber, warsawDate } from "@/lib/date";
 import { useMounted } from "@/lib/hooks";
+import { MODES } from "@/lib/modes";
 import type { DuelMovie } from "@/lib/duel";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
@@ -90,7 +91,7 @@ export function DailyPage({ mode }: { mode: Mode }) {
 export function ArchiveListPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
   return (
-    <Shell mode={mode} className={mode === "music" ? undefined : "archive-page"}>
+    <Shell mode={mode} className={MODES[mode].group === "music" ? undefined : "archive-page"}>
       {() => (mounted ? <ArchiveList mode={mode} /> : null)}
     </Shell>
   );

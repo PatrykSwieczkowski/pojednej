@@ -11,7 +11,9 @@ Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu.
 - Statystyki, serie i stan gry zapisują się w przeglądarce, osobno dla filmów i gier.
 - Archiwum pozwala zagrać w poprzednie zagadki bez wpływu na serię.
 
-Strona główna (`/`) to pulpit z dzisiejszymi zagadkami wszystkich trybów. Tryby: Filmy (`/movies`), Gry (`/games`) i Muzyka (`/music`). Archiwum: `/archive/movies`, `/archive/games` i `/archive/music`. Panel admina: `/admin`.
+Strona główna (`/`) to pulpit z dzisiejszymi zagadkami wszystkich trybów. Tryby: Filmy (`/movies`), Obsada (`/movies/cast`), Fabuła (`/movies/plot`), Gry (`/games`) i Muzyka (`/music`). Archiwum każdego trybu jest pod `/archive/<tryb>`, np. `/archive/cast`. Panel admina: `/admin`.
+
+Obsada i Fabuła zgadują tytuł z tej samej bazy filmów co Filmy. Zamiast kadrów na ekranie kina pojawiają się kolejne nazwiska z obsady (od epizodów do gwiazdy) albo wskazówki o fabule (gatunek, dekada, słowa kluczowe, hasło, opis z ukrytym tytułem). Na pulpicie są zakładkami w kafelku Filmy i pokazują się dopiero, gdy na dany dzień jest zagadka.
 
 ## Stack
 
@@ -91,6 +93,8 @@ Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu prze
 4. Wgraj 6 kadrów od najtrudniejszego (1) do najłatwiejszego (6). Możesz wgrać wszystkie naraz, przeciągnąć plik na miejsce kadru i zmieniać kolejność strzałkami. Przeglądarka zmniejsza zdjęcia do 1920 px szerokości i zapisuje je jako WebP.
 5. Opcjonalnie dodaj plakat albo okładkę, którą gracze zobaczą po zakończeniu gry.
 6. Zapisz. Zagadka pojawi się o północy czasu polskiego w wybranym dniu.
+
+W Obsadzie i Fabule zamiast kadrów wpisujesz 6 linijek. Po wybraniu filmu panel sam wczytuje je z TMDB (razem z plakatem i podpowiedziami), a przycisk „Wczytaj z TMDB” robi to ponownie bez nadpisywania Twoich poprawek. Słowa kluczowe przychodzą po angielsku, więc przetłumacz je przed zapisem.
 
 Wskazówki do kadrów:
 

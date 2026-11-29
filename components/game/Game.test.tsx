@@ -29,6 +29,7 @@ vi.mock("convex/react", () => ({
   useMutation: () => state.record,
   useQuery: (fn: unknown, args: unknown) => {
     const name = String((fn as { _name?: string })?._name ?? fn);
+    if (name.includes("available")) return ["movies", "cast", "plot", "games"];
     if (name.includes("titles"))
       return [
         { id: "matrix", title: "Matrix", originalTitle: "The Matrix", year: 1999 },
@@ -60,6 +61,7 @@ vi.mock("@/convex/_generated/api", () => ({
   api: {
     game: {
       titles: "game:titles",
+      available: "game:available",
       puzzle: "game:puzzle",
       result: "game:result",
       checkGuess: "game:checkGuess",
@@ -146,6 +148,22 @@ describe("Game", () => {
     expect(screen.getAllByRole("timer")).toHaveLength(1);
   });
 
+  it("rolls the cast on the cinema screen and guesses from movie titles", async () => {
+    const user = userEvent.setup();
+    state.result = { ...finalResult, frames: [], lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`) };
+    render(<Game mode="cast" date="2026-11-28" />);
+    expect(screen.getByRole("region", { name: "Sala kinowa" })).toBeInTheDocument();
+    expect(screen.getByText("Przykładowa zagadka")).toBeInTheDocument();
+    expect(screen.getByText("W rolach głównych")).toBeInTheDocument();
+    expect(screen.getByText("linijka 1")).toBeInTheDocument();
+    expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Bilet: Obsada numer 28")).toBeInTheDocument();
+    for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    expect(screen.getByText("linijka 6")).toBeInTheDocument();
+    expect(screen.getByText("KONIEC NAPISÓW")).toBeInTheDocument();
+  });
+
   it("plays a wrong guess, a skip and a win, then saves the result", async () => {
     const user = userEvent.setup();
     const vibrate = vi.fn();
@@ -173,7 +191,7 @@ describe("Game", () => {
     expect(screen.getByText("Brawo, to Matrix (1999).")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Następna zagadka: Gry" })).toHaveAttribute("href", "/games");
+    expect(screen.getByRole("link", { name: "Następna zagadka: Obsada" })).toHaveAttribute("href", "/movies/cast");
     const summary = await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 });
     await userEvent.click(within(summary).getByRole("button", { name: "Wróć do zagadki" }));
     expect(screen.queryByRole("dialog", { name: "Brawo!" })).not.toBeInTheDocument();

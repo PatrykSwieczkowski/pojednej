@@ -1,4 +1,5 @@
-export type Mode = "movies" | "games" | "music";
+export type TitleMode = "movies" | "games" | "music";
+export type Mode = TitleMode | "cast" | "plot";
 
 export type TitleEntry = {
   id: string;

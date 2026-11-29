@@ -33,12 +33,19 @@ describe("archive routes", () => {
     expect(games.title).toBe("Archiwum: Gry");
     expect(games.alternates?.canonical).toBe("/archive/games");
     expect(games.openGraph).toMatchObject({ url: "/archive/games", locale: "pl_PL", title: "Archiwum: Gry" });
-    expect((await meta("movies")).description).toContain("filmowe");
+    expect((await meta("movies")).description).toContain("Zgadnij film po jednym kadrze");
+    expect((await meta("cast")).title).toBe("Archiwum: Obsada");
     expect(await meta("seriale")).toEqual({});
   });
 
   it("prerenders every mode", () => {
-    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }, { mode: "music" }]);
+    expect(generateStaticParams()).toEqual([
+      { mode: "movies" },
+      { mode: "cast" },
+      { mode: "plot" },
+      { mode: "games" },
+      { mode: "music" },
+    ]);
   });
 
   it("renders the archive list for a valid mode", async () => {

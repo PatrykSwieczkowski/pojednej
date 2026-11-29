@@ -1,19 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber, warsawDate } from "@/lib/date";
 import { dailyShareText, statusOf, visibleStreak, type GameState } from "@/lib/game";
 import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
-import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
-import type { Mode } from "@/lib/search";
+import { MODES, RELEASED_MODES, isReleased, modesInGroup } from "@/lib/modes";
+import type { Mode, TitleMode } from "@/lib/search";
 import { loadGame, loadStats, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
 import { RightIcon, WrongIcon } from "./icons";
 
-const ART: Record<Mode, { src: string; focus: string }> = {
+const ART: Record<TitleMode, { src: string; focus: string }> = {
   movies: { src: SCENES.cinema.back, focus: "57% 38%" },
   games: { src: SCENES.room.back, focus: "56% 46%" },
   music: { src: "/cinema/music.png", focus: "22% 45%" },
@@ -46,7 +48,7 @@ function action(state: PlayedState) {
   return "Zagraj";
 }
 
-function SoonCard({ mode }: { mode: Mode }) {
+function SoonCard({ mode }: { mode: TitleMode }) {
   const copy = MODES[mode];
   return (
     <article data-mode={mode} data-soon="" aria-label={`${copy.label}: wkrótce`} className="dash-card dash-soon">
@@ -72,8 +74,22 @@ function SoonCard({ mode }: { mode: Mode }) {
   );
 }
 
-function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
-  if (!isReleased(mode)) return <SoonCard mode={mode} />;
+const TAB_MARK = { won: "✓", lost: "✗", playing: "…" } as const;
+const TAB_WORD = { won: "trafione", lost: "nietrafione", playing: "w trakcie" } as const;
+
+function firstOpen(modes: Mode[], date?: string) {
+  if (!date) return modes[0];
+  return modes.find((mode) => !playedState(mode, date) || playedState(mode, date)?.status === "playing") ?? modes[0];
+}
+
+function ModeCard({ group, date, available }: { group: TitleMode; date?: string; available?: Mode[] }) {
+  const modes = modesInGroup(group).filter(
+    (option) => isReleased(option) && (option === group || available?.includes(option)),
+  );
+  const [picked, setPicked] = useState<Mode | null>(null);
+  const tabsId = useId();
+  if (modes.length === 0) return <SoonCard mode={group} />;
+  const mode = picked && modes.includes(picked) ? picked : firstOpen(modes, date);
   const copy = MODES[mode];
   const number = date ? puzzleNumber(date) : null;
   const state = date ? playedState(mode, date) : null;
@@ -81,9 +97,9 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
   const cta = action(state);
 
   return (
-    <article data-mode={mode} className="dash-card group">
+    <article data-mode={group} className="dash-card group">
       <Image
-        src={ART[mode].src}
+        src={ART[group].src}
         alt=""
         aria-hidden="true"
         fill
@@ -92,9 +108,31 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
         draggable={false}
         sizes="(min-width: 1024px) 50vw, 100vw"
         className="dash-art"
-        style={{ objectPosition: ART[mode].focus }}
+        style={{ objectPosition: ART[group].focus }}
       />
-      <div className="dash-body">
+      <div className="dash-body" id={`${tabsId}-panel`} role={modes.length > 1 ? "tabpanel" : undefined}>
+        {modes.length > 1 && (
+          <div role="tablist" aria-label={`Tryby: ${MODES[group].label}`} className="dash-tabs">
+            {modes.map((option) => {
+              const played = date ? playedState(option, date) : null;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={option === mode}
+                  aria-controls={`${tabsId}-panel`}
+                  onClick={() => setPicked(option)}
+                  aria-label={played ? `${MODES[option].tab}, ${TAB_WORD[played.status]}` : undefined}
+                  className="dash-tab font-display"
+                >
+                  {MODES[option].tab}
+                  {played && <span aria-hidden="true"> {TAB_MARK[played.status]}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <p className="dash-meta tabular font-display text-base font-bold text-text-soft lg:text-xl">
           {date && (
             <>
@@ -104,7 +142,7 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
           )}
         </p>
         <h2 className="dash-title font-display text-[2.75rem] leading-[0.85] font-black tracking-[-0.015em] lg:text-[5rem]">
-          {copy.label}
+          {MODES[group].label}
         </h2>
         <p className="dash-tagline text-text-soft">{copy.tagline}</p>
         <div className="dash-status flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -132,8 +170,10 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
 
 function DaySummary({ date }: { date: string }) {
   const [copied, setCopied] = useState(false);
-  const games = RELEASED_MODES.map((mode) => [mode, loadGame(mode, date)] as [Mode, GameState]);
-  if (games.some(([, game]) => statusOf(game) === "playing")) return null;
+  const games = RELEASED_MODES.map((mode) => [mode, loadGame(mode, date)] as [Mode, GameState]).filter(
+    ([, game]) => game.attempts.length > 0,
+  );
+  if (games.length < 2 || games.some(([, game]) => statusOf(game) === "playing")) return null;
   const won = games.filter(([, game]) => statusOf(game) === "won").length;
   const copy = async () => {
     try {
@@ -149,7 +189,7 @@ function DaySummary({ date }: { date: string }) {
       className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-raised px-5 py-3"
     >
       <p className="font-display text-2xl font-bold">
-        Komplet na dziś. Trafione:{" "}
+        Dzisiejsze wyniki. Trafione:{" "}
         <span className="tabular">
           {won} z {games.length}
         </span>
@@ -165,14 +205,14 @@ function DaySummary({ date }: { date: string }) {
   );
 }
 
-function Layout({ date, countdown }: { date?: string; countdown: string }) {
+function Layout({ date, countdown, available }: { date?: string; countdown: string; available?: Mode[] }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pb-5 sm:px-6 lg:pb-8">
       <h1 className="sr-only">pojednej.com, dzisiejsze zagadki</h1>
       <div className="grid flex-1 auto-rows-fr gap-4 lg:grid-cols-3 lg:gap-5">
-        <ModeCard mode="movies" date={date} />
-        <ModeCard mode="games" date={date} />
-        <ModeCard mode="music" date={date} />
+        <ModeCard group="movies" date={date} available={available} />
+        <ModeCard group="games" date={date} available={available} />
+        <ModeCard group="music" date={date} available={available} />
       </div>
       {FEATURES.higherLower && (
         <Link href="/movies/higher-lower" data-mode="movies" className="dash-duel">
@@ -201,5 +241,7 @@ export function DashboardSkeleton() {
 export function Dashboard() {
   const now = useNow();
   const left = Math.max(0, nextWarsawMidnight(now).getTime() - now.getTime());
-  return <Layout date={warsawDate(now)} countdown={formatCountdown(left)} />;
+  const date = warsawDate(now);
+  const available = useQuery(api.game.available, { date });
+  return <Layout date={date} countdown={formatCountdown(left)} available={available} />;
 }

@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { IMPORT_FORMAT, parseTitleList } from "@/lib/admin/titleList";
-import type { Mode } from "@/lib/search";
+import type { TitleMode } from "@/lib/search";
 import { StatusMessage } from "./AdminUi";
 
-export function ImportDialog({ mode, onImported }: { mode: Mode; onImported: (text: string) => void }) {
+export function ImportDialog({ mode, onImported }: { mode: TitleMode; onImported: (text: string) => void }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<string[]>([]);

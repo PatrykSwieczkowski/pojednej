@@ -92,12 +92,14 @@ describe("Dashboard", () => {
       ok({
         today,
         movies: { ...mode, hasToday: true, dates: [today, addDays(today, 1)] },
+        cast: { ...mode, hasToday: true, dates: [today] },
+        plot: { ...mode, hasToday: true, dates: [today] },
         games: { ...mode, hasToday: false, lastScheduled: null, dates: [] },
         music: { ...mode, hasToday: true, dates: [today] },
       }),
     );
     render(<Dashboard />);
-    expect(await screen.findAllByText("Dzisiejsza zagadka jest gotowa.")).toHaveLength(2);
+    expect(await screen.findAllByText("Dzisiejsza zagadka jest gotowa.")).toHaveLength(4);
     expect(screen.getByText(/Brak zagadki na dziś/)).toBeInTheDocument();
     expect(screen.getByText("Brak zaplanowanych zagadek.")).toBeInTheDocument();
     const empty = screen.getAllByRole("link", { name: /brak zagadki, dodaj/ })[0];
@@ -417,6 +419,62 @@ describe("PuzzleEditor", () => {
       clues: {},
       poster: undefined,
     });
+  });
+
+  it("loads the cast and the plot clues from TMDB for the cast and plot modes", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    upload.uploadImage.mockResolvedValue("s-poster");
+    const match = (lines: { cast: string[]; plot: string[] }, poster: string | null) =>
+      ok({ title: "Matrix", year: 1999, details: [], clues: { studio: "Warner Bros." }, poster, stills: [], lines });
+    const six = ["E", "D", "C", "B", "A", "Keanu Reeves"];
+    actions.findStock
+      .mockReturnValueOnce(match({ cast: six, plot: [] }, "https://img.test/p.jpg"))
+      .mockReturnValueOnce(match({ cast: ["Jedna", "Druga"], plot: [] }, null))
+      .mockReturnValueOnce(ok(null))
+      .mockReturnValueOnce(fail("Brak klucza TMDB."));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })),
+    );
+    actions.savePuzzle.mockReturnValue(ok("p-cast"));
+    render(<PuzzleEditor mode="cast" initialDate={addDays(today, 11)} />);
+    expect(await screen.findByRole("button", { name: "Wczytaj z TMDB" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
+    await user.click(screen.getByRole("button", { name: /Matrix/ }));
+    expect(await screen.findByText(/Wczytano z TMDB/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Aktor 6/)).toHaveValue("Keanu Reeves");
+    expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
+    expect(await screen.findByText(/TMDB dało tylko 2 z 6/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Aktor 1/)).toHaveValue("Jedna");
+    await user.clear(screen.getByLabelText(/^Aktor 1/));
+    await user.type(screen.getByLabelText(/^Aktor 1/), "Własny");
+    await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
+    expect(await screen.findByText(/TMDB nie zna tego filmu/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
+    expect(await screen.findByText("Brak klucza TMDB.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Aktor 1/)).toHaveValue("Własny");
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps edited plot clues when TMDB is asked again", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    const plot = ["Gatunek: akcja", "Lata 90.", "Słowa kluczowe: a", "Słowa kluczowe: b", "Hasło: c", "Opis: d"];
+    actions.findStock.mockReturnValue(
+      ok({ title: "Matrix", year: 1999, details: [], clues: {}, poster: null, stills: [], lines: { cast: [], plot } }),
+    );
+    render(<PuzzleEditor mode="plot" initialDate={addDays(today, 12)} />);
+    expect(await screen.findByText(/Słowa kluczowe przychodzą z TMDB po angielsku/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
+    await user.click(screen.getByRole("button", { name: /Matrix/ }));
+    expect(await screen.findByLabelText(/^Wskazówka 6/)).toHaveValue("Opis: d");
+    await user.type(screen.getByLabelText(/^Wskazówka 2/), " i więcej");
+    await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
+    await waitFor(() => expect(actions.findStock).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Lata 90. i więcej");
   });
 
   it("imports a pasted list of titles", async () => {

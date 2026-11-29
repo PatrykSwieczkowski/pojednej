@@ -1,6 +1,12 @@
-import type { Mode } from "./search";
+import type { Mode, TitleMode } from "./search";
+
+export const ALL_MODES: Mode[] = ["movies", "cast", "plot", "games", "music"];
 
 export function isMode(value: string | undefined): value is Mode {
+  return ALL_MODES.includes(value as Mode);
+}
+
+export function isTitleMode(value: string | undefined): value is TitleMode {
   return value === "movies" || value === "games" || value === "music";
 }
 
@@ -10,29 +16,36 @@ export function isReleased(mode: Mode) {
   return !UPCOMING_MODES.has(mode);
 }
 
-export const RELEASED_MODES = (["movies", "games", "music"] as Mode[]).filter(isReleased);
+export const RELEASED_MODES = ALL_MODES.filter(isReleased);
 
 export function isPuzzleNumber(value: string | undefined) {
   return value !== undefined && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }
 
-export const MODES: Record<
-  Mode,
-  {
-    label: string;
-    path: string;
-    tagline: string;
-    show: string;
-    next: string;
-    ended: string;
-    placeholder: string;
-    frameAlt: string;
-    missing: string;
-    firstWin: string;
-  }
-> = {
+export type ModeCopy = {
+  label: string;
+  tab: string;
+  group: TitleMode;
+  titles: TitleMode;
+  view: "frames" | "lines";
+  path: string;
+  tagline: string;
+  show: string;
+  next: string;
+  ended: string;
+  placeholder: string;
+  frameAlt: string;
+  missing: string;
+  firstWin: string;
+};
+
+export const MODES: Record<Mode, ModeCopy> = {
   movies: {
     label: "Filmy",
+    tab: "Kadry",
+    group: "movies",
+    titles: "movies",
+    view: "frames",
     path: "/movies",
     tagline: "Zgadnij film po jednym kadrze",
     show: "Seans",
@@ -43,8 +56,44 @@ export const MODES: Record<
     missing: "Dzisiejszy seans jeszcze się nie zaczął",
     firstWin: "Wygraj pierwszy seans, a tu pojawi się rozkład prób.",
   },
+  cast: {
+    label: "Obsada",
+    tab: "Obsada",
+    group: "movies",
+    titles: "movies",
+    view: "lines",
+    path: "/movies/cast",
+    tagline: "Zgadnij film po aktorach",
+    show: "Obsada",
+    next: "Następna obsada za",
+    ended: "KONIEC NAPISÓW",
+    placeholder: "Wpisz tytuł filmu",
+    frameAlt: "Obsada filmu",
+    missing: "Dzisiejsza obsada jeszcze nie dotarła",
+    firstWin: "Odgadnij pierwszy film po obsadzie, a tu pojawi się rozkład prób.",
+  },
+  plot: {
+    label: "Fabuła",
+    tab: "Fabuła",
+    group: "movies",
+    titles: "movies",
+    view: "lines",
+    path: "/movies/plot",
+    tagline: "Zgadnij film po opisie fabuły",
+    show: "Fabuła",
+    next: "Następna fabuła za",
+    ended: "KONIEC OPOWIEŚCI",
+    placeholder: "Wpisz tytuł filmu",
+    frameAlt: "Wskazówki o fabule filmu",
+    missing: "Dzisiejsza fabuła jeszcze się nie zaczęła",
+    firstWin: "Odgadnij pierwszy film po fabule, a tu pojawi się rozkład prób.",
+  },
   games: {
     label: "Gry",
+    tab: "Zrzuty",
+    group: "games",
+    titles: "games",
+    view: "frames",
     path: "/games",
     tagline: "Zgadnij grę po zrzucie ekranu",
     show: "Sesja",
@@ -57,6 +106,10 @@ export const MODES: Record<
   },
   music: {
     label: "Muzyka",
+    tab: "Tekst",
+    group: "music",
+    titles: "music",
+    view: "lines",
     path: "/music",
     tagline: "Zgadnij piosenkę po tekście",
     show: "Utwór",
@@ -68,3 +121,15 @@ export const MODES: Record<
     firstWin: "Wygraj pierwszy utwór, a tu pojawi się rozkład prób.",
   },
 };
+
+export function titleMode(mode: Mode): TitleMode {
+  return MODES[mode].titles;
+}
+
+export function groupOf(mode: Mode): TitleMode {
+  return MODES[mode].group;
+}
+
+export function modesInGroup(group: TitleMode): Mode[] {
+  return ALL_MODES.filter((mode) => MODES[mode].group === group);
+}

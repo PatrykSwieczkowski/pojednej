@@ -6,6 +6,9 @@ import { HowToPlay } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
 import { SiteHeader } from "./SiteHeader";
 
+vi.mock("convex/react", () => ({ useQuery: () => undefined }));
+vi.mock("@/convex/_generated/api", () => ({ api: { game: { available: "game:available" } } }));
+
 vi.mock("./game/Game", () => ({
   Game: ({ mode, date, archive, onStats }: { mode: string; date: string; archive?: boolean; onStats?: () => void }) => (
     <div>

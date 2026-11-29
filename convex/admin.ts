@@ -1,9 +1,11 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { modeValidator } from "./schema";
+import { modeValidator, titleModeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 import { cleanClues } from "../lib/hints";
+import { ALL_MODES, MODES, titleMode } from "../lib/modes";
+import type { TitleMode } from "../lib/search";
 
 const FRAME_COUNT = 6;
 const LINE_LIMIT = 160;
@@ -38,7 +40,7 @@ function summary(puzzle: Doc<"puzzles">, title: Doc<"titles"> | null, today: str
     titleId: puzzle.titleId as string,
     title: title?.title ?? "Brak tytułu",
     year: title?.year ?? null,
-    frameCount: puzzle.mode === "music" ? (puzzle.lines?.length ?? 0) : puzzle.frames.length,
+    frameCount: MODES[puzzle.mode].view === "lines" ? (puzzle.lines?.length ?? 0) : puzzle.frames.length,
     hasPoster: Boolean(puzzle.poster),
     sample: puzzle.sample ?? false,
     published: puzzle.date <= today,
@@ -70,11 +72,18 @@ export const overview = query({
         scheduled: upcoming.length,
         hasToday: dates.has(today),
         lastScheduled: upcoming.at(-1) ?? (dates.has(today) ? today : null),
-        titles: titles.filter((title) => title.mode === mode).length,
+        titles: titles.filter((title) => title.mode === titleMode(mode)).length,
         dates: [...dates].filter((date) => date >= today).sort(),
       };
     };
-    return { today, movies: byMode("movies"), games: byMode("games"), music: byMode("music") };
+    return {
+      today,
+      movies: byMode("movies"),
+      cast: byMode("cast"),
+      plot: byMode("plot"),
+      games: byMode("games"),
+      music: byMode("music"),
+    };
   },
 });
 
@@ -126,7 +135,7 @@ export const generateUploadUrl = mutation({
 function cleanLines(lines: string[] | undefined) {
   const clean = (lines ?? []).map((line) => line.trim());
   if (clean.length !== FRAME_COUNT || clean.some((line) => !line)) {
-    throw new ConvexError("Zagadka muzyczna musi mieć dokładnie 6 linijek tekstu.");
+    throw new ConvexError("Zagadka musi mieć dokładnie 6 linijek tekstu.");
   }
   if (clean.some((line) => line.length > LINE_LIMIT)) {
     throw new ConvexError(`Linijka może mieć najwyżej ${LINE_LIMIT} znaków.`);
@@ -156,18 +165,18 @@ export const savePuzzle = mutation({
     assertSecret(secret);
     const data = {
       ...input,
-      lines: input.mode === "music" ? cleanLines(input.lines) : undefined,
+      lines: MODES[input.mode].view === "lines" ? cleanLines(input.lines) : undefined,
       clues: cleanClues(input.mode, input.clues),
     };
     if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");
-    if (data.mode === "music") {
-      if (data.frames.length > 0) throw new ConvexError("Zagadka muzyczna nie ma kadrów, tylko linijki tekstu.");
+    if (MODES[data.mode].view === "lines") {
+      if (data.frames.length > 0) throw new ConvexError("Ta zagadka nie ma kadrów, tylko linijki tekstu.");
     } else {
       if (data.frames.length !== FRAME_COUNT) throw new ConvexError("Zagadka musi mieć dokładnie 6 kadrów.");
       if (new Set(data.frames).size !== FRAME_COUNT) throw new ConvexError("Każdy kadr musi być innym plikiem.");
     }
     const title = await ctx.db.get(data.titleId);
-    if (!title || title.mode !== data.mode) throw new ConvexError("Wybierz tytuł z tego samego trybu.");
+    if (!title || title.mode !== titleMode(data.mode)) throw new ConvexError("Wybierz tytuł z tego samego trybu.");
     const taken = await ctx.db
       .query("puzzles")
       .withIndex("by_mode_date", (q) => q.eq("mode", data.mode).eq("date", data.date))
@@ -212,8 +221,21 @@ export const discardUploads = mutation({
   },
 });
 
+async function puzzlesUsingTitles(ctx: QueryCtx, mode: TitleMode) {
+  const modes = ALL_MODES.filter((other) => titleMode(other) === mode);
+  const lists = await Promise.all(
+    modes.map((other) =>
+      ctx.db
+        .query("puzzles")
+        .withIndex("by_mode_date", (q) => q.eq("mode", other))
+        .collect(),
+    ),
+  );
+  return lists.flat();
+}
+
 export const listTitles = query({
-  args: { secret: v.string(), mode: modeValidator },
+  args: { secret: v.string(), mode: titleModeValidator },
   handler: async (ctx, { secret, mode }) => {
     assertSecret(secret);
     const [titles, puzzles] = await Promise.all([
@@ -221,10 +243,7 @@ export const listTitles = query({
         .query("titles")
         .withIndex("by_mode", (q) => q.eq("mode", mode))
         .collect(),
-      ctx.db
-        .query("puzzles")
-        .withIndex("by_mode_date", (q) => q.eq("mode", mode))
-        .collect(),
+      puzzlesUsingTitles(ctx, mode),
     ]);
     const usage = new Map<string, number>();
     for (const puzzle of puzzles) usage.set(puzzle.titleId, (usage.get(puzzle.titleId) ?? 0) + 1);
@@ -275,7 +294,7 @@ function cleanTitle(fields: {
 }
 
 export const saveTitle = mutation({
-  args: { secret: v.string(), id: v.optional(v.id("titles")), mode: modeValidator, ...titleFields },
+  args: { secret: v.string(), id: v.optional(v.id("titles")), mode: titleModeValidator, ...titleFields },
   handler: async (ctx, { secret, id, mode, ...fields }) => {
     assertSecret(secret);
     const clean = cleanTitle(fields);
@@ -295,7 +314,7 @@ export const saveTitle = mutation({
 });
 
 export const importTitles = mutation({
-  args: { secret: v.string(), mode: modeValidator, titles: v.array(v.object(titleFields)) },
+  args: { secret: v.string(), mode: titleModeValidator, titles: v.array(v.object(titleFields)) },
   handler: async (ctx, { secret, mode, titles }) => {
     assertSecret(secret);
     if (titles.length > 500) throw new ConvexError("Jednorazowo można dodać najwyżej 500 tytułów.");
@@ -323,11 +342,7 @@ export const deleteTitle = mutation({
     assertSecret(secret);
     const title = await ctx.db.get(id);
     if (!title) return;
-    const used = await ctx.db
-      .query("puzzles")
-      .withIndex("by_mode_date", (q) => q.eq("mode", title.mode))
-      .filter((q) => q.eq(q.field("titleId"), id))
-      .first();
+    const used = (await puzzlesUsingTitles(ctx, title.mode)).find((puzzle) => puzzle.titleId === id);
     if (used) throw new ConvexError("Tego tytułu używa zagadka. Najpierw zmień albo usuń zagadkę.");
     await ctx.db.delete(id);
   },

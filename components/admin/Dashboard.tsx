@@ -112,6 +112,8 @@ export function Dashboard() {
         data && (
           <div className="grid gap-6 xl:grid-cols-3">
             <ModeSummary mode="movies" today={data.today} data={data.movies} />
+            <ModeSummary mode="cast" today={data.today} data={data.cast} />
+            <ModeSummary mode="plot" today={data.today} data={data.plot} />
             <ModeSummary mode="games" today={data.today} data={data.games} />
             <ModeSummary mode="music" today={data.today} data={data.music} />
           </div>
