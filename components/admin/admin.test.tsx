@@ -21,7 +21,7 @@ const actions = vi.hoisted(() => ({
 }));
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: "/admin", search: "" }));
-const upload = vi.hoisted(() => ({ uploadImage: vi.fn() }));
+const upload = vi.hoisted(() => ({ uploadImage: vi.fn(), cropBottom: vi.fn(async (file: File) => file) }));
 
 vi.mock("@/app/admin/actions", () => actions);
 vi.mock("@/lib/admin/upload", () => upload);
@@ -231,11 +231,35 @@ describe("PuzzleEditor", () => {
     render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
     await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
     await user.click(screen.getByRole("button", { name: /Hades/ }));
-    expect(await screen.findByText("IGDB nie ma zrzutów dla tej gry.")).toBeInTheDocument();
+    expect(await screen.findByText("IGDB i Steam nie mają zrzutów dla tej gry.")).toBeInTheDocument();
     expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
     expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
     expect(screen.getByLabelText("Gatunek")).toHaveValue("Roguelike");
-    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com.")).toBeInTheDocument();
+    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.")).toBeInTheDocument();
+
+    let counter = 0;
+    upload.uploadImage.mockImplementation(async () => `g${counter++}`);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })),
+    );
+    actions.findStock.mockReturnValue(
+      ok({
+        title: "Hades",
+        year: 2020,
+        details: [],
+        clues: {},
+        poster: null,
+        stills: [{ thumb: "https://img.test/t.jpg", full: "https://img.test/f.jpg" }],
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Szukaj ponownie w IGDB i Steam" }));
+    await user.click(await screen.findByRole("button", { name: "Obraz z IGDB i Steam 1" }));
+    await user.click(screen.getByRole("checkbox", { name: /Przytnij znak wodny/ }));
+    await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(1));
+    expect(upload.cropBottom).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it("fills frames, the poster and hints from TMDB", async () => {

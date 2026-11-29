@@ -1,4 +1,4 @@
-import { bestByYear, type StockMatch, type StockQuery } from "./stock";
+import { bestByYear, simplify, type StockMatch, type StockQuery } from "./stock";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const API = "https://api.igdb.com/v4/games";
@@ -16,7 +16,6 @@ type Game = {
   first_release_date?: number;
   cover?: Image;
   screenshots?: Image[];
-  artworks?: Image[];
   genres?: { name?: string }[];
   involved_companies?: { developer?: boolean; company?: { name?: string } }[];
 };
@@ -51,7 +50,7 @@ async function search(clientId: string, secret: string, name: string, fetcher: F
   const response = await fetcher(API, {
     method: "POST",
     headers: { "Client-ID": clientId, Authorization: `Bearer ${bearer}`, accept: "application/json" },
-    body: `search "${quote(name)}"; fields name,first_release_date,cover.image_id,screenshots.image_id,artworks.image_id,genres.name,involved_companies.developer,involved_companies.company.name; where version_parent = null; limit 10;`,
+    body: `search "${quote(name)}"; fields name,first_release_date,cover.image_id,screenshots.image_id,genres.name,involved_companies.developer,involved_companies.company.name; where version_parent = null; limit 10;`,
     cache: "no-store",
   });
   if (response.status === 401) {
@@ -75,7 +74,7 @@ export function toStock(game: Game): StockMatch & { year: number | null } {
     .slice(0, 2)
     .join(", ");
   const cover = ids(game.cover ? [game.cover] : [])[0];
-  const stills = [...new Set([...ids(game.screenshots), ...ids(game.artworks)])].slice(0, STILL_LIMIT);
+  const stills = [...new Set(ids(game.screenshots))].slice(0, STILL_LIMIT);
   const clues: Record<string, string> = {};
   if (studio) clues.studio = studio;
   if (genre) clues.genre = genre;
@@ -100,7 +99,8 @@ export async function findGame(
   ];
   for (const name of names) {
     const games = (await search(clientId, secret, name, fetcher)).map(toStock);
-    const best = bestByYear(games, query.year);
+    const exact = games.filter((game) => simplify(game.title) === simplify(name));
+    const best = bestByYear(exact.length ? exact : games, query.year);
     if (best) return best;
   }
   return null;

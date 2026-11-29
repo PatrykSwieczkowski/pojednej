@@ -21,6 +21,26 @@ export async function toWebp(file: File, maxWidth = MAX_WIDTH, quality = 0.86): 
   }
 }
 
+export const WATERMARK_STRIP = 0.12;
+
+export async function cropBottom(file: File, ratio = WATERMARK_STRIP): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const height = Math.round(bitmap.height * (1 - ratio));
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, bitmap.width, height, 0, 0, bitmap.width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    return blob ? new File([blob], file.name, { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadImage(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Wybierz plik graficzny (JPG, PNG, WebP).");
   if (file.size > 15 * 1024 * 1024) throw new Error("Plik jest za duży. Limit to 15 MB.");

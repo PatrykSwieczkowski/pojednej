@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { findStock } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { STOCK_SOURCES, type StockMatch, type StockMode, type StockQuery } from "@/lib/admin/stock";
+import { cropBottom } from "@/lib/admin/upload";
 import { StatusMessage } from "./AdminUi";
 
 async function download(url: string, name: string, source: string) {
@@ -41,6 +42,7 @@ export function StockPicker({
   const [state, setState] = useState<"idle" | "searching" | "adding">("idle");
   const [error, setError] = useState<string | null>(null);
   const [empty, setEmpty] = useState(false);
+  const [trim, setTrim] = useState(false);
 
   async function add(work: () => Promise<void>) {
     setState("adding");
@@ -96,7 +98,10 @@ export function StockPicker({
   const addFrames = () =>
     add(async () => {
       const files = await Promise.all(
-        selected.map((url, index) => download(url, `zrodlo-${String(index + 1).padStart(2, "0")}.jpg`, copy.name)),
+        selected.map(async (url, index) => {
+          const file = await download(url, `zrodlo-${String(index + 1).padStart(2, "0")}.jpg`, copy.name);
+          return trim ? cropBottom(file) : file;
+        }),
       );
       await onFrames(files);
       setSelected([]);
@@ -166,6 +171,17 @@ export function StockPicker({
               {state === "adding" ? <LoaderCircle className="animate-spin" /> : <Check />}
               Dodaj zaznaczone ({selected.length})
             </Button>
+          )}
+          {match.stills.length > 0 && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={trim}
+                onChange={(event) => setTrim(event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              Przytnij znak wodny (odcina dolne 12% obrazu)
+            </label>
           )}
           {match.poster && !hasPoster && (
             <Button type="button" size="sm" variant="outline" onClick={addPoster} disabled={state !== "idle"}>

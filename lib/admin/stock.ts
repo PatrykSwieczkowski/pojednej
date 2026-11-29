@@ -23,14 +23,14 @@ export const STOCK_SOURCES = {
     credit: "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB.",
   },
   games: {
-    name: "IGDB",
-    search: "Pobierz zrzuty z IGDB",
+    name: "IGDB i Steam",
+    search: "Pobierz zrzuty z IGDB i Steama",
     stills: "zrzuty",
-    poster: "Użyj okładki z IGDB",
-    missing: "IGDB nie zna tego tytułu. Wgraj zrzuty ręcznie.",
-    empty: "IGDB nie ma zrzutów dla tej gry.",
-    order: "Najpierw zrzuty z gry, potem grafiki promocyjne.",
-    credit: "Dane i zrzuty ekranu pochodzą z IGDB.com.",
+    poster: "Użyj okładki gry",
+    missing: "Ani IGDB, ani Steam nie znają tego tytułu. Wgraj zrzuty ręcznie.",
+    empty: "IGDB i Steam nie mają zrzutów dla tej gry.",
+    order: "To zrzuty z rozgrywki: najpierw ze Steama (zwykle bez znaku wodnego), potem z IGDB.",
+    credit: "Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.",
   },
 } as const;
 
@@ -38,6 +38,31 @@ export type StockMode = keyof typeof STOCK_SOURCES;
 
 export function hasStock(mode: string): mode is StockMode {
   return mode in STOCK_SOURCES;
+}
+
+export function simplify(text: string) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function mergeStock(first: StockMatch | null, second: StockMatch | null, limit = 30): StockMatch | null {
+  if (!first) return second;
+  if (!second) return first;
+  const stills = [...first.stills, ...second.stills].filter(
+    (still, index, all) => all.findIndex((other) => other.full === still.full) === index,
+  );
+  return {
+    ...first,
+    year: first.year ?? second.year,
+    details: first.details.length ? first.details : second.details,
+    clues: { ...second.clues, ...first.clues },
+    poster: first.poster ?? second.poster,
+    stills: stills.slice(0, limit),
+  };
 }
 
 export function bestByYear<T extends { year: number | null }>(items: T[], year?: number) {

@@ -176,9 +176,18 @@ describe("findStock", () => {
       ok: false,
       error: expect.stringContaining("TMDB_API_KEY"),
     });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ items: [] })))),
+    );
+    expect(await findStock("games", { title: "Hades" })).toEqual({ ok: true, data: null });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 503 }))),
+    );
     expect(await findStock("games", { title: "Hades" })).toEqual({
       ok: false,
-      error: expect.stringContaining("IGDB_CLIENT_ID"),
+      error: expect.stringContaining("Steam odpowiedział błędem 503"),
     });
     expect(await findStock("music", { title: "Wonderwall" })).toEqual({
       ok: false,
@@ -206,6 +215,58 @@ describe("findStock", () => {
       data: { title: "Matrix" },
     });
     expect(await findStock("games", { title: "Hades" })).toMatchObject({ ok: true, data: { title: "Hades" } });
+    const steamShot = "https://shared.akamai.steamstatic.com/full/s.jpg";
+    fetcher.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "HEAD") return Promise.resolve(new Response(null, { status: 404 }));
+      if (url.includes("oauth2")) {
+        return Promise.resolve(new Response(JSON.stringify({ access_token: "t", expires_in: 3600 })));
+      }
+      if (url.includes("storesearch")) {
+        return Promise.resolve(new Response(JSON.stringify({ items: [{ id: 5, name: "Hades", type: "app" }] })));
+      }
+      if (url.includes("appdetails")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              5: {
+                success: true,
+                data: {
+                  type: "game",
+                  name: "Hades",
+                  screenshots: [{ path_thumbnail: steamShot, path_full: steamShot }],
+                },
+              },
+            }),
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify([
+            { id: 2, name: "Hades", screenshots: [{ image_id: "abc" }], genres: [{ name: "Roguelike" }] },
+          ]),
+        ),
+      );
+    });
+    const both = await findStock("games", { title: "Hades" });
+    expect(both).toMatchObject({ ok: true, data: { clues: { genre: "Roguelike" } } });
+    expect(both.ok && both.data?.stills.map((still) => still.full)).toEqual([
+      steamShot,
+      "https://images.igdb.com/igdb/image/upload/t_1080p/abc.jpg",
+    ]);
+    fetcher.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("oauth2")
+          ? new Response(JSON.stringify({ access_token: "t", expires_in: 3600 }))
+          : url.includes("igdb")
+            ? new Response("{}", { status: 500 })
+            : new Response(JSON.stringify({ items: [] })),
+      ),
+    );
+    expect(await findStock("games", { title: "Hades" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("IGDB odpowiedziało błędem 500"),
+    });
     fetcher.mockResolvedValue(new Response("{}", { status: 401 }));
     expect(await findStock("movies", { title: "Matrix" })).toEqual({
       ok: false,
