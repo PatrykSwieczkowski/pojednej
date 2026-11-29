@@ -231,11 +231,11 @@ describe("PuzzleEditor", () => {
     render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
     await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
     await user.click(screen.getByRole("button", { name: /Hades/ }));
-    expect(await screen.findByText("IGDB i Steam nie mają zrzutów dla tej gry.")).toBeInTheDocument();
+    expect(await screen.findByText("IGDB, Steam ani RAWG nie mają zrzutów dla tej gry.")).toBeInTheDocument();
     expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
     expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
     expect(screen.getByLabelText("Gatunek")).toHaveValue("Roguelike");
-    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.")).toBeInTheDocument();
+    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com, sklepu Steam i RAWG.")).toBeInTheDocument();
 
     let counter = 0;
     upload.uploadImage.mockImplementation(async () => `g${counter++}`);
@@ -253,8 +253,8 @@ describe("PuzzleEditor", () => {
         stills: [{ thumb: "https://img.test/t.jpg", full: "https://img.test/f.jpg" }],
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Szukaj ponownie w IGDB i Steam" }));
-    await user.click(await screen.findByRole("button", { name: "Obraz z IGDB i Steam 1" }));
+    await user.click(screen.getByRole("button", { name: "Szukaj ponownie w IGDB, Steam i RAWG" }));
+    await user.click(await screen.findByRole("button", { name: "Obraz z IGDB, Steam i RAWG 1" }));
     await user.click(screen.getByRole("checkbox", { name: /Przytnij znak wodny/ }));
     await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
     await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(1));

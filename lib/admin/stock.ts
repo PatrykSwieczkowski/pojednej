@@ -25,14 +25,14 @@ export const STOCK_SOURCES = {
     credit: "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB.",
   },
   games: {
-    name: "IGDB i Steam",
-    search: "Pobierz zrzuty z IGDB i Steama",
+    name: "IGDB, Steam i RAWG",
+    search: "Pobierz zrzuty z IGDB, Steama i RAWG",
     stills: "zrzuty",
     poster: "Użyj okładki gry",
-    missing: "Ani IGDB, ani Steam nie znają tego tytułu. Wgraj zrzuty ręcznie.",
-    empty: "IGDB i Steam nie mają zrzutów dla tej gry.",
-    order: "To zrzuty z rozgrywki: najpierw ze Steama (zwykle bez znaku wodnego), potem z IGDB.",
-    credit: "Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.",
+    missing: "IGDB, Steam ani RAWG nie znają tego tytułu. Wgraj zrzuty ręcznie.",
+    empty: "IGDB, Steam ani RAWG nie mają zrzutów dla tej gry.",
+    order: "To zrzuty z rozgrywki: najpierw ze Steama (zwykle bez znaku wodnego), potem z RAWG i IGDB.",
+    credit: "Dane i zrzuty ekranu pochodzą z IGDB.com, sklepu Steam i RAWG.",
   },
 } as const;
 

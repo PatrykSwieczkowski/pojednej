@@ -2,7 +2,9 @@
 
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
-import { mergeStock, type StockMatch, type StockQuery } from "@/lib/admin/stock";
+import { combineGameSources } from "@/lib/admin/games";
+import { findRawgGame } from "@/lib/admin/rawg";
+import type { StockMatch, StockQuery } from "@/lib/admin/stock";
 import { findSteamGame } from "@/lib/admin/steam";
 import { findMovie, movieToStock } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
@@ -184,22 +186,17 @@ export async function findStock(mode: Mode, query: StockQuery): Promise<Result<S
     if (mode === "games") {
       const clientId = process.env.IGDB_CLIENT_ID?.trim();
       const secret = process.env.IGDB_CLIENT_SECRET?.trim();
-      const [igdb, steam] = await Promise.allSettled([
+      const rawgKey = process.env.RAWG_API_KEY?.trim();
+      const [igdb, steam, rawg] = await Promise.allSettled([
         clientId && secret ? findGame(clientId, secret, query) : Promise.resolve(null),
         findSteamGame(query),
+        rawgKey ? findRawgGame(rawgKey, query) : Promise.resolve(null),
       ]);
-      if (igdb.status === "rejected" && steam.status === "rejected") throw igdb.reason;
-      const fromIgdb = igdb.status === "fulfilled" ? igdb.value : null;
-      const fromSteam = steam.status === "fulfilled" ? steam.value : null;
-      if (igdb.status === "rejected" && !fromSteam) throw igdb.reason;
-      if (steam.status === "rejected" && !fromIgdb) throw steam.reason;
-      const merged = mergeStock(fromIgdb, fromSteam);
-      const cleanFirst = mergeStock(fromSteam, fromIgdb);
-      return { ok: true, data: merged && cleanFirst ? { ...merged, stills: cleanFirst.stills } : merged };
+      return { ok: true, data: combineGameSources({ igdb, steam, rawg }) };
     }
     return { ok: false, error: "Ten tryb nie ma zewnętrznego źródła obrazów." };
   } catch (error) {
-    const message = error instanceof Error && /^(TMDB|IGDB|Steam)/.test(error.message) ? error.message : null;
+    const message = error instanceof Error && /^(TMDB|IGDB|Steam|RAWG)/.test(error.message) ? error.message : null;
     return { ok: false, error: message ?? "Nie udało się połączyć z zewnętrzną bazą. Spróbuj ponownie za chwilę." };
   }
 }
