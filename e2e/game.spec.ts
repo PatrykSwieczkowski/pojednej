@@ -85,7 +85,7 @@ test("copies the result", async ({ page, context }, info) => {
   await skipHelp(page);
   await openGame(page);
   await skip(page, 6);
-  await page.getByRole("button", { name: "Kopiuj wynik" }).click();
+  await page.getByRole("button", { name: /^(Kopiuj|Udostępnij) wynik$/ }).click();
   await expect(page.getByRole("button", { name: "Skopiowano" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.replace(/\r/g, "")).toMatch(/^pojednej\.com 🎬 #\d+\n⬜ ⬜ ⬜ ⬜ ⬜ ⬜$/);
@@ -104,7 +104,7 @@ test("fits the whole game on one screen without scrolling", async ({ page }) => 
       }));
     expect(await fits()).toEqual({ overflow: 0, stripAboveBar: true });
     await skip(page, 6);
-    await expect(page.getByRole("button", { name: "Kopiuj wynik" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Kopiuj|Udostępnij) wynik$/ })).toBeVisible();
     expect(await fits()).toEqual({ overflow: 0, stripAboveBar: true });
     await page.evaluate(() => localStorage.clear());
     await page.addInitScript(() => localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true })));
