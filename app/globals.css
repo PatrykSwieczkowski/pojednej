@@ -375,26 +375,34 @@ a {
   scale: 1.06;
 }
 
-.dash-soon-badge {
-  grid-area: cta;
-  justify-self: end;
-  display: inline-flex;
-  height: 44px;
-  align-items: center;
-  border: 2px dashed var(--text-soft);
-  border-radius: 999px;
-  padding-inline: 20px;
-  font-size: 1.5rem;
-  letter-spacing: 0.02em;
-  rotate: -4deg;
+.dash-soon-band {
+  position: absolute;
+  top: 36%;
+  left: -30%;
+  z-index: 2;
+  width: 160%;
+  margin: 0;
+  padding-block: 6px;
+  border-block: 4px solid #2a1810;
+  background: repeating-linear-gradient(-45deg, transparent 0 14px, rgb(42 24 16 / 0.14) 14px 28px), #f2c94c;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.55);
+  color: #2a1810;
+  font-size: 2.75rem;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 0.04em;
+  transform: translateY(-50%) rotate(-16deg);
+  pointer-events: none;
 }
 
 @media (min-width: 1024px) {
-  .dash-soon-badge {
-    justify-self: start;
-    margin-top: 12px;
-    height: 48px;
-    font-size: 1.75rem;
+  .dash-soon-band {
+    top: 37%;
+    left: -90%;
+    width: 280%;
+    padding-block: 10px;
+    font-size: 4.5rem;
+    transform: translateY(-50%) rotate(-58deg);
   }
 }
 

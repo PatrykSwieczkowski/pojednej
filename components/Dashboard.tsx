@@ -66,8 +66,8 @@ function SoonCard({ mode }: { mode: Mode }) {
           {copy.label}
         </h2>
         <p className="dash-tagline text-text-soft">{copy.tagline}</p>
-        <p className="dash-soon-badge font-display font-black">Soon</p>
       </div>
+      <p className="dash-soon-band font-display font-black">Soon</p>
     </article>
   );
 }
