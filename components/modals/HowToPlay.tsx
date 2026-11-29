@@ -1,64 +1,80 @@
 "use client";
 
-import { RightIcon, SkipIcon, WrongIcon } from "../icons";
+import type { Mode } from "@/lib/search";
 import { Modal } from "./Modal";
 
-export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+const FRAMES = [
+  "bg-accent text-accent-ink",
+  "bg-accent/55 text-accent-ink",
+  "bg-accent/25 text-text",
+  "border-2 border-dashed border-line text-text-soft",
+  "border-2 border-dashed border-line text-text-soft",
+  "border-2 border-dashed border-line text-text-soft",
+];
+
+const RESULT = ["bg-wrong", "bg-wrong", "bg-text-soft/50", "bg-correct", "bg-line", "bg-line"];
+
+const STEPS = [
+  ["Wpisz tytuł", "Wystarczy fragment, literówki i brak polskich znaków nie przeszkadzają."],
+  ["Pudło odsłania więcej", "Pomyłka albo pominięcie pokazuje kolejny, łatwiejszy kadr. Masz 6 prób."],
+  ["Pochwal się wynikiem", "Bez zdradzania tytułu:"],
+] as const;
+
+export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () => void; mode?: Mode }) {
   return (
     <Modal open={open} title="Jak grać" onClose={onClose}>
-      <div className="space-y-4 text-[1.0625rem] leading-relaxed">
-        <p>
-          Codziennie o północy czekają trzy nowe zagadki, takie same dla wszystkich: film po kadrze, gra po zrzucie
-          ekranu i piosenka po tekście. Wszystkie znajdziesz na stronie głównej, do której zawsze wrócisz przez logo.
+      <div data-mode={mode ?? "movies"} className="space-y-4 [@media(max-height:720px)]:space-y-3">
+        <p className="text-text-soft [@media(max-height:720px)]:hidden">
+          Codziennie o północy nowa zagadka w każdym trybie, ta sama dla wszystkich.
         </p>
-        <p>
-          Masz 6 prób. Każda zła odpowiedź albo pominięcie odsłania kolejny kadr albo kolejną linijkę tekstu, a każda
-          następna podpowiedź jest łatwiejsza. Do odsłoniętych kadrów wrócisz, klikając numery pod obrazem.
-        </p>
-        <ul className="space-y-2.5">
-          <li className="flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-wrong/15 text-wrong">
-              <WrongIcon size={18} />
-            </span>
-            Zła odpowiedź
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-text/10 text-text-soft">
-              <SkipIcon size={18} />
-            </span>
-            Pominięty kadr
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-correct/15 text-correct">
-              <RightIcon size={18} />
-            </span>
-            Trafiony tytuł
-          </li>
-        </ul>
-        <p>
-          Wpisuj śmiało bez polskich znaków i z literówkami, wyszukiwarka znajdzie tytuł polski, oryginalny, a przy
-          piosenkach także wykonawcę. Wybierz tytuł z listy i zatwierdź.
-        </p>
-        <p>
-          Utknąłeś? Przycisk podpowiedzi nad sceną odsłania po obejrzeniu reklamy kolejno na przykład studio, rok i
-          reżyserię. Podpowiedzi nie zabierają prób, ale ich liczba pojawi się w wyniku.
-        </p>
-        <p className="text-text-soft">
-          Po grze zobaczysz, jak poszło innym graczom, i skopiujesz wynik, żeby wysłać go znajomym bez zdradzania
-          tytułu.
-        </p>
-        <p className="text-xs text-text-soft">
-          Część danych o filmach i kadrów pochodzi z TMDB. Ten produkt korzysta z API TMDB, ale nie jest wspierany ani
-          certyfikowany przez TMDB.
+        <ol aria-label="Sześć kadrów, od najtrudniejszego" className="grid grid-cols-6 gap-1.5">
+          {FRAMES.map((style, index) => (
+            <li
+              key={index}
+              className={`tabular grid aspect-[4/3] place-items-center rounded-md font-display text-lg font-bold ${style}`}
+            >
+              {index + 1}
+            </li>
+          ))}
+        </ol>
+        <ol className="space-y-3">
+          {STEPS.map(([title, body], index) => (
+            <li key={title} className="grid grid-cols-[1.75rem_1fr] gap-x-3">
+              <span
+                aria-hidden="true"
+                className="tabular row-span-2 grid size-7 place-items-center rounded-full border-2 border-accent font-display text-base font-bold text-accent"
+              >
+                {index + 1}
+              </span>
+              <p className="font-display text-xl leading-tight font-bold">{title}</p>
+              <p className="text-[0.9375rem] leading-snug text-text-soft">
+                {body}
+                {index === 2 && (
+                  <span aria-hidden="true" className="ml-2 inline-flex translate-y-0.5 gap-1">
+                    {RESULT.map((style, square) => (
+                      <span key={square} className={`size-3.5 rounded-[3px] ${style}`} />
+                    ))}
+                  </span>
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p className="rounded-xl border border-dashed border-line px-3.5 py-2.5 text-[0.9375rem] leading-snug">
+          Utknąłeś? Nad polem odpowiedzi odblokujesz podpowiedź, na przykład studio albo rok. Nie zabiera próby.
         </p>
         <button
           type="button"
           onClick={onClose}
           autoFocus
-          className="mt-2 h-12 w-full rounded-full bg-accent font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110"
+          className="h-12 w-full rounded-full bg-accent font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110"
         >
           Zaczynam
         </button>
+        <p className="text-center text-[0.6875rem] leading-snug text-text-soft">
+          Część danych o filmach i kadrów pochodzi z TMDB. Ten produkt korzysta z TMDB i API TMDB, ale nie jest
+          wspierany, certyfikowany ani zatwierdzony przez TMDB.
+        </p>
       </div>
     </Modal>
   );
