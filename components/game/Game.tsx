@@ -317,7 +317,11 @@ export function Game({
             next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
             extra={
               !archive ? (
-                <div className={mode === "movies" ? "lg:hidden" : undefined}>
+                <div
+                  className={
+                    [mode === "movies" && "lg:hidden", nextMode && "sr-only"].filter(Boolean).join(" ") || undefined
+                  }
+                >
                   <Countdown tone="dark" label={copy.next} onElapsed={mode === "movies" ? undefined : onDayChange} />
                 </div>
               ) : undefined

@@ -100,7 +100,7 @@ export function ResultPanel({
           {next && (
             <Link
               href={next.href}
-              className="mt-0.5 inline-block text-xs font-bold text-accent underline-offset-2 hover:underline sm:text-sm"
+              className="mt-0.5 inline-block text-sm font-bold text-accent underline-offset-2 hover:underline"
             >
               Następna zagadka: {next.label}
             </Link>
@@ -117,7 +117,7 @@ export function ResultPanel({
             {copied ? (
               "Skopiowano"
             ) : native ? (
-              "Udostępnij"
+              <span className="max-[419px]:sr-only">Udostępnij</span>
             ) : (
               <>
                 Kopiuj<span className="max-[419px]:sr-only"> wynik</span>
