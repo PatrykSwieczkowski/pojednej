@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { DUEL_QUESTIONS, formatValue, isCorrect, nextRound, type DuelMovie, type DuelRound } from "@/lib/duel";
+import { QUESTIONS, formatValue, isCorrect, nextRound, type DuelMovie, type DuelRound } from "@/lib/duel";
 import { loadDuelBest, saveDuelBest } from "@/lib/storage";
 
 type Pick = { index: number; correct: boolean };
@@ -24,7 +24,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
     const timer = setTimeout(() => {
       const used = [...seen, round.pair[0].id, round.pair[1].id];
       setSeen(used);
-      setRound(nextRound(pool, new Set(used), random));
+      setRound(nextRound(pool, new Set(used), random, round.question));
       setPick(null);
     }, NEXT_ROUND_MS);
     return () => clearTimeout(timer);
@@ -89,7 +89,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
         </p>
       </div>
       <p className="duel-question" aria-live="polite">
-        {DUEL_QUESTIONS[question]}
+        {QUESTIONS[question].text}
       </p>
       <div className="duel-pair">
         {pair.map((movie, index) => {
