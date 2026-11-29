@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
@@ -42,6 +42,7 @@ const movieTitles = [
 const puzzleRows = [
   {
     id: "p2",
+    titleId: "t-mis",
     mode: "movies",
     date: addDays(today, 1),
     number: puzzleNumber(addDays(today, 1)),
@@ -56,6 +57,7 @@ const puzzleRows = [
   },
   {
     id: "p1",
+    titleId: "t-matrix",
     mode: "movies",
     date: today,
     number: puzzleNumber(today),
@@ -207,6 +209,52 @@ describe("TitlesPage and TitleDialog", () => {
 });
 
 describe("PuzzleEditor", () => {
+  it("picks the next free day, splits pasted lyrics, warns about a reused title and opens the next puzzle", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.savePuzzle.mockReturnValue(ok("p-song"));
+    render(<PuzzleEditor mode="music" />);
+    await waitFor(() => expect(screen.getByLabelText("Data publikacji")).toHaveValue(addDays(today, 2)));
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "mis");
+    await user.click(screen.getByRole("button", { name: /Miś/ }));
+    expect(screen.getByText(/Ten tytuł był już odpowiedzią w zagadce #/)).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/^Linijka 2/));
+    await user.paste("druga\n\ntrzecia\r\nczwarta\npiąta\nszósta\nza dużo");
+    expect(screen.getByLabelText(/^Linijka 2/)).toHaveValue("druga");
+    expect(screen.getByLabelText(/^Linijka 6/)).toHaveValue("szósta");
+    await user.click(screen.getByLabelText(/^Linijka 1/));
+    await user.paste("pierwsza");
+    expect(screen.getByLabelText(/^Linijka 1/)).toHaveValue("pierwsza");
+    await user.click(screen.getByRole("button", { name: "Zapisz i dodaj następną" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(`/admin/puzzles/music/new?date=${addDays(today, 3)}`));
+  });
+
+  it("fills empty frames from the clipboard and from several dropped files in name order", async () => {
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    let counter = 0;
+    upload.uploadImage.mockImplementation(async () => `s${counter++}`);
+    render(<PuzzleEditor mode="movies" initialDate={addDays(today, 4)} />);
+    const grid = (await screen.findAllByText("Wgraj albo upuść plik"))[0].closest(".grid")!;
+    const image = (name: string) => new File(["x"], name, { type: "image/png" });
+    const paste = new Event("paste", { cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: { files: [image("zrzut.png"), new File(["t"], "a.txt")] } });
+    window.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(1));
+    const empty = new Event("paste", { cancelable: true });
+    Object.defineProperty(empty, "clipboardData", { value: { files: [] } });
+    window.dispatchEvent(empty);
+    expect(empty.defaultPrevented).toBe(false);
+    fireEvent.drop(grid, { dataTransfer: { files: [image("k10.png"), image("k2.png"), image("k1.png")] } });
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(4));
+    expect(upload.uploadImage.mock.calls.map(([file]) => (file as File).name)).toEqual([
+      "zrzut.png",
+      "k1.png",
+      "k2.png",
+      "k10.png",
+    ]);
+  });
+
   it("builds a music puzzle from six lyric lines", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");

@@ -69,6 +69,14 @@ Sekret wygenerujesz poleceniem `node -e "console.log(require('crypto').randomByt
 
 ## Panel admina
 
+Szybkie dodawanie zagadek:
+
+- nowa zagadka od razu dostaje najbliższy wolny dzień, a w pulpicie kliknięcie pustego dnia otwiera edytor z tą datą;
+- zrzut ekranu ze schowka (Ctrl+V) trafia do pierwszego wolnego kadru, a kilka plików upuszczonych na sekcję kadrów układa się według nazw (`1.png`, `2.png`, …, `10.png`);
+- tekst piosenki można wkleić w całości do pola linijki, kolejne linie trafią do kolejnych pól (puste linie są pomijane);
+- edytor ostrzega, gdy wybrany tytuł był już odpowiedzią w innej zagadce;
+- „Zapisz i dodaj następną” zapisuje zagadkę i od razu otwiera pusty edytor na kolejny wolny dzień.
+
 W bazie tytułów przycisk „Wklej listę” dodaje wiele tytułów naraz: jeden w linii, pola rozdzielone średnikiem albo tabulatorem (filmy: tytuł polski; rok; tytuł oryginalny, gry: tytuł; rok; platforma, piosenki: tytuł; rok; wykonawca). Tytuły, które już są w bazie, są pomijane.
 
 Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu przeglądarka dostaje podpisane ciasteczko sesji `httpOnly` ważne 7 dni. Każda zmiana danych idzie przez akcje serwerowe Next.js, które przekazują `ADMIN_SECRET` do Convex, więc sekret nigdy nie trafia do przeglądarki.

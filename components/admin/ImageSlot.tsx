@@ -34,7 +34,9 @@ export function ImageSlot({
   const [dragging, setDragging] = useState(false);
 
   const drop = (event: DragEvent) => {
+    if ((event.dataTransfer.files?.length ?? 0) > 1) return;
     event.preventDefault();
+    event.stopPropagation();
     setDragging(false);
     const file = event.dataTransfer.files?.[0];
     if (file) onFile(file);

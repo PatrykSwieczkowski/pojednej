@@ -1,8 +1,8 @@
 "use client";
 
-import { Images, Save, Trash2 } from "lucide-react";
+import { Images, ListPlus, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { deletePuzzle, discardUploads, getPuzzle, listPuzzles, listTitles, savePuzzle } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const puzzles = useLoader(loadPuzzles);
 
   const [loaded, setLoaded] = useState(!id);
+  const [autoDated, setAutoDated] = useState(Boolean(id) || Boolean(initialDate && isIsoDate(initialDate)));
   const [date, setDate] = useState(initialDate && isIsoDate(initialDate) ? initialDate : "");
   const [titleId, setTitleId] = useState<string | null>(null);
   const [frames, setFrames] = useState<Frames>(Array(FRAMES).fill(null));
@@ -84,6 +85,11 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   );
   const suggested = firstFreeDate(takenDates, today);
   const dateTaken = Boolean(date) && takenDates.includes(date);
+  if (!autoDated && puzzles.data) {
+    setAutoDated(true);
+    setDate(suggested);
+  }
+  const reused = titleId ? (puzzles.data ?? []).find((row) => row.id !== id && row.titleId === titleId) : undefined;
 
   const setBusyKey = (key: string, value: boolean) =>
     setBusy((current) => {
@@ -117,7 +123,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       return next;
     });
 
-  const uploadMany = async (files: File[]) => {
+  const uploadMany = async (picked: File[]) => {
+    const files = [...picked].sort((a, b) => a.name.localeCompare(b.name, "pl", { numeric: true }));
     const empty = frames.flatMap((frame, index) => (frame ? [] : [index]));
     const queue = files.slice(0, empty.length);
     await Promise.all(queue.map((file, i) => upload(`frame-${empty[i]}`, file, (image) => setFrame(empty[i], image))));
@@ -136,7 +143,36 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       : frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
   ].filter(Boolean) as string[];
 
-  const save = async () => {
+  const pasteFrames = useEffectEvent((event: globalThis.ClipboardEvent) => {
+    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith("image/"));
+    if (files.length === 0) return;
+    event.preventDefault();
+    void uploadMany(files);
+  });
+
+  useEffect(() => {
+    if (music) return;
+    const onPaste = (event: globalThis.ClipboardEvent) => pasteFrames(event);
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [music]);
+
+  const pasteLines = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
+    const parts = event.clipboardData
+      .getData("text")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (parts.length < 2) return;
+    event.preventDefault();
+    setLines((current) =>
+      current.map((item, position) =>
+        position >= index && position - index < parts.length ? parts[position - index].slice(0, 160) : item,
+      ),
+    );
+  };
+
+  const save = async (next = false) => {
     if (missing.length) {
       setMessage({ kind: "error", text: `Zanim zapiszesz: ${missing.join(", ")}.` });
       return;
@@ -159,7 +195,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     }
     fresh.current.clear();
     setMessage({ kind: "success", text: `Zapisano zagadkę #${puzzleNumber(date)} na ${formatPolishDate(date)}.` });
-    if (!id) router.replace(`${base}/${result.data}`);
+    if (next) router.push(`${base}/new?date=${firstFreeDate([...takenDates, date], today)}`);
+    else if (!id) router.replace(`${base}/${result.data}`);
   };
 
   const cancel = async () => {
@@ -219,6 +256,12 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
               titles.reload();
             }}
           />
+          {reused && (
+            <p className="mt-3 flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+              <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+              Ten tytuł był już odpowiedzią w zagadce #{reused.number} ({formatPolishDate(reused.date)}).
+            </p>
+          )}
         </Section>
 
         <Section
@@ -279,7 +322,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         {music ? (
           <Section
             title="Linijki tekstu"
-            description="Linijkę 1 widać na starcie, każda kolejna podpowiada więcej. Wpisuj krótkie cytaty, najwyżej 160 znaków."
+            description="Linijkę 1 widać na starcie, każda kolejna podpowiada więcej. Wpisuj krótkie cytaty, najwyżej 160 znaków. Możesz wkleić cały fragment naraz, kolejne linie trafią do kolejnych pól."
           >
             <ol className="space-y-3">
               {lines.map((line, index) => (
@@ -291,6 +334,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
                     id={`line-${index}`}
                     value={line}
                     maxLength={160}
+                    onPaste={(event) => pasteLines(index, event)}
                     onChange={(event) =>
                       setLines((current) =>
                         current.map((item, position) => (position === index ? event.target.value : item)),
@@ -304,7 +348,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         ) : (
           <Section
             title="Kadry"
-            description="Kadr 1 widać na starcie, każdy kolejny jest łatwiejszy. Zdjęcia zmniejszamy do 1920 px i zapisujemy jako WebP."
+            description="Kadr 1 widać na starcie, każdy kolejny jest łatwiejszy. Możesz upuścić kilka plików naraz (ułożą się według nazw) albo wkleić zrzut ekranu ze schowka (Ctrl+V). Zdjęcia zmniejszamy do 1920 px i zapisujemy jako WebP."
             actions={
               <>
                 <input
@@ -328,7 +372,14 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
               </>
             }
           >
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            <div
+              className="grid grid-cols-2 gap-4 lg:grid-cols-3"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                void uploadMany(Array.from(event.dataTransfer.files ?? []));
+              }}
+            >
               {frames.map((frame, index) => (
                 <ImageSlot
                   key={index}
@@ -371,7 +422,11 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
           <Button type="button" variant="outline" onClick={cancel}>
             {id ? "Wróć do listy" : "Anuluj"}
           </Button>
-          <Button type="button" onClick={save} disabled={saving || busy.size > 0}>
+          <Button type="button" variant="outline" onClick={() => save(true)} disabled={saving || busy.size > 0}>
+            <ListPlus />
+            Zapisz i dodaj następną
+          </Button>
+          <Button type="button" onClick={() => save()} disabled={saving || busy.size > 0}>
             <Save />
             {saving ? "Zapisuję" : "Zapisz zagadkę"}
           </Button>

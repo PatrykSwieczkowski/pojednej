@@ -35,6 +35,7 @@ function summary(puzzle: Doc<"puzzles">, title: Doc<"titles"> | null, today: str
     mode: puzzle.mode,
     date: puzzle.date,
     number: puzzleNumber(puzzle.date),
+    titleId: puzzle.titleId as string,
     title: title?.title ?? "Brak tytułu",
     year: title?.year ?? null,
     frameCount: puzzle.mode === "music" ? (puzzle.lines?.length ?? 0) : puzzle.frames.length,
