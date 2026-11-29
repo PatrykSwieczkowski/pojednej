@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from "vitest";
+import { findMovie, imageUrl, isImagePath, toMovie } from "./tmdb";
+
+function reply(body: unknown, status = 200) {
+  return Promise.resolve(new Response(JSON.stringify(body), { status }));
+}
+
+const details = {
+  id: 603,
+  title: "Matrix",
+  release_date: "1999-03-30",
+  poster_path: "/poster.jpg",
+  production_companies: [{ name: "Warner Bros. Pictures" }, { name: "Village Roadshow" }],
+  credits: {
+    crew: [
+      { job: "Director", name: "Lana Wachowski" },
+      { job: "Producer", name: "Joel Silver" },
+      { job: "Director", name: "Lilly Wachowski" },
+    ],
+  },
+  images: {
+    backdrops: [
+      { file_path: "/with-text.jpg", iso_639_1: "en", vote_count: 50 },
+      { file_path: "/clean-low.jpg", iso_639_1: null, vote_count: 1 },
+      { file_path: "/clean-high.jpg", iso_639_1: null, vote_count: 9 },
+      { file_path: "/clean-high.jpg", iso_639_1: null, vote_count: 9 },
+      { file_path: "javascript:alert(1)", iso_639_1: null, vote_count: 99 },
+    ],
+  },
+};
+
+describe("tmdb", () => {
+  it("builds image addresses and accepts only plain image paths", () => {
+    expect(imageUrl("/a.jpg", "w300")).toBe("https://image.tmdb.org/t/p/w300/a.jpg");
+    expect(imageUrl("/a.jpg")).toBe("https://image.tmdb.org/t/p/w1280/a.jpg");
+    expect(isImagePath("/AbC_1-2.png")).toBe(true);
+    expect(isImagePath("/../x.jpg")).toBe(false);
+  });
+
+  it("puts stills without text first and reads studio, directors and year", () => {
+    expect(toMovie(details)).toEqual({
+      id: 603,
+      title: "Matrix",
+      year: 1999,
+      studio: "Warner Bros. Pictures",
+      director: "Lana Wachowski, Lilly Wachowski",
+      poster: "/poster.jpg",
+      stills: ["/clean-high.jpg", "/clean-low.jpg", "/with-text.jpg"],
+    });
+    expect(toMovie({ id: 1 })).toEqual({
+      id: 1,
+      title: "",
+      year: null,
+      studio: null,
+      director: null,
+      poster: null,
+      stills: [],
+    });
+  });
+
+  it("searches by the original title and year, then loads the details with an API key", async () => {
+    const fetcher = vi.fn((url: string) =>
+      url.includes("/search/movie") ? reply({ results: [{ id: 603 }] }) : reply(details),
+    );
+    const movie = await findMovie(
+      "abc123",
+      { title: "Matrix", originalTitle: "The Matrix", year: 1999 },
+      fetcher as never,
+    );
+    expect(movie?.studio).toBe("Warner Bros. Pictures");
+    const [search, load] = fetcher.mock.calls.map(([url]) => new URL(url));
+    expect(search.searchParams.get("query")).toBe("The Matrix");
+    expect(search.searchParams.get("year")).toBe("1999");
+    expect(search.searchParams.get("api_key")).toBe("abc123");
+    expect(load.pathname).toBe("/3/movie/603");
+    expect(load.searchParams.get("append_to_response")).toBe("credits,images");
+  });
+
+  it("falls back to the Polish title and then to any year, sending a read token as a header", async () => {
+    const calls: { query: string | null; year: string | null; auth?: string }[] = [];
+    const fetcher = vi.fn((url: string, init?: RequestInit) => {
+      const address = new URL(url);
+      if (address.pathname === "/3/search/movie") {
+        calls.push({
+          query: address.searchParams.get("query"),
+          year: address.searchParams.get("year"),
+          auth: (init?.headers as Record<string, string>).authorization,
+        });
+        return reply({ results: calls.length === 3 ? [{ id: 7 }] : [] });
+      }
+      return reply({ ...details, id: 7 });
+    });
+    const movie = await findMovie("eyJ.token.x", { title: "Miś", originalTitle: "Mis", year: 1981 }, fetcher as never);
+    expect(movie?.id).toBe(7);
+    expect(calls).toEqual([
+      { query: "Mis", year: "1981", auth: "Bearer eyJ.token.x" },
+      { query: "Miś", year: "1981", auth: "Bearer eyJ.token.x" },
+      { query: "Mis", year: null, auth: "Bearer eyJ.token.x" },
+    ]);
+  });
+
+  it("returns nothing for unknown titles and explains rejected keys and server errors", async () => {
+    const none = vi.fn(() => reply({ results: [] }));
+    expect(await findMovie("k", { title: "Nieznany" }, none as never)).toBeNull();
+    expect(await findMovie("k", { title: " " }, none as never)).toBeNull();
+    await expect(findMovie("k", { title: "A" }, (() => reply({}, 401)) as never)).rejects.toThrow("klucz API");
+    await expect(findMovie("k", { title: "A" }, (() => reply({}, 500)) as never)).rejects.toThrow("błędem 500");
+  });
+});

@@ -156,3 +156,43 @@ describe("data actions", () => {
     expect((await actions.getOverview()).ok).toBe(false);
   });
 });
+
+describe("findTmdbMovie", () => {
+  afterEach(() => {
+    delete process.env.TMDB_API_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("requires a session and a TMDB key", async () => {
+    const { findTmdbMovie } = await import("./actions");
+    expect(await findTmdbMovie({ title: "Matrix" })).toEqual({ ok: false, error: expect.stringContaining("Sesja") });
+    await signIn();
+    expect(await findTmdbMovie({ title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("TMDB_API_KEY"),
+    });
+  });
+
+  it("finds a movie and explains TMDB and connection errors", async () => {
+    await signIn();
+    process.env.TMDB_API_KEY = "abc";
+    const fetcher = vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(JSON.stringify(url.includes("/search/") ? { results: [{ id: 1 }] } : { id: 1, title: "Matrix" })),
+      ),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const { findTmdbMovie } = await import("./actions");
+    expect(await findTmdbMovie({ title: "Matrix", year: 1999 })).toMatchObject({ ok: true, data: { title: "Matrix" } });
+    fetcher.mockResolvedValue(new Response("{}", { status: 401 }));
+    expect(await findTmdbMovie({ title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("klucz API"),
+    });
+    fetcher.mockRejectedValue(new Error("offline"));
+    expect(await findTmdbMovie({ title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("połączyć z TMDB"),
+    });
+  });
+});

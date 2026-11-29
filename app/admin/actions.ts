@@ -1,6 +1,7 @@
 "use server";
 
 import type { ImportedTitle } from "@/lib/admin/titleList";
+import { findMovie, type MovieQuery, type TmdbMovie } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { cookies } from "next/headers";
@@ -156,4 +157,25 @@ export async function deleteTitle(id: string) {
 
 export async function importTitles(mode: Mode, titles: ImportedTitle[]) {
   return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
+}
+
+export async function findTmdbMovie(query: MovieQuery): Promise<Result<TmdbMovie | null>> {
+  try {
+    await requireSecret();
+  } catch {
+    return { ok: false, error: "Sesja wygasła. Zaloguj się ponownie." };
+  }
+  const key = process.env.TMDB_API_KEY?.trim();
+  if (!key) {
+    return {
+      ok: false,
+      error: "Brak klucza TMDB. Dodaj TMDB_API_KEY do pliku .env.local (darmowy klucz: themoviedb.org/settings/api).",
+    };
+  }
+  try {
+    return { ok: true, data: await findMovie(key, query) };
+  } catch (error) {
+    const message = error instanceof Error && error.message.startsWith("TMDB") ? error.message : null;
+    return { ok: false, error: message ?? "Nie udało się połączyć z TMDB. Spróbuj ponownie za chwilę." };
+  }
 }

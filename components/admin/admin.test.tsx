@@ -12,6 +12,7 @@ const actions = vi.hoisted(() => ({
   discardUploads: vi.fn(),
   listTitles: vi.fn(),
   importTitles: vi.fn(),
+  findTmdbMovie: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
   getUploadUrl: vi.fn(),
@@ -209,6 +210,65 @@ describe("TitlesPage and TitleDialog", () => {
 });
 
 describe("PuzzleEditor", () => {
+  it("fills frames, the poster and hints from TMDB", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    let counter = 0;
+    upload.uploadImage.mockImplementation(async () => `s${counter++}`);
+    actions.findTmdbMovie
+      .mockReturnValueOnce(ok(null))
+      .mockReturnValueOnce(fail("Brak klucza TMDB."))
+      .mockReturnValue(
+        ok({
+          id: 603,
+          title: "Matrix",
+          year: 1999,
+          studio: "Warner Bros.",
+          director: "Lana Wachowski",
+          poster: "/p.jpg",
+          stills: ["/a.jpg", "/b.jpg", "/c.jpg"],
+        }),
+      );
+    const fetchMock = vi.fn<(url: string) => Promise<{ ok: boolean; blob: () => Promise<Blob> }>>(async () => ({
+      ok: true,
+      blob: async () => new Blob(["x"], { type: "image/jpeg" }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PuzzleEditor mode="movies" initialDate={addDays(today, 5)} />);
+    expect(await screen.findByRole("button", { name: "Pobierz kadry z TMDB" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
+    await user.click(screen.getByRole("button", { name: /Matrix/ }));
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText(/TMDB nie zna tego tytułu/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText("Brak klucza TMDB.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reżyseria"), "Ktoś");
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText(/Znaleziono:/)).toHaveTextContent(
+      "Matrix (1999), Warner Bros., reż. Lana Wachowski",
+    );
+    expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
+    expect(screen.getByLabelText("Reżyseria")).toHaveValue("Ktoś");
+    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 2" }));
+    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 3" }));
+    await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (2)" }));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://image.tmdb.org/t/p/w1280/b.jpg",
+      "https://image.tmdb.org/t/p/w1280/c.jpg",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Użyj plakatu z TMDB" }));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
+    fetchMock.mockResolvedValue({ ok: false, blob: async () => new Blob() });
+    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
+    expect(await screen.findByText("Nie udało się pobrać obrazu z TMDB.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("picks the next free day, splits pasted lyrics, warns about a reused title and opens the next puzzle", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");

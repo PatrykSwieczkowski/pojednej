@@ -71,6 +71,7 @@ Sekret wygenerujesz poleceniem `node -e "console.log(require('crypto').randomByt
 
 Szybkie dodawanie zagadek:
 
+- w filmach przycisk „Pobierz kadry z TMDB” szuka wybranej odpowiedzi w The Movie Database: pokazuje do 18 kadrów (najpierw te bez napisów), zaznaczone w kolejności trafiają do wolnych miejsc na kadry, a studio i reżyseria same wpisują się do pustych pól podpowiedzi; jest też przycisk „Użyj plakatu z TMDB”. Wymaga darmowego klucza API z themoviedb.org/settings/api w zmiennej `TMDB_API_KEY` (działa zarówno klucz v3, jak i token v4). Klucz zostaje na serwerze. TMDB wymaga podania źródła, dlatego okno „Jak grać” ma odpowiednią informację; przy użyciu komercyjnym (reklamy) trzeba sprawdzić warunki API TMDB;
 - nowa zagadka od razu dostaje najbliższy wolny dzień, a w pulpicie kliknięcie pustego dnia otwiera edytor z tą datą;
 - zrzut ekranu ze schowka (Ctrl+V) trafia do pierwszego wolnego kadru, a kilka plików upuszczonych na sekcję kadrów układa się według nazw (`1.png`, `2.png`, …, `10.png`);
 - tekst piosenki można wkleić w całości do pola linijki, kolejne linie trafią do kolejnych pól (puste linie są pomijane);

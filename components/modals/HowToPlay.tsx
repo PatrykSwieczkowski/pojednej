@@ -47,6 +47,10 @@ export function HowToPlay({ open, onClose }: { open: boolean; onClose: () => voi
           Po grze zobaczysz, jak poszło innym graczom, i skopiujesz wynik, żeby wysłać go znajomym bez zdradzania
           tytułu.
         </p>
+        <p className="text-xs text-text-soft">
+          Część danych o filmach i kadrów pochodzi z TMDB. Ten produkt korzysta z API TMDB, ale nie jest wspierany ani
+          certyfikowany przez TMDB.
+        </p>
         <button
           type="button"
           onClick={onClose}

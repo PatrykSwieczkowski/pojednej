@@ -1,0 +1,103 @@
+export const TMDB_IMAGES = "https://image.tmdb.org/t/p/";
+const API = "https://api.themoviedb.org/3";
+const STILL_LIMIT = 18;
+const IMAGE_PATH = /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
+
+export type TmdbMovie = {
+  id: number;
+  title: string;
+  year: number | null;
+  studio: string | null;
+  director: string | null;
+  poster: string | null;
+  stills: string[];
+};
+
+export type MovieQuery = { title: string; originalTitle?: string; year?: number };
+
+type Fetcher = typeof fetch;
+
+type SearchResponse = { results?: { id: number }[] };
+
+type DetailsResponse = {
+  id: number;
+  title?: string;
+  release_date?: string;
+  poster_path?: string | null;
+  production_companies?: { name: string }[];
+  credits?: { crew?: { job?: string; name?: string }[] };
+  images?: { backdrops?: { file_path?: string; iso_639_1?: string | null; vote_count?: number }[] };
+};
+
+export function imageUrl(path: string, size: "w300" | "w780" | "w1280" | "original" = "w1280") {
+  return `${TMDB_IMAGES}${size}${path}`;
+}
+
+export function isImagePath(path: string) {
+  return IMAGE_PATH.test(path);
+}
+
+function request(key: string, path: string, params: Record<string, string>) {
+  const url = new URL(`${API}${path}`);
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+  const bearer = key.includes(".");
+  if (!bearer) url.searchParams.set("api_key", key);
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (bearer) headers.authorization = `Bearer ${key}`;
+  return { url: url.toString(), headers };
+}
+
+async function getJson<T>(fetcher: Fetcher, key: string, path: string, params: Record<string, string>) {
+  const { url, headers } = request(key, path, params);
+  const response = await fetcher(url, { headers, cache: "no-store" });
+  if (response.status === 401) throw new Error("TMDB odrzuciło klucz API. Sprawdź TMDB_API_KEY.");
+  if (!response.ok) throw new Error(`TMDB odpowiedziało błędem ${response.status}.`);
+  return (await response.json()) as T;
+}
+
+async function search(fetcher: Fetcher, key: string, query: string, year?: number) {
+  const params: Record<string, string> = { query, language: "pl-PL", include_adult: "false" };
+  if (year) params.year = String(year);
+  const found = await getJson<SearchResponse>(fetcher, key, "/search/movie", params);
+  return found.results?.[0]?.id ?? null;
+}
+
+export function toMovie(details: DetailsResponse): TmdbMovie {
+  const backdrops = [...(details.images?.backdrops ?? [])]
+    .filter((image) => image.file_path && isImagePath(image.file_path))
+    .sort(
+      (a, b) => Number(a.iso_639_1 != null) - Number(b.iso_639_1 != null) || (b.vote_count ?? 0) - (a.vote_count ?? 0),
+    );
+  const directors = (details.credits?.crew ?? [])
+    .filter((person) => person.job === "Director" && person.name)
+    .map((person) => person.name as string);
+  const year = Number(details.release_date?.slice(0, 4));
+  return {
+    id: details.id,
+    title: details.title ?? "",
+    year: Number.isFinite(year) && year > 0 ? year : null,
+    studio: details.production_companies?.[0]?.name ?? null,
+    director: directors.length ? [...new Set(directors)].join(", ") : null,
+    poster: details.poster_path && isImagePath(details.poster_path) ? details.poster_path : null,
+    stills: [...new Set(backdrops.map((image) => image.file_path as string))].slice(0, STILL_LIMIT),
+  };
+}
+
+export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher = fetch): Promise<TmdbMovie | null> {
+  const names = [
+    ...new Set([query.originalTitle, query.title].filter((name): name is string => Boolean(name?.trim()))),
+  ];
+  let id: number | null = null;
+  for (const name of names) {
+    id = await search(fetcher, key, name, query.year);
+    if (id !== null) break;
+  }
+  if (id === null && names.length) id = await search(fetcher, key, names[0]);
+  if (id === null) return null;
+  const details = await getJson<DetailsResponse>(fetcher, key, `/movie/${id}`, {
+    language: "pl-PL",
+    append_to_response: "credits,images",
+    include_image_language: "null,en,pl",
+  });
+  return toMovie(details);
+}

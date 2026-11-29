@@ -17,6 +17,7 @@ import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "
 import { ImageSlot, type StoredImage } from "./ImageSlot";
 import { PuzzleStatus } from "./PuzzleList";
 import { TitlePicker } from "./TitlePicker";
+import { TmdbPicker } from "./TmdbPicker";
 
 const FRAMES = 6;
 const FRAME_HINTS = ["najtrudniejszy", "bardzo trudny", "trudny", "średni", "łatwy", "najłatwiejszy"];
@@ -210,6 +211,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
 
   const number = isIsoDate(date) ? puzzleNumber(date) : null;
   const titleEntries = (titles.data ?? []).map((row) => ({ ...row, id: row.id as string }));
+  const answer = titleEntries.find((entry) => entry.id === titleId);
 
   return (
     <>
@@ -372,6 +374,22 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
               </>
             }
           >
+            {mode === "movies" && (
+              <TmdbPicker
+                query={answer ? { title: answer.title, originalTitle: answer.originalTitle, year: answer.year } : null}
+                freeSlots={frames.filter((frame) => !frame).length}
+                hasPoster={Boolean(poster)}
+                onFrames={uploadMany}
+                onPoster={(file) => upload("poster", file, setPoster)}
+                onClues={({ studio, director }) =>
+                  setClues((current) => ({
+                    ...current,
+                    studio: current.studio?.trim() ? current.studio : (studio ?? current.studio ?? ""),
+                    director: current.director?.trim() ? current.director : (director ?? current.director ?? ""),
+                  }))
+                }
+              />
+            )}
             <div
               className="grid grid-cols-2 gap-4 lg:grid-cols-3"
               onDragOver={(event) => event.preventDefault()}
