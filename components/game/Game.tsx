@@ -299,7 +299,7 @@ export function Game({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
+      className={`${mode === "plot" ? typewriter.variable : ""} flex min-h-0 flex-1 flex-col lg:pb-0 ${
         status !== "playing"
           ? "pb-[13rem] sm:pb-[15rem]"
           : showHints

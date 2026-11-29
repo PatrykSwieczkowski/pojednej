@@ -93,38 +93,35 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
       </p>
       <div className="duel-stage">
         <div className="duel-set">
-          <div className="duel-screen">
-            {pair.map((movie, index) => {
-              const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
-              return (
-                <button
-                  key={movie.id}
-                  type="button"
-                  onClick={() => choose(index)}
-                  aria-label={movie.title}
-                  aria-disabled={pick !== null}
-                  className={`duel-card ${state}`}
-                >
-                  <span className="duel-poster">
-                    <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 220px, 40vw" />
-                  </span>
-                  <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
-                </button>
-              );
-            })}
-            {pick?.correct && (
-              <p className="duel-verdict" role="status">
-                Dobrze! Kolejna para za chwilę
-              </p>
-            )}
-          </div>
-          <div className="duel-names" aria-hidden="true">
-            {pair.map((movie) => (
-              <span key={movie.id} className="duel-name">
-                {movie.title}
-              </span>
-            ))}
-          </div>
+          {pair.map((movie, index) => {
+            const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
+            return (
+              <button
+                key={movie.id}
+                type="button"
+                data-slot={index}
+                onClick={() => choose(index)}
+                aria-label={movie.title}
+                aria-disabled={pick !== null}
+                className={`duel-card ${state}`}
+              >
+                <span className="duel-poster">
+                  <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 260px, 40vw" />
+                </span>
+                <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
+              </button>
+            );
+          })}
+          {pair.map((movie, index) => (
+            <span key={movie.id} aria-hidden="true" data-slot={index} className="duel-name">
+              {movie.title}
+            </span>
+          ))}
+          {pick?.correct && (
+            <p className="duel-verdict" role="status">
+              Dobrze! Kolejna para za chwilę
+            </p>
+          )}
         </div>
       </div>
       {over && (

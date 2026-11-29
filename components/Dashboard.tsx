@@ -160,8 +160,8 @@ const MINI_GAMES: Mini[] = [
     title: "Wyżej czy niżej",
     text: "Który film starszy, dłuższy, droższy? Bez limitu",
     href: "/movies/higher-lower",
-    art: "/cinema/show.png",
-    focus: "50% 45%",
+    art: "/cinema/lobby.png",
+    focus: "66% 40%",
   },
 ];
 
