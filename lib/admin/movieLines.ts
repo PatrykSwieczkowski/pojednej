@@ -2,8 +2,28 @@ export const LINE_COUNT = 6;
 export const LINE_LIMIT = 160;
 const CAST_POOL = 12;
 
-export function castLines(cast: string[]) {
-  const top = [...new Set(cast)].slice(0, CAST_POOL);
+export type CastMember = { name: string; character: string | null };
+
+export function characterName(character: string | null) {
+  const clean = (character ?? "")
+    .replace(/\([^)]*\)/g, " ")
+    .split("/")[0]
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean || /^(himself|herself|themselves|self|siebie|sam|sama)$/i.test(clean)) return null;
+  return clean;
+}
+
+export function castLine(member: CastMember) {
+  const character = characterName(member.character);
+  return character ? `${member.name} jako ${character}` : member.name;
+}
+
+export function castLines(cast: CastMember[]) {
+  const top = cast
+    .filter((member, index) => cast.findIndex((other) => other.name === member.name) === index)
+    .slice(0, CAST_POOL)
+    .map(castLine);
   if (top.length <= LINE_COUNT) return [...top].reverse();
   const picked = Array.from({ length: LINE_COUNT }, (_, index) =>
     Math.round(((top.length - 1) * (LINE_COUNT - 1 - index)) / (LINE_COUNT - 1)),

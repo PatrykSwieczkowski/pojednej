@@ -1,4 +1,4 @@
-import { castLines, plotLines } from "./movieLines";
+import { castLines, plotLines, type CastMember } from "./movieLines";
 import { STILL_LIMIT, type StockMatch } from "./stock";
 
 export const TMDB_IMAGES = "https://image.tmdb.org/t/p/";
@@ -13,7 +13,7 @@ export type TmdbMovie = {
   director: string | null;
   poster: string | null;
   stills: string[];
-  cast: string[];
+  cast: CastMember[];
   genres: string[];
   countries: string[];
   keywords: string[];
@@ -38,7 +38,10 @@ type DetailsResponse = {
   tagline?: string | null;
   overview?: string | null;
   keywords?: { keywords?: { name?: string }[] };
-  credits?: { crew?: { job?: string; name?: string }[]; cast?: { name?: string; order?: number }[] };
+  credits?: {
+    crew?: { job?: string; name?: string }[];
+    cast?: { name?: string; character?: string; order?: number }[];
+  };
   images?: { backdrops?: { file_path?: string; iso_639_1?: string | null; vote_count?: number }[] };
 };
 
@@ -88,7 +91,7 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
   const cast = [...(details.credits?.cast ?? [])]
     .filter((person) => person.name?.trim())
     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-    .map((person) => (person.name as string).trim());
+    .map((person) => ({ name: (person.name as string).trim(), character: person.character?.trim() || null }));
   const regions = new Intl.DisplayNames(["pl"], { type: "region" });
   const countries = (details.production_countries ?? []).flatMap((country) => {
     const code = country.iso_3166_1?.trim();
@@ -103,7 +106,7 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
     director: directors.length ? [...new Set(directors)].join(", ") : null,
     poster: details.poster_path && isImagePath(details.poster_path) ? details.poster_path : null,
     stills: [...new Set(backdrops.map((image) => image.file_path as string))].slice(0, STILL_LIMIT),
-    cast: [...new Set(cast)],
+    cast: cast.filter((person, index) => cast.findIndex((other) => other.name === person.name) === index),
     genres: (details.genres ?? []).flatMap((genre) => (genre.name?.trim() ? [genre.name.trim().toLowerCase()] : [])),
     countries,
     keywords: (details.keywords?.keywords ?? []).flatMap((keyword) =>

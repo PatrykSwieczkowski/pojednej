@@ -146,8 +146,8 @@ describe("movieToStock", () => {
       keywords: { keywords: [{ name: "hacker" }, { name: "" }, { name: "simulation" }] },
       credits: {
         cast: [
-          { name: "Hugo Weaving", order: 3 },
-          { name: "Keanu Reeves", order: 0 },
+          { name: "Hugo Weaving", character: "Agent Smith", order: 3 },
+          { name: "Keanu Reeves", character: " Neo ", order: 0 },
           { name: " " },
           { name: "Carrie-Anne Moss" },
           { name: "Laurence Fishburne", order: 1 },
@@ -155,13 +155,24 @@ describe("movieToStock", () => {
         ],
       },
     });
-    expect(movie.cast).toEqual(["Keanu Reeves", "Laurence Fishburne", "Hugo Weaving", "Carrie-Anne Moss"]);
+    expect(movie.cast.map((person) => person.name)).toEqual([
+      "Keanu Reeves",
+      "Laurence Fishburne",
+      "Hugo Weaving",
+      "Carrie-Anne Moss",
+    ]);
+    expect(movie.cast[0].character).toBe("Neo");
     expect(movie.genres).toEqual(["akcja", "sci-fi"]);
     expect(movie.countries).toEqual(["Stany Zjednoczone", "Atlantyda"]);
     expect(movie.keywords).toEqual(["hacker", "simulation"]);
     expect(movie.tagline).toBe("Witaj w Matrix");
     const stock = movieToStock(movie);
-    expect(stock.lines?.cast).toEqual(["Carrie-Anne Moss", "Hugo Weaving", "Laurence Fishburne", "Keanu Reeves"]);
+    expect(stock.lines?.cast).toEqual([
+      "Carrie-Anne Moss",
+      "Hugo Weaving jako Agent Smith",
+      "Laurence Fishburne",
+      "Keanu Reeves jako Neo",
+    ]);
     expect(stock.lines?.plot).toEqual([
       "Gatunek: akcja, sci-fi",
       "Lata 90., produkcja: Stany Zjednoczone, Atlantyda",

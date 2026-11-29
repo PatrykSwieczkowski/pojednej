@@ -9,7 +9,7 @@ import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
 import { Duel } from "./duel/Duel";
-import { CinemaHall } from "./game/CinemaHall";
+import { CinemaHall, sceneOf } from "./game/CinemaHall";
 import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
 import { HowToPlay } from "./modals/HowToPlay";
@@ -131,13 +131,7 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
 export function GameSkeleton({ mode = "movies" }: { mode?: Mode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CinemaHall
-        scene={mode === "games" ? "room" : mode === "music" ? "music" : "cinema"}
-        lights="dim"
-        screen={null}
-        strip={null}
-        ticket={null}
-      />
+      <CinemaHall scene={sceneOf(mode)} lights="dim" screen={null} strip={null} ticket={null} />
     </div>
   );
 }

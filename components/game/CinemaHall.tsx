@@ -1,13 +1,22 @@
+import { MODES } from "@/lib/modes";
+import type { Mode, TitleMode } from "@/lib/search";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-export type SceneName = "cinema" | "room" | "music";
+export type SceneName = "cinema" | "room" | "music" | "desk";
 
 export const SCENES: Record<SceneName, { label: string; back: string; front?: string }> = {
   cinema: { label: "Sala kinowa", back: "/cinema/hall.png", front: "/cinema/hall-front.png" },
   room: { label: "Pokój gracza przy starym komputerze", back: "/cinema/room.png", front: "/cinema/room-front.png" },
   music: { label: "Pokój z gramofonem", back: "/cinema/music.png" },
+  desk: { label: "Biurko scenarzysty z maszyną do pisania", back: "/cinema/desk.png" },
 };
+
+export function sceneOf(mode: Mode): SceneName {
+  if (mode === "plot") return "desk";
+  const scenes: Record<TitleMode, SceneName> = { movies: "cinema", games: "room", music: "music" };
+  return scenes[MODES[mode].group];
+}
 
 export function CinemaHall({
   scene = "cinema",

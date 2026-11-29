@@ -154,14 +154,14 @@ test("music reveals one more lyric line after each skip and shows the song with 
 });
 
 for (const [path, heading] of [
-  ["/movies/cast", "W rolach głównych"],
+  ["/movies/cast", "Obsada"],
   ["/movies/plot", "Fabuła"],
 ] as const) {
   test(`${path} rolls one more clue on the cinema screen after each skip`, async ({ page }) => {
     await skipHelp(page);
     await page.goto(path);
     await expect(page.locator(".credits-heading")).toContainText(heading);
-    const lines = page.locator(".credits li.animate-row");
+    const lines = page.locator(".credits li.credits-line");
     await expect(lines).toHaveCount(1);
     await skip(page, 2);
     await expect(lines).toHaveCount(3);

@@ -97,7 +97,7 @@ function ModeCard({ group, date, available }: { group: TitleMode; date?: string;
   const cta = action(state);
 
   return (
-    <article data-mode={group} className="dash-card group">
+    <article data-mode={mode} className="dash-card group">
       <Image
         src={ART[group].src}
         alt=""
@@ -120,6 +120,7 @@ function ModeCard({ group, date, available }: { group: TitleMode; date?: string;
                   key={option}
                   type="button"
                   role="tab"
+                  data-mode={option}
                   aria-selected={option === mode}
                   aria-controls={`${tabsId}-panel`}
                   onClick={() => setPicked(option)}

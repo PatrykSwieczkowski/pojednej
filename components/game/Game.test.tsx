@@ -154,7 +154,7 @@ describe("Game", () => {
     render(<Game mode="cast" date="2026-11-28" />);
     expect(screen.getByRole("region", { name: "Sala kinowa" })).toBeInTheDocument();
     expect(screen.getByText("Przykładowa zagadka")).toBeInTheDocument();
-    expect(screen.getByText("W rolach głównych")).toBeInTheDocument();
+    expect(document.querySelector(".credits-heading")).toHaveTextContent("Obsada");
     expect(screen.getByText("linijka 1")).toBeInTheDocument();
     expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();

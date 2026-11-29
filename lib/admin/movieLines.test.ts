@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { castLines, decade, hideTitle, plotLines, shorten } from "./movieLines";
+import { castLine, castLines, characterName, decade, hideTitle, plotLines, shorten } from "./movieLines";
 
-const names = (count: number) => Array.from({ length: count }, (_, index) => `Aktor ${index + 1}`);
+const actor = (name: string, character: string | null = null) => ({ name, character });
+const names = (count: number) => Array.from({ length: count }, (_, index) => actor(`Aktor ${index + 1}`));
 
 describe("castLines", () => {
   it("goes from supporting roles to the lead", () => {
@@ -10,8 +11,16 @@ describe("castLines", () => {
   });
 
   it("keeps a short cast in reverse order without duplicates", () => {
-    expect(castLines(["A", "B", "A", "C"])).toEqual(["C", "B", "A"]);
+    expect(castLines([actor("A"), actor("B"), actor("A"), actor("C")])).toEqual(["C", "B", "A"]);
     expect(castLines([])).toEqual([]);
+  });
+
+  it("writes the role next to the actor like end credits", () => {
+    expect(castLine(actor("Keanu Reeves", "Neo"))).toBe("Keanu Reeves jako Neo");
+    expect(castLine(actor("Hugo Weaving", "Agent Smith (voice)"))).toBe("Hugo Weaving jako Agent Smith");
+    expect(castLine(actor("Ktoś", "Thomas Anderson / Neo"))).toBe("Ktoś jako Thomas Anderson");
+    expect(castLine(actor("Sam Siebie", "Himself"))).toBe("Sam Siebie");
+    expect(characterName(null)).toBeNull();
   });
 });
 

@@ -174,7 +174,7 @@ describe("cast and plot", () => {
     const day = today();
     const first = await t.query(api.game.puzzle, { mode: "cast", date: day, revealed: 2 });
     expect(first?.frames).toEqual([]);
-    expect(first?.lines).toEqual(["Joe Pantoliano", "Gloria Foster"]);
+    expect(first?.lines).toEqual(["Joe Pantoliano jako Cypher", "Gloria Foster jako Wyrocznia"]);
     expect((await t.query(api.game.checkGuess, { mode: "cast", date: day, titleId: matrix.id })).correct).toBe(true);
     expect((await t.query(api.game.checkGuess, { mode: "plot", date: day, titleId: mis.id })).correct).toBe(false);
     const plot = await t.query(api.game.puzzle, { mode: "plot", date: day, revealed: 1 });

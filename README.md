@@ -13,7 +13,7 @@ Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu.
 
 Strona główna (`/`) to pulpit z dzisiejszymi zagadkami wszystkich trybów. Tryby: Filmy (`/movies`), Obsada (`/movies/cast`), Fabuła (`/movies/plot`), Gry (`/games`) i Muzyka (`/music`). Archiwum każdego trybu jest pod `/archive/<tryb>`, np. `/archive/cast`. Panel admina: `/admin`.
 
-Obsada i Fabuła zgadują tytuł z tej samej bazy filmów co Filmy. Zamiast kadrów na ekranie kina pojawiają się kolejne nazwiska z obsady (od epizodów do gwiazdy) albo wskazówki o fabule (gatunek, dekada, słowa kluczowe, hasło, opis z ukrytym tytułem). Na pulpicie są zakładkami w kafelku Filmy i pokazują się dopiero, gdy na dany dzień jest zagadka.
+Obsada i Fabuła zgadują tytuł z tej samej bazy filmów co Filmy. W Obsadzie na ekranie kina przewijają się napisy końcowe: rola po lewej, aktor po prawej, od epizodów do gwiazdy (linijka w formacie „Aktor jako Postać”). Fabuła ma własną scenę z biurkiem scenarzysty (`public/cinema/desk.png`, PixelLab): wskazówki od ogółu do szczegółu pojawiają się na kartce w maszynie do pisania, a próby na karteczce. Każdy tryb ma własny kolor akcentu (Kadry bursztynowy, Obsada koralowy, Fabuła miętowy). Na pulpicie są zakładkami w kafelku Filmy i pokazują się dopiero, gdy na dany dzień jest zagadka.
 
 ## Stack
 

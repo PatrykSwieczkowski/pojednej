@@ -17,7 +17,7 @@ import {
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { MODES, RELEASED_MODES, titleMode } from "@/lib/modes";
-import { formatTitle, type Mode, type TitleEntry, type TitleMode } from "@/lib/search";
+import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
@@ -25,7 +25,7 @@ import { Celebration } from "./Celebration";
 import { Credits } from "./Credits";
 import { CurtainEnding, type EndingProps } from "./Ending";
 import { ArcadeEnding } from "./GameEndings";
-import { CinemaHall, type SceneName } from "./CinemaHall";
+import { CinemaHall, sceneOf } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
@@ -35,8 +35,6 @@ import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
 import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
-
-const SCENE: Record<TitleMode, SceneName> = { movies: "cinema", games: "room", music: "music" };
 
 function Countdown({
   label,
@@ -292,7 +290,8 @@ export function Game({
           onClose: () => setEndOpen(false),
         }
       : null;
-  const AttemptsBoard = group === "movies" ? Ticket : group === "music" ? BookStack : StickyNote;
+  const AttemptsBoard =
+    mode === "plot" ? StickyNote : group === "movies" ? Ticket : group === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
 
@@ -310,7 +309,7 @@ export function Game({
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
       <CinemaHall
-        scene={SCENE[group]}
+        scene={sceneOf(mode)}
         lights={status === "playing" ? "dim" : "up"}
         note={
           loading && slow
