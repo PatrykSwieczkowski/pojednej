@@ -187,3 +187,5 @@ Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`tr
 | `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów                                        |
 | `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                                                        |
 | `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                                                               |
+| `nativeShare`   | na telefonie przycisk wyniku otwiera systemowe „Udostępnij” (Messenger, WhatsApp itd.) zamiast kopiować do schowka                                                 |
+| `nextMode`      | po skończonej grze w pasku wyniku pojawia się link do następnej nierozegranej zagadki dnia                                                                         |

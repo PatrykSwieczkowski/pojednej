@@ -9,7 +9,7 @@ import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
-import { loadGame, loadStats, playerId, saveGame, saveStats } from "@/lib/storage";
+import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
@@ -226,6 +226,13 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
+  const nextMode =
+    FEATURES.nextMode && !archive && status !== "playing"
+      ? (["movies", "games", "music"] as Mode[]).find((other) => {
+          const played = playedState(other, date);
+          return other !== mode && played?.status !== "won" && played?.status !== "lost";
+        })
+      : undefined;
   const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
@@ -307,6 +314,7 @@ export function Game({
             share={share}
             onStats={onStats}
             others={others}
+            next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
             extra={
               !archive ? (
                 <div className={mode === "movies" ? "lg:hidden" : undefined}>

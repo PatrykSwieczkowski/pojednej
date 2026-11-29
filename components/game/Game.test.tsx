@@ -163,6 +163,7 @@ describe("Game", () => {
     expect(screen.getByText("Brawo, to Matrix (1999).")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Następna zagadka: Gry" })).toHaveAttribute("href", "/games");
     expect(document.querySelector(".celebration")).toBeInTheDocument();
     expect(screen.getAllByRole("timer")).toHaveLength(2);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();

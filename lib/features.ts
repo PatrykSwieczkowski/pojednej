@@ -6,4 +6,6 @@ export const FEATURES = {
   dailySummary: true,
   arrowKeys: true,
   topMistake: true,
+  nativeShare: true,
+  nextMode: true,
 };
