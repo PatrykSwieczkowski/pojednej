@@ -193,7 +193,9 @@ export async function findStock(mode: Mode, query: StockQuery): Promise<Result<S
       const fromSteam = steam.status === "fulfilled" ? steam.value : null;
       if (igdb.status === "rejected" && !fromSteam) throw igdb.reason;
       if (steam.status === "rejected" && !fromIgdb) throw steam.reason;
-      return { ok: true, data: mergeStock(fromIgdb, fromSteam) };
+      const merged = mergeStock(fromIgdb, fromSteam);
+      const cleanFirst = mergeStock(fromSteam, fromIgdb);
+      return { ok: true, data: merged && cleanFirst ? { ...merged, stills: cleanFirst.stills } : merged };
     }
     return { ok: false, error: "Ten tryb nie ma zewnętrznego źródła obrazów." };
   } catch (error) {
