@@ -73,7 +73,7 @@ export function toDuelMovie(result: DiscoverResult): DuelMovie | null {
     year,
     rating: Math.round(result.vote_average * 10) / 10,
     votes: Math.max(0, Math.round(result.vote_count ?? 0)),
-    poster: imageUrl(result.poster_path, "w300"),
+    poster: imageUrl(result.poster_path, "w780"),
   };
 }
 

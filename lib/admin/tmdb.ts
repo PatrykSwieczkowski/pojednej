@@ -45,7 +45,7 @@ type DetailsResponse = {
   images?: { backdrops?: { file_path?: string; iso_639_1?: string | null; vote_count?: number }[] };
 };
 
-export function imageUrl(path: string, size: "w300" | "w780" | "w1280" | "original" = "w1280") {
+export function imageUrl(path: string, size: "w300" | "w500" | "w780" | "w1280" | "original" = "w1280") {
   return `${TMDB_IMAGES}${size}${path}`;
 }
 
