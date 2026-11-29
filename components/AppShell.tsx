@@ -21,11 +21,13 @@ function Shell({
   mode,
   fit = false,
   fill = false,
+  className,
   children,
 }: {
   mode?: Mode;
   fit?: boolean;
   fill?: boolean;
+  className?: string;
   children: (open: (panel: Panel) => void) => ReactNode;
 }) {
   const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
@@ -38,7 +40,12 @@ function Shell({
   return (
     <div
       data-mode={mode}
-      className={fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh"}
+      className={[
+        fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <div className={fit ? "scene-header" : undefined}>
         <SiteHeader
@@ -80,7 +87,11 @@ export function DailyPage({ mode }: { mode: Mode }) {
 
 export function ArchiveListPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
-  return <Shell mode={mode}>{() => (mounted ? <ArchiveList mode={mode} /> : null)}</Shell>;
+  return (
+    <Shell mode={mode} className={mode === "music" ? undefined : "archive-page"}>
+      {() => (mounted ? <ArchiveList mode={mode} /> : null)}
+    </Shell>
+  );
 }
 
 export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }) {
