@@ -14,7 +14,7 @@ import {
   type Attempt,
   type GameState,
 } from "@/lib/game";
-import { useKeyboardInset, useNow } from "@/lib/hooks";
+import { useKeyboardInset, useNow, useWide } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { MODES, RELEASED_MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
@@ -22,7 +22,7 @@ import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from 
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
-import { EndScreen } from "./EndScreen";
+import { CurtainEnding, ScreenEnding, endingStyle, type EndingProps } from "./Ending";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -102,6 +102,8 @@ export function Game({
   const [celebrate, setCelebrate] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [finishedNow, setFinishedNow] = useState(false);
+  const [endStyle] = useState(() => endingStyle(window.location.search));
+  const wide = useWide();
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -261,6 +263,20 @@ export function Game({
           return other !== mode && played?.status !== "won" && played?.status !== "lost";
         })
       : undefined;
+  const ending: EndingProps | null =
+    endOpen && status !== "playing"
+      ? {
+          mode,
+          date,
+          archive,
+          status,
+          attempts: game.attempts,
+          result,
+          streak: archive ? 0 : visibleStreak(loadStats(mode), number),
+          next: nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined,
+          onClose: () => setEndOpen(false),
+        }
+      : null;
   const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
@@ -290,8 +306,19 @@ export function Game({
                 : "Przykładowa zagadka z kadrami zastępczymi"
               : undefined
         }
+        overlay={
+          ending && endStyle === "curtain" ? (
+            <CurtainEnding {...ending} />
+          ) : ending && !wide ? (
+            <div className="ending-overlay">
+              <ScreenEnding {...ending} />
+            </div>
+          ) : undefined
+        }
         screen={
-          music ? (
+          ending && endStyle === "screen" && wide ? (
+            <ScreenEnding {...ending} />
+          ) : music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
           ) : (
             <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
@@ -359,20 +386,6 @@ export function Game({
       </div>
       {adOpen && nextHint && <AdPlaceholder label={nextHint} onReward={revealHint} onClose={() => setAdOpen(false)} />}
       {celebrate && <Celebration />}
-      {endOpen && status !== "playing" && (
-        <EndScreen
-          mode={mode}
-          date={date}
-          archive={archive}
-          status={status}
-          attempts={game.attempts}
-          result={result}
-          share={share}
-          streak={archive ? 0 : visibleStreak(loadStats(mode), number)}
-          next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
-          onClose={() => setEndOpen(false)}
-        />
-      )}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

@@ -16,6 +16,20 @@ function canShareNatively() {
   return typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia?.("(min-width: 1024px)");
+  query?.addEventListener?.("change", onChange);
+  return () => query?.removeEventListener?.("change", onChange);
+}
+
+export function useWide() {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia?.("(min-width: 1024px)").matches === true,
+    () => false,
+  );
+}
+
 export function useNativeShare() {
   return useSyncExternalStore(noop, canShareNatively, () => false);
 }
