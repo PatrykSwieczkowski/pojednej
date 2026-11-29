@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { DailyPage } from "@/components/AppShell";
+import { isReleased } from "@/lib/modes";
 import { openGraphBase } from "@/lib/site";
 
 const title = "Muzyka: zgadnij piosenkę po tekście";
@@ -13,5 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default function MusicPage() {
+  if (!isReleased("music")) redirect("/");
   return <DailyPage mode="music" />;
 }

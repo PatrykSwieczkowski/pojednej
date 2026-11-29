@@ -7,7 +7,7 @@ import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber, wa
 import { dailyShareText, statusOf, visibleStreak, type GameState } from "@/lib/game";
 import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
-import { MODES } from "@/lib/modes";
+import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { loadGame, loadStats, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
@@ -16,7 +16,7 @@ import { RightIcon, WrongIcon } from "./icons";
 const ART: Record<Mode, { src: string; focus: string }> = {
   movies: { src: SCENES.cinema.back, focus: "57% 38%" },
   games: { src: SCENES.room.back, focus: "56% 46%" },
-  music: { src: "/cinema/music.png", focus: "38% 80%" },
+  music: { src: "/cinema/music.png", focus: "22% 45%" },
 };
 
 function days(count: number) {
@@ -46,7 +46,34 @@ function action(state: PlayedState) {
   return "Zagraj";
 }
 
+function SoonCard({ mode }: { mode: Mode }) {
+  const copy = MODES[mode];
+  return (
+    <article data-mode={mode} data-soon="" aria-label={`${copy.label}: wkrótce`} className="dash-card dash-soon">
+      <Image
+        src={ART[mode].src}
+        alt=""
+        aria-hidden="true"
+        fill
+        unoptimized
+        draggable={false}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="dash-art"
+        style={{ objectPosition: ART[mode].focus }}
+      />
+      <div className="dash-body">
+        <h2 className="dash-title font-display text-[2.75rem] leading-[0.85] font-black tracking-[-0.015em] lg:text-[5rem]">
+          {copy.label}
+        </h2>
+        <p className="dash-tagline text-text-soft">{copy.tagline}</p>
+        <p className="dash-soon-badge font-display font-black">Soon</p>
+      </div>
+    </article>
+  );
+}
+
 function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
+  if (!isReleased(mode)) return <SoonCard mode={mode} />;
   const copy = MODES[mode];
   const number = date ? puzzleNumber(date) : null;
   const state = date ? playedState(mode, date) : null;
@@ -103,11 +130,9 @@ function ModeCard({ mode, date }: { mode: Mode; date?: string }) {
   );
 }
 
-const ALL_MODES: Mode[] = ["movies", "games", "music"];
-
 function DaySummary({ date }: { date: string }) {
   const [copied, setCopied] = useState(false);
-  const games = ALL_MODES.map((mode) => [mode, loadGame(mode, date)] as [Mode, GameState]);
+  const games = RELEASED_MODES.map((mode) => [mode, loadGame(mode, date)] as [Mode, GameState]);
   if (games.some(([, game]) => statusOf(game) === "playing")) return null;
   const won = games.filter(([, game]) => statusOf(game) === "won").length;
   const copy = async () => {
@@ -124,7 +149,10 @@ function DaySummary({ date }: { date: string }) {
       className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-raised px-5 py-3"
     >
       <p className="font-display text-2xl font-bold">
-        Komplet na dziś. Trafione: <span className="tabular">{won} z 3</span>
+        Komplet na dziś. Trafione:{" "}
+        <span className="tabular">
+          {won} z {games.length}
+        </span>
       </p>
       <button
         type="button"

@@ -86,10 +86,8 @@ describe("search engines and install", () => {
       "https://pojednej.com",
       "https://pojednej.com/movies",
       "https://pojednej.com/games",
-      "https://pojednej.com/music",
       "https://pojednej.com/archive/movies",
       "https://pojednej.com/archive/games",
-      "https://pojednej.com/archive/music",
     ]);
   });
 

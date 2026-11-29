@@ -365,6 +365,39 @@ a {
   box-shadow: var(--shadow);
 }
 
+.dash-soon {
+  cursor: not-allowed;
+}
+
+.dash-soon .dash-art,
+.dash-soon:hover .dash-art {
+  filter: blur(3px) saturate(0.75) brightness(0.85);
+  scale: 1.06;
+}
+
+.dash-soon-badge {
+  grid-area: cta;
+  justify-self: end;
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  border: 2px dashed var(--text-soft);
+  border-radius: 999px;
+  padding-inline: 20px;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  rotate: -4deg;
+}
+
+@media (min-width: 1024px) {
+  .dash-soon-badge {
+    justify-self: start;
+    margin-top: 12px;
+    height: 48px;
+    font-size: 1.75rem;
+  }
+}
+
 .dash-card::after {
   content: "";
   position: absolute;

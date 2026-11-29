@@ -14,8 +14,10 @@ describe("Dashboard", () => {
     expect(screen.getByRole("heading", { name: "Filmy" })).toBeInTheDocument();
     expect(screen.getByText(`Seans #${number}`, { exact: false })).toBeInTheDocument();
     expect(screen.getByText(`Sesja #${number}`, { exact: false })).toBeInTheDocument();
-    expect(screen.getAllByText("Dzisiejsza zagadka czeka")).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Zagraj: Muzyka" })).toHaveAttribute("href", "/music");
+    expect(screen.getAllByText("Dzisiejsza zagadka czeka")).toHaveLength(2);
+    const music = screen.getByRole("article", { name: "Muzyka: wkrótce" });
+    expect(music).toHaveTextContent("Soon");
+    expect(screen.queryByRole("link", { name: /Muzyka/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toHaveAttribute("href", "/movies");
     expect(screen.getByRole("link", { name: "Zagraj: Gry" })).toHaveAttribute("href", "/games");
     expect(screen.getByRole("link", { name: "Archiwum: Gry" })).toHaveAttribute("href", "/archive/games");
@@ -78,11 +80,9 @@ describe("DaySummary", () => {
       recorded: true,
     });
     render(<Dashboard />);
-    expect(screen.getByRole("region", { name: "Podsumowanie dnia" })).toHaveTextContent("Trafione: 2 z 3");
+    expect(screen.getByRole("region", { name: "Podsumowanie dnia" })).toHaveTextContent("Trafione: 1 z 2");
     await user.click(screen.getByRole("button", { name: "Kopiuj wszystkie wyniki" }));
-    expect(writeText).toHaveBeenCalledWith(
-      `pojednej.com #${number}\n🎬 🟩 ⬛ ⬛ ⬛ ⬛ ⬛\n🎮 ⬜ ⬜ ⬜ ⬜ ⬜ ⬜\n🎵 🟥 🟩 ⬛ ⬛ ⬛ ⬛`,
-    );
+    expect(writeText).toHaveBeenCalledWith(`pojednej.com #${number}\n🎬 🟩 ⬛ ⬛ ⬛ ⬛ ⬛\n🎮 ⬜ ⬜ ⬜ ⬜ ⬜ ⬜`);
     expect(screen.getByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
   });
 });

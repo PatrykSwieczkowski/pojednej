@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "./lib/admin/session";
-import { isMode, isPuzzleNumber } from "./lib/modes";
+import { isMode, isPuzzleNumber, isReleased } from "./lib/modes";
 
 const METADATA_IMAGES = new Set(["opengraph-image", "twitter-image"]);
 
@@ -22,6 +22,9 @@ function notFound(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const [, first, second] = pathname.split("/");
+  const mode = first === "archive" ? second : first;
+  if (first !== "admin" && isMode(mode) && !isReleased(mode)) return NextResponse.redirect(new URL("/", request.url));
   if (pathname.startsWith("/archive")) {
     return invalidArchivePath(pathname) ? notFound(request) : NextResponse.next();
   }
@@ -34,5 +37,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/archive/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/archive/:path*", "/music"],
 };

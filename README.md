@@ -166,6 +166,8 @@ Fonty Big Shoulders i Atkinson Hyperlegible Next w `assets/fonts` (używane w ob
 
 ## Muzyka i teksty piosenek
 
+Tryb Muzyka nie jest jeszcze wypuszczony. Na pulpicie ma rozmyty kafelek z napisem „Soon”, a wejście na `/music` i `/archive/music` przekierowuje na stronę główną. Muzyka nie pojawia się też w mapie strony, statystykach, podsumowaniu dnia ani w linku do następnej zagadki. Panel admina działa normalnie, więc zagadki muzyczne można przygotowywać zawczasu. Żeby wypuścić tryb, usuń `"music"` z `UPCOMING_MODES` w `lib/modes.ts`.
+
 Zagadka muzyczna to 6 linijek tekstu od najtrudniejszej do najłatwiejszej, wpisywanych w panelu admina. Teksty piosenek są chronione prawem autorskim, więc wpisuj tylko krótkie cytaty i sprawdź, czy masz prawo ich używać. Baza `data/music.json` zawiera tylko tytuł, rok i wykonawcę. Przykładowe zagadki z seeda mają linijki zastępcze, a nie prawdziwe teksty.
 
 ## Podpowiedzi za reklamę

@@ -73,7 +73,6 @@ for (const [name, path] of [
   ["dashboard", "/"],
   ["movies", "/movies"],
   ["games", "/games"],
-  ["music", "/music"],
   ["archive", "/archive/movies"],
   ["admin login", "/admin/login"],
 ] as const) {

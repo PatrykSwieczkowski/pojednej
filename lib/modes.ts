@@ -4,6 +4,14 @@ export function isMode(value: string | undefined): value is Mode {
   return value === "movies" || value === "games" || value === "music";
 }
 
+export const UPCOMING_MODES: ReadonlySet<Mode> = new Set<Mode>(["music"]);
+
+export function isReleased(mode: Mode) {
+  return !UPCOMING_MODES.has(mode);
+}
+
+export const RELEASED_MODES = (["movies", "games", "music"] as Mode[]).filter(isReleased);
+
 export function isPuzzleNumber(value: string | undefined) {
   return value !== undefined && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }

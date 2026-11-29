@@ -7,7 +7,7 @@ import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } f
 import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Attempt, type GameState } from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
-import { MODES } from "@/lib/modes";
+import { MODES, RELEASED_MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
@@ -228,7 +228,7 @@ export function Game({
   const share = shareText(mode, number, game, archive);
   const nextMode =
     FEATURES.nextMode && !archive && status !== "playing"
-      ? (["movies", "games", "music"] as Mode[]).find((other) => {
+      ? RELEASED_MODES.find((other) => {
           const played = playedState(other, date);
           return other !== mode && played?.status !== "won" && played?.status !== "lost";
         })

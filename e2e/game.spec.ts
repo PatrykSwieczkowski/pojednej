@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isReleased } from "../lib/modes";
 import { exact, guess, openGame, revealAnswer, skip, skipHelp } from "./helpers";
 
 test("shows how to play on the first visit only", async ({ page }) => {
@@ -124,7 +125,18 @@ test("the logo leads to a dashboard with both puzzles and today's result", async
   await expect(page.locator("figure img").first()).toBeVisible();
 });
 
+test("music stays closed with a soon tile until it is released", async ({ page }) => {
+  test.skip(isReleased("music"), "music is released");
+  await skipHelp(page);
+  await page.goto("/music");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("article", { name: "Muzyka: wkrótce" })).toContainText("Soon");
+  await page.goto("/archive/music");
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("music reveals one more lyric line after each skip and shows the song with its artist", async ({ page }) => {
+  test.skip(!isReleased("music"), "music is not released yet");
   await skipHelp(page);
   await page.goto("/music");
   const lines = page.locator(".lyrics-sheet li.animate-row");

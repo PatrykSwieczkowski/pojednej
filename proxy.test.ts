@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("admin proxy", () => {
   it("guards every admin route", () => {
-    expect(config.matcher).toEqual(["/admin", "/admin/:path*", "/archive/:path*"]);
+    expect(config.matcher).toEqual(["/admin", "/admin/:path*", "/archive/:path*", "/music"]);
   });
 
   it("lets the login page through", async () => {
@@ -47,6 +47,17 @@ describe("admin proxy", () => {
     expect((await proxy(request("/admin/puzzles/seriale", token))).status).toBe(404);
     expect((await proxy(request("/admin/titles/seriale/x", token))).status).toBe(404);
     expect((await proxy(request("/admin/puzzles/movies/abc", token))).status).toBe(200);
+  });
+});
+
+describe("upcoming modes", () => {
+  it("sends players back to the dashboard until music is released", async () => {
+    for (const path of ["/music", "/archive/music", "/archive/music/3"]) {
+      expect((await proxy(request(path))).headers.get("location"), path).toBe("http://localhost:3000/");
+    }
+    const token = await createSessionToken(SECRET);
+    expect((await proxy(request("/admin/puzzles/music", token))).headers.get("location")).toBeNull();
+    expect((await proxy(request("/archive/games/3"))).headers.get("location")).toBeNull();
   });
 });
 

@@ -116,9 +116,10 @@ describe("app shell", () => {
     expect(screen.getByRole("heading", { name: "Gry" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Statystyki" }));
     expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Muzyka" }));
-    expect(screen.getByRole("dialog", { name: "Statystyki: Muzyka" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Muzyka" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Muzyka" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Gry" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Gry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gry" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders a skeleton placeholder", async () => {

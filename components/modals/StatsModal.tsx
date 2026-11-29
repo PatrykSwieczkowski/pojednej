@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MAX_ATTEMPTS, visibleStreak, winRate } from "@/lib/game";
 import { warsawDate, puzzleNumber } from "@/lib/date";
-import { MODES } from "@/lib/modes";
+import { MODES, RELEASED_MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { loadStats, playedState } from "@/lib/storage";
 import { Modal } from "./Modal";
@@ -42,7 +42,7 @@ export function StatsModal({
       <div data-mode={mode}>
         {switchable && (
           <div role="group" aria-label="Tryb statystyk" className="mb-5 flex gap-2">
-            {(Object.keys(MODES) as Mode[]).map((key) => (
+            {RELEASED_MODES.map((key) => (
               <button
                 key={key}
                 type="button"
