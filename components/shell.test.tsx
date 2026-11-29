@@ -108,6 +108,14 @@ describe("app shell", () => {
     expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
   });
 
+  it("renders the higher or lower game in a dark page", async () => {
+    window.localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true }));
+    const { DuelPage } = await import("./AppShell");
+    const { container } = render(<DuelPage pool={[]} />);
+    expect(container.firstElementChild).toHaveClass("duel-page");
+    expect(screen.getByRole("heading", { name: "Wyżej czy niżej" })).toBeInTheDocument();
+  });
+
   it("renders the dashboard on the home page", async () => {
     window.localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true }));
     const { HomePage } = await import("./AppShell");

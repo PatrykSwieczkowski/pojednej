@@ -21,6 +21,7 @@ describe("Dashboard", () => {
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toHaveAttribute("href", "/movies");
     expect(screen.getByRole("link", { name: "Zagraj: Gry" })).toHaveAttribute("href", "/games");
     expect(screen.getByRole("link", { name: "Archiwum: Gry" })).toHaveAttribute("href", "/archive/games");
+    expect(screen.getByRole("link", { name: /Wyżej czy niżej/ })).toHaveAttribute("href", "/movies/higher-lower");
     expect(screen.getByRole("timer")).toHaveTextContent(/^\d{2}:\d{2}:\d{2}$/);
   });
 

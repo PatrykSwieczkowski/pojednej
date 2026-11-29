@@ -3,9 +3,11 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { dateForNumber, warsawDate } from "@/lib/date";
 import { useMounted } from "@/lib/hooks";
+import type { DuelMovie } from "@/lib/duel";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
+import { Duel } from "./duel/Duel";
 import { CinemaHall } from "./game/CinemaHall";
 import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
@@ -21,11 +23,13 @@ function Shell({
   mode,
   fit = false,
   fill = false,
+  className,
   children,
 }: {
   mode?: Mode;
   fit?: boolean;
   fill?: boolean;
+  className?: string;
   children: (open: (panel: Panel) => void) => ReactNode;
 }) {
   const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
@@ -38,7 +42,12 @@ function Shell({
   return (
     <div
       data-mode={mode}
-      className={fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh"}
+      className={[
+        fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <div className={fit ? "scene-header" : undefined}>
         <SiteHeader
@@ -81,6 +90,15 @@ export function DailyPage({ mode }: { mode: Mode }) {
 export function ArchiveListPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
   return <Shell mode={mode}>{() => (mounted ? <ArchiveList mode={mode} /> : null)}</Shell>;
+}
+
+export function DuelPage({ pool }: { pool: DuelMovie[] }) {
+  const mounted = useMounted();
+  return (
+    <Shell mode="movies" className="duel-page">
+      {() => (mounted ? <Duel pool={pool} /> : null)}
+    </Shell>
+  );
 }
 
 export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }) {
