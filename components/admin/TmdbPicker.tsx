@@ -53,7 +53,10 @@ export function TmdbPicker({
     setMovie(result.data);
     setSelected([]);
     setEmpty(result.data === null);
-    if (result.data) onClues({ studio: result.data.studio, director: result.data.director });
+    if (!result.data) return;
+    onClues({ studio: result.data.studio, director: result.data.director });
+    const poster = result.data.poster;
+    if (poster && !hasPoster) await add(async () => onPoster(await download(poster, "tmdb-plakat.jpg")));
   };
 
   const toggle = (path: string) =>
@@ -65,7 +68,7 @@ export function TmdbPicker({
           : current,
     );
 
-  const add = async (work: () => Promise<void>) => {
+  async function add(work: () => Promise<void>) {
     setState("adding");
     setError(null);
     try {
@@ -75,7 +78,7 @@ export function TmdbPicker({
     } finally {
       setState("idle");
     }
-  };
+  }
 
   const addFrames = () =>
     add(async () => {

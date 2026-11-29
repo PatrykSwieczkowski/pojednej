@@ -247,6 +247,11 @@ describe("PuzzleEditor", () => {
     expect(await screen.findByText(/Znaleziono:/)).toHaveTextContent(
       "Matrix (1999), Warner Bros., reż. Lana Wachowski",
     );
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenLastCalledWith("https://image.tmdb.org/t/p/w1280/p.jpg");
+    expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Usuń Plakat" }));
+    expect(await screen.findByRole("button", { name: "Użyj plakatu z TMDB" })).toBeInTheDocument();
     expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
     expect(screen.getByLabelText("Reżyseria")).toHaveValue("Ktoś");
     await user.click(screen.getByRole("button", { name: "Kadr z TMDB 2" }));
@@ -254,13 +259,13 @@ describe("PuzzleEditor", () => {
     await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
     await user.click(screen.getByRole("button", { name: "Kadr z TMDB 3" }));
     await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (2)" }));
-    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(2));
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(3));
+    expect(fetchMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
       "https://image.tmdb.org/t/p/w1280/b.jpg",
       "https://image.tmdb.org/t/p/w1280/c.jpg",
     ]);
     await user.click(screen.getByRole("button", { name: "Użyj plakatu z TMDB" }));
-    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(4));
     expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
     fetchMock.mockResolvedValue({ ok: false, blob: async () => new Blob() });
     await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
