@@ -20,14 +20,14 @@ export function HintBoard({
   const next = labels[unlocked.length];
   if (!next && unlocked.length === 0) return null;
   return (
-    <div className="hint-board">
+    <div className="hint-board" role="group" aria-label="Podpowiedzi">
       {unlocked.map((hint) => (
-        <p key={hint.label} className="cinema-note cinema-hint">
+        <p key={hint.label} className="hint-chip">
           {hint.label}: <span className="font-bold">{hint.value}</span>
         </p>
       ))}
       {next && (
-        <button type="button" className="cinema-note hint-button" onClick={onUnlock} disabled={busy}>
+        <button type="button" className="hint-chip hint-button" onClick={onUnlock} disabled={busy}>
           <Lightbulb aria-hidden="true" size={14} />
           <span>
             {busy ? "Wczytuję reklamę" : `Podpowiedź: ${next.toLowerCase()}`}

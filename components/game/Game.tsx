@@ -182,6 +182,7 @@ export function Game({
   const unlocked = game.hints ?? [];
   const hintLabels = puzzle?.hints ?? [];
   const nextHint = hintLabels[unlocked.length];
+  const showHints = FEATURES.adHints && status === "playing" && (hintLabels.length > 0 || unlocked.length > 0);
 
   const revealHint = async () => {
     setAdOpen(false);
@@ -240,7 +241,11 @@ export function Game({
   return (
     <div
       className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
-        status === "playing" ? "pb-[5.25rem] sm:pb-[5.75rem]" : "pb-[13rem] sm:pb-[15rem]"
+        status !== "playing"
+          ? "pb-[13rem] sm:pb-[15rem]"
+          : showHints
+            ? "game-hints pb-[8rem] sm:pb-[8.5rem]"
+            : "pb-[5.25rem] sm:pb-[5.75rem]"
       }`}
     >
       <h1 className="sr-only">
@@ -249,11 +254,6 @@ export function Game({
       <CinemaHall
         scene={SCENE[mode]}
         lights={status === "playing" ? "dim" : "up"}
-        hints={
-          FEATURES.adHints && status === "playing" ? (
-            <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />
-          ) : undefined
-        }
         note={
           loading && slow
             ? "Wolne połączenie, wciąż wczytuję zagadkę"
@@ -296,6 +296,7 @@ export function Game({
         }
       />
       <div className="answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+        {showHints && <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />}
         {status === "playing" ? (
           <GuessInput
             titles={titles}
