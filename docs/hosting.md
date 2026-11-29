@@ -63,9 +63,13 @@ Wynik na laptopie z lokalnym backendem Convex: 3000 graczy, 400 jednocześnie, 4
 1. Convex: utwórz projekt produkcyjny i wdroż funkcje razem ze schematem i zadaniem w tle: `npx convex deploy`.
 2. Ustaw sekret panelu: `npx convex env set ADMIN_SECRET <długi-losowy-ciąg> --prod`.
 3. Wypełnij bazę tytułów: `npx convex run seed:run --prod`. Seed dodaje też po trzy przykładowe zagadki na tryb z kadrami zastępczymi. Na produkcji usuń je w panelu admina albo od razu zaplanuj prawdziwe zagadki na te dni.
-4. Vercel: zaimportuj repozytorium i ustaw zmienne `NEXT_PUBLIC_CONVEX_URL` (adres produkcyjnego Convex), `NEXT_PUBLIC_SITE_URL` (`https://pojednej.com`), `ADMIN_PASSWORD` i ten sam `ADMIN_SECRET`. Żeby funkcje Convex wdrażały się razem ze stroną, ustaw `CONVEX_DEPLOY_KEY` i komendę budowania `npx convex deploy --cmd 'npm run build'`.
+4. Vercel: zaimportuj repozytorium i ustaw zmienne `NEXT_PUBLIC_CONVEX_URL` (adres produkcyjnego Convex), `NEXT_PUBLIC_SITE_URL` (`https://pojednej.com`), `ADMIN_PASSWORD` i ten sam `ADMIN_SECRET`. Żeby funkcje Convex wdrażały się razem ze stroną, dodaj `CONVEX_DEPLOY_KEY` (tylko dla środowiska Production). Komendę budowania ustawia już `vercel.json`.
 5. Podepnij domenę pojednej.com w Vercelu.
 6. Zaplanuj zagadki co najmniej na tydzień do przodu. Pulpit panelu pokazuje puste dni na czerwono.
+
+## Wdrożenie jednym mergem
+
+`vercel.json` ustawia komendę budowania: na produkcji z ustawionym `CONVEX_DEPLOY_KEY` najpierw wdraża funkcje i schemat Convex (`npx convex deploy`), a potem buduje stronę z adresem produkcyjnego Convex. Bez klucza, w podglądach PR i lokalnie robi zwykły `npm run build`. Klucz tworzy się w panelu Convex: projekt, wdrożenie Production, Settings, Generate Production Deploy Key. W Vercelu dodaj go w Settings, Environment Variables jako `CONVEX_DEPLOY_KEY` tylko dla środowiska Production. Od tej chwili każdy merge do `main` wdraża i Convex, i stronę. Jeśli wdrożenie Convex się nie uda (na przykład schemat nie pasuje do danych), Vercel przerwie build i zostawi poprzednią wersję strony.
 
 ## Szczyt o północy
 
