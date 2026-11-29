@@ -2,7 +2,8 @@
 
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
-import type { StockMatch, StockQuery } from "@/lib/admin/stock";
+import { mergeStock, type StockMatch, type StockQuery } from "@/lib/admin/stock";
+import { findSteamGame } from "@/lib/admin/steam";
 import { findMovie, movieToStock } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
@@ -183,18 +184,20 @@ export async function findStock(mode: Mode, query: StockQuery): Promise<Result<S
     if (mode === "games") {
       const clientId = process.env.IGDB_CLIENT_ID?.trim();
       const secret = process.env.IGDB_CLIENT_SECRET?.trim();
-      if (!clientId || !secret) {
-        return {
-          ok: false,
-          error:
-            "Brak danych IGDB. Dodaj IGDB_CLIENT_ID i IGDB_CLIENT_SECRET do pliku .env.local (darmowa aplikacja: dev.twitch.tv/console).",
-        };
-      }
-      return { ok: true, data: await findGame(clientId, secret, query) };
+      const [igdb, steam] = await Promise.allSettled([
+        clientId && secret ? findGame(clientId, secret, query) : Promise.resolve(null),
+        findSteamGame(query),
+      ]);
+      if (igdb.status === "rejected" && steam.status === "rejected") throw igdb.reason;
+      const fromIgdb = igdb.status === "fulfilled" ? igdb.value : null;
+      const fromSteam = steam.status === "fulfilled" ? steam.value : null;
+      if (igdb.status === "rejected" && !fromSteam) throw igdb.reason;
+      if (steam.status === "rejected" && !fromIgdb) throw steam.reason;
+      return { ok: true, data: mergeStock(fromIgdb, fromSteam) };
     }
     return { ok: false, error: "Ten tryb nie ma zewnętrznego źródła obrazów." };
   } catch (error) {
-    const message = error instanceof Error && /^(TMDB|IGDB)/.test(error.message) ? error.message : null;
+    const message = error instanceof Error && /^(TMDB|IGDB|Steam)/.test(error.message) ? error.message : null;
     return { ok: false, error: message ?? "Nie udało się połączyć z zewnętrzną bazą. Spróbuj ponownie za chwilę." };
   }
 }

@@ -229,12 +229,12 @@ describe("PuzzleEditor", () => {
     render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
     await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
     await user.click(screen.getByRole("button", { name: /Hades/ }));
-    await user.click(screen.getByRole("button", { name: "Pobierz zrzuty z IGDB" }));
-    expect(await screen.findByText("IGDB nie ma zrzutów dla tej gry.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pobierz zrzuty z IGDB i Steama" }));
+    expect(await screen.findByText("IGDB i Steam nie mają zrzutów dla tej gry.")).toBeInTheDocument();
     expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
     expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
     expect(screen.getByLabelText("Gatunek")).toHaveValue("Roguelike");
-    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com.")).toBeInTheDocument();
+    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.")).toBeInTheDocument();
   });
 
   it("fills frames, the poster and hints from TMDB", async () => {
