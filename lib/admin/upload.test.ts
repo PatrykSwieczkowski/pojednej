@@ -59,6 +59,32 @@ describe("toWebp", () => {
   });
 });
 
+describe("cropBottom", () => {
+  it("cuts the bottom strip where publishers put their logo", async () => {
+    const { cropBottom } = await import("./upload");
+    const jpeg = new Blob([new Uint8Array(4)], { type: "image/jpeg" });
+    const context = mockCanvas(jpeg);
+    const cropped = await cropBottom(png());
+    expect(cropped.name).toBe("kadr.png");
+    expect(cropped.type).toBe("image/jpeg");
+    expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 3840, 1901, 0, 0, 3840, 1901);
+  });
+
+  it("keeps the original when cropping is not possible", async () => {
+    const { cropBottom } = await import("./upload");
+    const original = png();
+    mockCanvas(null);
+    expect(await cropBottom(original)).toBe(original);
+    vi.mocked(globalThis.createImageBitmap).mockRejectedValueOnce(new Error("broken"));
+    expect(await cropBottom(original)).toBe(original);
+    vi.restoreAllMocks();
+    vi.spyOn(document, "createElement").mockImplementation(
+      () => ({ getContext: () => null }) as unknown as HTMLCanvasElement,
+    );
+    expect(await cropBottom(original)).toBe(original);
+  });
+});
+
 describe("uploadImage", () => {
   it("uploads to the Convex upload URL and returns the storage id", async () => {
     const { uploadImage } = await import("./upload");

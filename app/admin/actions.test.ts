@@ -215,6 +215,45 @@ describe("findStock", () => {
       data: { title: "Matrix" },
     });
     expect(await findStock("games", { title: "Hades" })).toMatchObject({ ok: true, data: { title: "Hades" } });
+    const steamShot = "https://shared.akamai.steamstatic.com/full/s.jpg";
+    fetcher.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "HEAD") return Promise.resolve(new Response(null, { status: 404 }));
+      if (url.includes("oauth2")) {
+        return Promise.resolve(new Response(JSON.stringify({ access_token: "t", expires_in: 3600 })));
+      }
+      if (url.includes("storesearch")) {
+        return Promise.resolve(new Response(JSON.stringify({ items: [{ id: 5, name: "Hades", type: "app" }] })));
+      }
+      if (url.includes("appdetails")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              5: {
+                success: true,
+                data: {
+                  type: "game",
+                  name: "Hades",
+                  screenshots: [{ path_thumbnail: steamShot, path_full: steamShot }],
+                },
+              },
+            }),
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify([
+            { id: 2, name: "Hades", screenshots: [{ image_id: "abc" }], genres: [{ name: "Roguelike" }] },
+          ]),
+        ),
+      );
+    });
+    const both = await findStock("games", { title: "Hades" });
+    expect(both).toMatchObject({ ok: true, data: { clues: { genre: "Roguelike" } } });
+    expect(both.ok && both.data?.stills.map((still) => still.full)).toEqual([
+      steamShot,
+      "https://images.igdb.com/igdb/image/upload/t_1080p/abc.jpg",
+    ]);
     fetcher.mockImplementation((url: string) =>
       Promise.resolve(
         url.includes("oauth2")

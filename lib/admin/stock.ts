@@ -29,7 +29,7 @@ export const STOCK_SOURCES = {
     poster: "Użyj okładki gry",
     missing: "Ani IGDB, ani Steam nie znają tego tytułu. Wgraj zrzuty ręcznie.",
     empty: "IGDB i Steam nie mają zrzutów dla tej gry.",
-    order: "To zrzuty z rozgrywki: najpierw z IGDB, potem ze Steama.",
+    order: "To zrzuty z rozgrywki: najpierw ze Steama (zwykle bez znaku wodnego), potem z IGDB.",
     credit: "Dane i zrzuty ekranu pochodzą z IGDB.com i ze sklepu Steam.",
   },
 } as const;
