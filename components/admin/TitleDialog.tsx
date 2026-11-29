@@ -23,6 +23,7 @@ export type EditableTitle = {
   originalTitle?: string;
   year?: number;
   platform?: string;
+  artist?: string;
 };
 
 export function TitleDialog({
@@ -52,6 +53,7 @@ export function TitleDialog({
       originalTitle: String(form.get("originalTitle") ?? ""),
       year: Number(form.get("year")),
       platform: mode === "games" ? String(form.get("platform") ?? "") : undefined,
+      artist: mode === "music" ? String(form.get("artist") ?? "") : undefined,
     });
     setBusy(false);
     if (!result.ok) {
@@ -102,6 +104,18 @@ export function TitleDialog({
                 required
               />
             </div>
+            {mode === "music" && (
+              <div className="space-y-2">
+                <Label htmlFor="title-artist">Wykonawca</Label>
+                <Input
+                  id="title-artist"
+                  name="artist"
+                  defaultValue={initial?.artist}
+                  placeholder="np. Queen"
+                  required
+                />
+              </div>
+            )}
             {mode === "games" && (
               <div className="space-y-2">
                 <Label htmlFor="title-platform">Platforma</Label>

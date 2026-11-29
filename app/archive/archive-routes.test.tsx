@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import NotFound from "../not-found";
 import ArchiveGameRoutePage from "./[mode]/[number]/page";
-import ArchivePage, { generateStaticParams } from "./[mode]/page";
+import ArchivePage, { generateMetadata, generateStaticParams } from "./[mode]/page";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -28,8 +28,18 @@ async function resolve(element: React.ReactElement) {
 }
 
 describe("archive routes", () => {
-  it("prerenders both modes", () => {
-    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }]);
+  it("describes each archive for search engines and link previews", async () => {
+    const meta = (mode: string) => generateMetadata({ params: Promise.resolve({ mode }) } as never);
+    const games = await meta("games");
+    expect(games.title).toBe("Archiwum: Gry");
+    expect(games.alternates?.canonical).toBe("/archive/games");
+    expect(games.openGraph).toMatchObject({ url: "/archive/games", locale: "pl_PL", title: "Archiwum: Gry" });
+    expect((await meta("movies")).description).toContain("filmowe");
+    expect(await meta("seriale")).toEqual({});
+  });
+
+  it("prerenders every mode", () => {
+    expect(generateStaticParams()).toEqual([{ mode: "movies" }, { mode: "games" }, { mode: "music" }]);
   });
 
   it("renders the archive list for a valid mode", async () => {
@@ -56,6 +66,6 @@ describe("archive routes", () => {
   it("shows a Polish not found page", () => {
     render(<NotFound />);
     expect(screen.getByRole("heading", { name: "Nie ma takiego seansu" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dzisiejszy seans" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Dzisiejsze zagadki" })).toHaveAttribute("href", "/");
   });
 });

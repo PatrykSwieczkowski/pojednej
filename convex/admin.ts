@@ -3,8 +3,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { modeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
+import { cleanClues } from "../lib/hints";
 
 const FRAME_COUNT = 6;
+const LINE_LIMIT = 160;
 
 function sameText(a: string, b: string) {
   let difference = a.length ^ b.length;
@@ -33,13 +35,24 @@ function summary(puzzle: Doc<"puzzles">, title: Doc<"titles"> | null, today: str
     mode: puzzle.mode,
     date: puzzle.date,
     number: puzzleNumber(puzzle.date),
+    titleId: puzzle.titleId as string,
     title: title?.title ?? "Brak tytułu",
     year: title?.year ?? null,
-    frameCount: puzzle.frames.length,
+    frameCount: puzzle.mode === "music" ? (puzzle.lines?.length ?? 0) : puzzle.frames.length,
     hasPoster: Boolean(puzzle.poster),
     sample: puzzle.sample ?? false,
     published: puzzle.date <= today,
   };
+}
+
+async function playerCounts(ctx: QueryCtx, puzzleId: Id<"puzzles">) {
+  const rows = await ctx.db
+    .query("puzzleStats")
+    .withIndex("by_puzzle", (q) => q.eq("puzzleId", puzzleId))
+    .collect();
+  const players = rows.reduce((sum, row) => sum + row.counts.reduce((a, b) => a + b, 0), 0);
+  const solved = rows.reduce((sum, row) => sum + row.counts.slice(0, 6).reduce((a, b) => a + b, 0), 0);
+  return { players, solvedPercent: players ? Math.round((solved / players) * 100) : null };
 }
 
 export const overview = query({
@@ -61,7 +74,7 @@ export const overview = query({
         dates: [...dates].filter((date) => date >= today).sort(),
       };
     };
-    return { today, movies: byMode("movies"), games: byMode("games") };
+    return { today, movies: byMode("movies"), games: byMode("games"), music: byMode("music") };
   },
 });
 
@@ -75,7 +88,12 @@ export const listPuzzles = query({
       .withIndex("by_mode_date", (q) => q.eq("mode", mode))
       .order("desc")
       .collect();
-    return await Promise.all(puzzles.map(async (puzzle) => summary(puzzle, await ctx.db.get(puzzle.titleId), today)));
+    return await Promise.all(
+      puzzles.map(async (puzzle) => ({
+        ...summary(puzzle, await ctx.db.get(puzzle.titleId), today),
+        ...(await playerCounts(ctx, puzzle._id)),
+      })),
+    );
   },
 });
 
@@ -90,6 +108,8 @@ export const getPuzzle = query({
       ...summary(puzzle, title, warsawDate(new Date())),
       titleId: puzzle.titleId,
       frames: await Promise.all(puzzle.frames.map((frame) => storageUrl(ctx, frame))),
+      lines: puzzle.lines ?? [],
+      clues: puzzle.clues ?? {},
       poster: await storageUrl(ctx, puzzle.poster),
     };
   },
@@ -102,6 +122,17 @@ export const generateUploadUrl = mutation({
     return await ctx.storage.generateUploadUrl();
   },
 });
+
+function cleanLines(lines: string[] | undefined) {
+  const clean = (lines ?? []).map((line) => line.trim());
+  if (clean.length !== FRAME_COUNT || clean.some((line) => !line)) {
+    throw new ConvexError("Zagadka muzyczna musi mieć dokładnie 6 linijek tekstu.");
+  }
+  if (clean.some((line) => line.length > LINE_LIMIT)) {
+    throw new ConvexError(`Linijka może mieć najwyżej ${LINE_LIMIT} znaków.`);
+  }
+  return clean;
+}
 
 async function removeFiles(ctx: MutationCtx, files: (Id<"_storage"> | undefined)[]) {
   for (const file of files) {
@@ -117,13 +148,24 @@ export const savePuzzle = mutation({
     date: v.string(),
     titleId: v.id("titles"),
     frames: v.array(v.id("_storage")),
+    lines: v.optional(v.array(v.string())),
+    clues: v.optional(v.record(v.string(), v.string())),
     poster: v.optional(v.id("_storage")),
   },
-  handler: async (ctx, { secret, id, ...data }) => {
+  handler: async (ctx, { secret, id, ...input }) => {
     assertSecret(secret);
+    const data = {
+      ...input,
+      lines: input.mode === "music" ? cleanLines(input.lines) : undefined,
+      clues: cleanClues(input.mode, input.clues),
+    };
     if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");
-    if (data.frames.length !== FRAME_COUNT) throw new ConvexError("Zagadka musi mieć dokładnie 6 kadrów.");
-    if (new Set(data.frames).size !== FRAME_COUNT) throw new ConvexError("Każdy kadr musi być innym plikiem.");
+    if (data.mode === "music") {
+      if (data.frames.length > 0) throw new ConvexError("Zagadka muzyczna nie ma kadrów, tylko linijki tekstu.");
+    } else {
+      if (data.frames.length !== FRAME_COUNT) throw new ConvexError("Zagadka musi mieć dokładnie 6 kadrów.");
+      if (new Set(data.frames).size !== FRAME_COUNT) throw new ConvexError("Każdy kadr musi być innym plikiem.");
+    }
     const title = await ctx.db.get(data.titleId);
     if (!title || title.mode !== data.mode) throw new ConvexError("Wybierz tytuł z tego samego trybu.");
     const taken = await ctx.db
@@ -193,6 +235,7 @@ export const listTitles = query({
         originalTitle: title.originalTitle,
         year: title.year,
         platform: title.platform,
+        artist: title.artist,
         puzzles: usage.get(title._id) ?? 0,
       }))
       .sort((a, b) => a.title.localeCompare(b.title, "pl"));
@@ -204,9 +247,16 @@ const titleFields = {
   originalTitle: v.optional(v.string()),
   year: v.number(),
   platform: v.optional(v.string()),
+  artist: v.optional(v.string()),
 };
 
-function cleanTitle(fields: { title: string; originalTitle?: string; year: number; platform?: string }) {
+function cleanTitle(fields: {
+  title: string;
+  originalTitle?: string;
+  year: number;
+  platform?: string;
+  artist?: string;
+}) {
   const title = fields.title.trim();
   if (!title) throw new ConvexError("Podaj tytuł.");
   if (!Number.isInteger(fields.year) || fields.year < 1880 || fields.year > 2100) {
@@ -214,11 +264,13 @@ function cleanTitle(fields: { title: string; originalTitle?: string; year: numbe
   }
   const originalTitle = fields.originalTitle?.trim();
   const platform = fields.platform?.trim();
+  const artist = fields.artist?.trim();
   return {
     title,
     year: fields.year,
     originalTitle: originalTitle && originalTitle !== title ? originalTitle : undefined,
     platform: platform || undefined,
+    artist: artist || undefined,
   };
 }
 
@@ -239,6 +291,29 @@ export const saveTitle = mutation({
     if (!existing) throw new ConvexError("Ten tytuł już nie istnieje.");
     await ctx.db.replace(id, { mode: existing.mode, ...clean });
     return id;
+  },
+});
+
+export const importTitles = mutation({
+  args: { secret: v.string(), mode: modeValidator, titles: v.array(v.object(titleFields)) },
+  handler: async (ctx, { secret, mode, titles }) => {
+    assertSecret(secret);
+    if (titles.length > 500) throw new ConvexError("Jednorazowo można dodać najwyżej 500 tytułów.");
+    const existing = await ctx.db
+      .query("titles")
+      .withIndex("by_mode", (q) => q.eq("mode", mode))
+      .collect();
+    const seen = new Set(existing.map((row) => `${row.title}|${row.year}`));
+    let added = 0;
+    for (const fields of titles) {
+      const clean = cleanTitle(fields);
+      const key = `${clean.title}|${clean.year}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      await ctx.db.insert("titles", { mode, ...clean });
+      added++;
+    }
+    return { added, skipped: titles.length - added };
   },
 });
 

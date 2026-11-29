@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["lib/**", "components/**", "convex/**", "app/**", "hooks/**", "proxy.ts"],
+      include: ["lib/**", "components/**", "convex/**", "app/**", "hooks/**", "proxy.ts", "e2e/global-setup.ts"],
       exclude: ["**/*.test.*", "convex/_generated/**"],
       reporter: ["text", "html"],
     },
@@ -21,7 +21,13 @@ export default defineConfig({
           name: "app",
           environment: "jsdom",
           setupFiles: ["./vitest.setup.ts"],
-          include: ["lib/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}", "app/**/*.test.{ts,tsx}", "*.test.ts"],
+          include: [
+            "lib/**/*.test.{ts,tsx}",
+            "components/**/*.test.{ts,tsx}",
+            "app/**/*.test.{ts,tsx}",
+            "*.test.ts",
+            "e2e/**/*.test.ts",
+          ],
         },
       },
       {

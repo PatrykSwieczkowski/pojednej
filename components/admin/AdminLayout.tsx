@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Clapperboard, Gamepad2, LayoutDashboard, Library, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Clapperboard, Gamepad2, LayoutDashboard, Library, LogOut, Moon, Music, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,6 +25,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Logo } from "@/components/Logo";
 import { useMounted } from "@/lib/hooks";
 import { applySettings, loadSettings, saveSettings } from "@/lib/storage";
 
@@ -37,6 +38,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     items: [
       { title: "Filmy", href: "/admin/puzzles/movies", icon: Clapperboard },
       { title: "Gry", href: "/admin/puzzles/games", icon: Gamepad2 },
+      { title: "Muzyka", href: "/admin/puzzles/music", icon: Music },
     ],
   },
   {
@@ -44,6 +46,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     items: [
       { title: "Tytuły filmów", href: "/admin/titles/movies", icon: Library },
       { title: "Tytuły gier", href: "/admin/titles/games", icon: Library },
+      { title: "Piosenki", href: "/admin/titles/music", icon: Library },
     ],
   },
 ];
@@ -116,11 +119,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   className="hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center"
                 >
                   <Link href="/admin" aria-label="pojednej.com, panel administratora">
-                    <span className="font-display text-[1.75rem] leading-none font-black tracking-[-0.02em] group-data-[collapsible=icon]:hidden">
-                      pojednej
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      <Logo className="text-[1.5rem]" />
                     </span>
-                    <span className="hidden font-display text-2xl leading-none font-black text-primary group-data-[collapsible=icon]:block">
-                      p
+                    <span className="hidden group-data-[collapsible=icon]:block">
+                      <Logo short className="text-[1.375rem]" />
                     </span>
                   </Link>
                 </SidebarMenuButton>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addAttempt,
+  dailyShareText,
   emptyGame,
   emptyStats,
   hasGuessed,
@@ -102,5 +103,11 @@ describe("shareText", () => {
     expect(shareText("games", 3, play(skip, correct("c")), true)).toBe(
       "pojednej.com 🎮 #3 (archiwum)\n⬜ 🟩 ⬛ ⬛ ⬛ ⬛",
     );
+  });
+
+  it("counts the hints that were used", () => {
+    const game = { ...play(correct("c")), hints: [{ label: "Studio", value: "Pixar" }] };
+    expect(shareText("movies", 3, game)).toBe("pojednej.com 🎬 #3\n🟩 ⬛ ⬛ ⬛ ⬛ ⬛\n💡 1");
+    expect(dailyShareText(3, [["movies", game]])).toBe("pojednej.com #3\n🎬 🟩 ⬛ ⬛ ⬛ ⬛ ⬛ 💡1");
   });
 });

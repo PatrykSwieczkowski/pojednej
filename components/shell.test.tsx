@@ -25,13 +25,19 @@ vi.mock("./archive/ArchiveList", () => ({
 }));
 
 describe("SiteHeader", () => {
-  it("marks the current mode and opens panels", async () => {
+  it("leads the logo to the dashboard and hides the archive there", () => {
+    render(<SiteHeader onHelp={vi.fn()} onStats={vi.fn()} onSettings={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "pojednej.com, strona główna" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Archiwum" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Statystyki" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
+  it("opens panels for the current mode", async () => {
     const onHelp = vi.fn();
     const onStats = vi.fn();
     const onSettings = vi.fn();
     render(<SiteHeader mode="games" onHelp={onHelp} onStats={onStats} onSettings={onSettings} />);
-    expect(screen.getByRole("link", { name: "Gry" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Filmy" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Archiwum" })).toHaveAttribute("href", "/archive/games");
     await userEvent.click(screen.getByRole("button", { name: "Jak grać" }));
     await userEvent.click(screen.getByRole("button", { name: "Statystyki" }));
@@ -100,6 +106,20 @@ describe("app shell", () => {
     expect(screen.getByRole("link", { name: "Wróć do archiwum" })).toHaveAttribute("href", "/archive/movies");
     await userEvent.click(screen.getByRole("button", { name: "pokaż statystyki" }));
     expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
+  });
+
+  it("renders the dashboard on the home page", async () => {
+    window.localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true }));
+    const { HomePage } = await import("./AppShell");
+    render(<HomePage />);
+    expect(screen.getByRole("heading", { name: "Filmy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Gry" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Statystyki" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Filmy" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Muzyka" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Gry" }));
+    expect(screen.getByRole("dialog", { name: "Statystyki: Gry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gry" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders a skeleton placeholder", async () => {

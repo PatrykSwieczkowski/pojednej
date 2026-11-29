@@ -6,6 +6,8 @@ import { useMounted } from "@/lib/hooks";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
+import { CinemaHall } from "./game/CinemaHall";
+import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
 import { HowToPlay } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
@@ -15,7 +17,17 @@ import Link from "next/link";
 
 type Panel = "help" | "settings" | "stats" | null;
 
-function Shell({ mode, children }: { mode: Mode; children: (open: (panel: Panel) => void) => ReactNode }) {
+function Shell({
+  mode,
+  fit = false,
+  fill = false,
+  children,
+}: {
+  mode?: Mode;
+  fit?: boolean;
+  fill?: boolean;
+  children: (open: (panel: Panel) => void) => ReactNode;
+}) {
   const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
 
   const close = () => {
@@ -24,17 +36,24 @@ function Shell({ mode, children }: { mode: Mode; children: (open: (panel: Panel)
   };
 
   return (
-    <div data-mode={mode} className="min-h-dvh">
-      <SiteHeader
-        mode={mode}
-        onHelp={() => setPanel("help")}
-        onStats={() => setPanel("stats")}
-        onSettings={() => setPanel("settings")}
-      />
-      <main>{children(setPanel)}</main>
+    <div
+      data-mode={mode}
+      className={fit ? "relative flex h-dvh flex-col overflow-hidden" : fill ? "flex min-h-dvh flex-col" : "min-h-dvh"}
+    >
+      <div className={fit ? "scene-header" : undefined}>
+        <SiteHeader
+          mode={mode}
+          onHelp={() => setPanel("help")}
+          onStats={() => setPanel("stats")}
+          onSettings={() => setPanel("settings")}
+        />
+      </div>
+      <main className={fit ? "flex min-h-0 flex-1 flex-col" : fill ? "flex flex-1 flex-col" : undefined}>
+        {children(setPanel)}
+      </main>
       <HowToPlay open={panel === "help"} onClose={close} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
-      {panel === "stats" && <StatsModal mode={mode} open onClose={close} />}
+      {panel === "stats" && <StatsModal mode={mode ?? "movies"} switchable={!mode} open onClose={close} />}
     </div>
   );
 }
@@ -45,11 +64,16 @@ function DailyGame({ mode, onStats }: { mode: Mode; onStats: () => void }) {
   return <Game key={`${mode}-${date}`} mode={mode} date={date} onDayChange={refresh} onStats={onStats} />;
 }
 
+export function HomePage() {
+  const mounted = useMounted();
+  return <Shell fill>{() => (mounted ? <Dashboard /> : <DashboardSkeleton />)}</Shell>;
+}
+
 export function DailyPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
   return (
-    <Shell mode={mode}>
-      {(open) => (mounted ? <DailyGame mode={mode} onStats={() => open("stats")} /> : <GameSkeleton />)}
+    <Shell mode={mode} fit>
+      {(open) => (mounted ? <DailyGame mode={mode} onStats={() => open("stats")} /> : <GameSkeleton mode={mode} />)}
     </Shell>
   );
 }
@@ -62,10 +86,10 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
 export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }) {
   const mounted = useMounted();
   return (
-    <Shell mode={mode}>
+    <Shell mode={mode} fit>
       {(open) => (
         <>
-          <div className="mx-auto w-full max-w-6xl px-4 pb-3 sm:px-6">
+          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6 lg:absolute lg:inset-x-0 lg:top-[4.25rem] lg:z-30 lg:[text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">
             <Link href={`/archive/${mode}`} className="text-text-soft hover:text-text">
               Wróć do archiwum
             </Link>
@@ -73,7 +97,7 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
           {mounted ? (
             <Game mode={mode} date={dateForNumber(number)} archive onStats={() => open("stats")} />
           ) : (
-            <GameSkeleton />
+            <GameSkeleton mode={mode} />
           )}
         </>
       )}
@@ -81,11 +105,16 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
   );
 }
 
-export function GameSkeleton() {
+export function GameSkeleton({ mode = "movies" }: { mode?: Mode }) {
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="-mx-4 aspect-video bg-black sm:mx-0 sm:rounded-[10px]" />
-      <div className="h-96 rounded-[14px] bg-ticket/20" />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CinemaHall
+        scene={mode === "games" ? "room" : mode === "music" ? "music" : "cinema"}
+        lights="dim"
+        screen={null}
+        strip={null}
+        ticket={null}
+      />
     </div>
   );
 }

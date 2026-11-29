@@ -5,7 +5,7 @@ import { PuzzleList } from "@/components/admin/PuzzleList";
 import { isMode } from "@/lib/modes";
 
 export function generateStaticParams() {
-  return [{ mode: "movies" }, { mode: "games" }];
+  return [{ mode: "movies" }, { mode: "games" }, { mode: "music" }];
 }
 
 async function Route({ params }: { params: PageProps<"/admin/puzzles/[mode]">["params"] }) {

@@ -156,3 +156,65 @@ describe("data actions", () => {
     expect((await actions.getOverview()).ok).toBe(false);
   });
 });
+
+describe("findStock", () => {
+  afterEach(() => {
+    delete process.env.TMDB_API_KEY;
+    delete process.env.IGDB_CLIENT_ID;
+    delete process.env.IGDB_CLIENT_SECRET;
+    vi.unstubAllGlobals();
+  });
+
+  it("requires a session and the keys of each source", async () => {
+    const { findStock } = await import("./actions");
+    expect(await findStock("movies", { title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("Sesja"),
+    });
+    await signIn();
+    expect(await findStock("movies", { title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("TMDB_API_KEY"),
+    });
+    expect(await findStock("games", { title: "Hades" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("IGDB_CLIENT_ID"),
+    });
+    expect(await findStock("music", { title: "Wonderwall" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("nie ma zewnętrznego źródła"),
+    });
+  });
+
+  it("finds a movie in TMDB and a game in IGDB, and explains their errors", async () => {
+    await signIn();
+    process.env.TMDB_API_KEY = "abc";
+    process.env.IGDB_CLIENT_ID = "client";
+    process.env.IGDB_CLIENT_SECRET = "secret";
+    const fetcher = vi.fn((url: string) => {
+      if (url.includes("/search/")) return Promise.resolve(new Response(JSON.stringify({ results: [{ id: 1 }] })));
+      if (url.includes("themoviedb")) return Promise.resolve(new Response(JSON.stringify({ id: 1, title: "Matrix" })));
+      if (url.includes("oauth2")) {
+        return Promise.resolve(new Response(JSON.stringify({ access_token: "t", expires_in: 3600 })));
+      }
+      return Promise.resolve(new Response(JSON.stringify([{ id: 2, name: "Hades" }])));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const { findStock } = await import("./actions");
+    expect(await findStock("movies", { title: "Matrix", year: 1999 })).toMatchObject({
+      ok: true,
+      data: { title: "Matrix" },
+    });
+    expect(await findStock("games", { title: "Hades" })).toMatchObject({ ok: true, data: { title: "Hades" } });
+    fetcher.mockResolvedValue(new Response("{}", { status: 401 }));
+    expect(await findStock("movies", { title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("klucz API"),
+    });
+    fetcher.mockRejectedValue(new Error("offline"));
+    expect(await findStock("movies", { title: "Matrix" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("zewnętrzną bazą"),
+    });
+  });
+});

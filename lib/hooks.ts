@@ -12,6 +12,14 @@ export function useMounted() {
   );
 }
 
+function canShareNatively() {
+  return typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches === true;
+}
+
+export function useNativeShare() {
+  return useSyncExternalStore(noop, canShareNatively, () => false);
+}
+
 export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

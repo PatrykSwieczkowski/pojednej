@@ -1,5 +1,9 @@
 "use server";
 
+import type { ImportedTitle } from "@/lib/admin/titleList";
+import { findGame } from "@/lib/admin/igdb";
+import type { StockMatch, StockQuery } from "@/lib/admin/stock";
+import { findMovie, movieToStock } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { cookies } from "next/headers";
@@ -98,6 +102,8 @@ export type PuzzleInput = {
   date: string;
   titleId: string;
   frames: string[];
+  lines?: string[];
+  clues?: Record<string, string>;
   poster?: string;
 };
 
@@ -110,6 +116,8 @@ export async function savePuzzle(input: PuzzleInput) {
       date: input.date,
       titleId: input.titleId as Id<"titles">,
       frames: input.frames as Id<"_storage">[],
+      lines: input.lines,
+      clues: input.clues,
       poster: input.poster as Id<"_storage"> | undefined,
     }),
   );
@@ -136,6 +144,7 @@ export type TitleInput = {
   originalTitle?: string;
   year: number;
   platform?: string;
+  artist?: string;
 };
 
 export async function saveTitle(input: TitleInput) {
@@ -146,4 +155,46 @@ export async function saveTitle(input: TitleInput) {
 
 export async function deleteTitle(id: string) {
   return run((secret, client) => client.mutation(api.admin.deleteTitle, { secret, id: id as Id<"titles"> }));
+}
+
+export async function importTitles(mode: Mode, titles: ImportedTitle[]) {
+  return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
+}
+
+export async function findStock(mode: Mode, query: StockQuery): Promise<Result<StockMatch | null>> {
+  try {
+    await requireSecret();
+  } catch {
+    return { ok: false, error: "Sesja wygasła. Zaloguj się ponownie." };
+  }
+  try {
+    if (mode === "movies") {
+      const key = process.env.TMDB_API_KEY?.trim();
+      if (!key) {
+        return {
+          ok: false,
+          error:
+            "Brak klucza TMDB. Dodaj TMDB_API_KEY do pliku .env.local (darmowy klucz: themoviedb.org/settings/api).",
+        };
+      }
+      const movie = await findMovie(key, query);
+      return { ok: true, data: movie && movieToStock(movie) };
+    }
+    if (mode === "games") {
+      const clientId = process.env.IGDB_CLIENT_ID?.trim();
+      const secret = process.env.IGDB_CLIENT_SECRET?.trim();
+      if (!clientId || !secret) {
+        return {
+          ok: false,
+          error:
+            "Brak danych IGDB. Dodaj IGDB_CLIENT_ID i IGDB_CLIENT_SECRET do pliku .env.local (darmowa aplikacja: dev.twitch.tv/console).",
+        };
+      }
+      return { ok: true, data: await findGame(clientId, secret, query) };
+    }
+    return { ok: false, error: "Ten tryb nie ma zewnętrznego źródła obrazów." };
+  } catch (error) {
+    const message = error instanceof Error && /^(TMDB|IGDB)/.test(error.message) ? error.message : null;
+    return { ok: false, error: message ?? "Nie udało się połączyć z zewnętrzną bazą. Spróbuj ponownie za chwilę." };
+  }
 }

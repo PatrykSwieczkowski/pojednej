@@ -68,6 +68,7 @@ describe("puzzles", () => {
       date,
       titleId: byTitle("Seksmisja"),
       frames: files.slice(0, 6),
+      clues: { studio: " Zespół Filmowy Kadr ", genre: "komedia" },
       poster: files[6],
     });
     const list = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
@@ -83,6 +84,7 @@ describe("puzzles", () => {
     const saved = await t.query(api.admin.getPuzzle, { secret, id });
     expect(saved?.frames).toHaveLength(6);
     expect(saved?.poster?.id).toBe(files[6]);
+    expect(saved?.clues).toEqual({ studio: "Zespół Filmowy Kadr" });
 
     await t.mutation(api.admin.savePuzzle, {
       secret,
@@ -195,5 +197,87 @@ describe("titles", () => {
     await expect(t.mutation(api.admin.deleteTitle, { secret, id: matrix })).rejects.toThrow("używa zagadka");
     const movies = await t.query(api.admin.listTitles, { secret, mode: "movies" });
     expect(movies.find((movie) => movie.id === matrix)?.puzzles).toBe(1);
+  });
+});
+
+describe("music", () => {
+  it("saves songs with artists and puzzles made of six lyric lines", async () => {
+    const { t, files } = await setup();
+    const overview = await t.query(api.admin.overview, { secret });
+    expect(overview.music).toMatchObject({ total: 3, hasToday: true });
+    const songs = await t.query(api.admin.listTitles, { secret, mode: "music" });
+    expect(songs.find((song) => song.title === "Bohemian Rhapsody")?.artist).toBe("Queen");
+    const songId = await t.mutation(api.admin.saveTitle, {
+      secret,
+      mode: "music",
+      title: " Nowa piosenka ",
+      year: 2024,
+      artist: " Zespół ",
+    });
+    const saved = (await t.query(api.admin.listTitles, { secret, mode: "music" })).find((song) => song.id === songId);
+    expect(saved).toMatchObject({ title: "Nowa piosenka", artist: "Zespół" });
+
+    const lines = ["raz", "dwa", "trzy", "cztery", "pięć", "sześć"];
+    const date = addDays(today(), 3);
+    const base = { secret, mode: "music" as const, date, titleId: songId, frames: [] };
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: lines.slice(0, 5) })).rejects.toThrow(
+      "dokładnie 6 linijek",
+    );
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: [...lines.slice(0, 5), "  "] })).rejects.toThrow(
+      "dokładnie 6 linijek",
+    );
+    await expect(
+      t.mutation(api.admin.savePuzzle, { ...base, lines: [...lines.slice(0, 5), "x".repeat(161)] }),
+    ).rejects.toThrow("najwyżej 160 znaków");
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, frames: files.slice(0, 6), lines })).rejects.toThrow(
+      "nie ma kadrów",
+    );
+    const id = await t.mutation(api.admin.savePuzzle, { ...base, lines: lines.map((line) => ` ${line} `) });
+    const puzzle = await t.query(api.admin.getPuzzle, { secret, id });
+    expect(puzzle?.lines).toEqual(lines);
+    expect(puzzle?.frameCount).toBe(6);
+    const movie = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect((await t.query(api.admin.getPuzzle, { secret, id: movie[0].id }))?.lines).toEqual([]);
+  });
+});
+
+describe("title import", () => {
+  it("adds new titles in bulk and skips ones already in the base", async () => {
+    const { t } = await setup();
+    const result = await t.mutation(api.admin.importTitles, {
+      secret,
+      mode: "music",
+      titles: [
+        { title: "Bohemian Rhapsody", year: 1975, artist: "Queen" },
+        { title: "Nowa", year: 2024, artist: "Ktoś" },
+        { title: "Nowa", year: 2024, artist: "Ktoś" },
+      ],
+    });
+    expect(result).toEqual({ added: 1, skipped: 2 });
+    const songs = await t.query(api.admin.listTitles, { secret, mode: "music" });
+    expect(songs.filter((song) => song.title === "Nowa")).toHaveLength(1);
+    await expect(
+      t.mutation(api.admin.importTitles, {
+        secret,
+        mode: "music",
+        titles: Array.from({ length: 501 }, (_, i) => ({ title: `S${i}`, year: 2000 })),
+      }),
+    ).rejects.toThrow("najwyżej 500");
+  });
+});
+
+describe("players per puzzle", () => {
+  it("shows how many players finished a puzzle and how many solved it", async () => {
+    const { t } = await setup();
+    const [todays] = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect(todays).toMatchObject({ players: 0, solvedPercent: null });
+    const titles = await t.query(api.game.titles, { mode: "movies" });
+    const answer = titles.find((title) => title.title === "Matrix")!.id;
+    const args = { mode: "movies" as const, date: today() };
+    await t.mutation(api.game.recordPlay, { ...args, player: "player-1111", attempts: [answer] });
+    await t.mutation(api.game.recordPlay, { ...args, player: "player-2222", attempts: Array(6).fill(null) });
+    await t.mutation(internal.game.countPlays, {});
+    const [after] = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect(after).toMatchObject({ players: 2, solvedPercent: 50 });
   });
 });

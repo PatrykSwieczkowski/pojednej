@@ -16,30 +16,24 @@ export function FrameStage({
   next?: Frame;
 }) {
   return (
-    <figure className="relative -mx-4 sm:mx-0">
-      <div className="relative aspect-video overflow-hidden bg-black shadow-(--shadow) sm:rounded-[10px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-10 -bottom-16 h-32 bg-[radial-gradient(closest-side,var(--screen-glow),transparent)]"
+    <figure className="absolute inset-0 m-0">
+      {frame ? (
+        <Image
+          key={frame.url}
+          src={frame.url}
+          alt={`${alt}, kadr ${index + 1} z 6`}
+          fill
+          sizes="(min-width: 1024px) 1080px, 100vw"
+          unoptimized={frame.svg}
+          loading="eager"
+          fetchPriority="high"
+          className="animate-projector object-cover"
         />
-        {frame ? (
-          <Image
-            key={frame.url}
-            src={frame.url}
-            alt={`${alt}, kadr ${index + 1} z 6`}
-            fill
-            sizes="(min-width: 1024px) 720px, 100vw"
-            unoptimized={frame.svg}
-            loading="eager"
-            fetchPriority="high"
-            className="animate-projector object-cover"
-          />
-        ) : (
-          <div className="grid h-full place-items-center text-text-soft" role="status">
-            Wczytuję kadr
-          </div>
-        )}
-      </div>
+      ) : (
+        <div className="grid h-full place-items-center text-[#d7b8b0]" role="status">
+          Wczytuję kadr
+        </div>
+      )}
       {next && (
         <Image
           src={next.url}
@@ -47,7 +41,7 @@ export function FrameStage({
           aria-hidden="true"
           width={16}
           height={9}
-          sizes="(min-width: 1024px) 720px, 100vw"
+          sizes="(min-width: 1024px) 1080px, 100vw"
           unoptimized={next.svg}
           loading="eager"
           className="pointer-events-none absolute size-px opacity-0"

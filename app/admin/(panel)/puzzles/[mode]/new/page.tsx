@@ -8,7 +8,7 @@ async function Route(props: PageProps<"/admin/puzzles/[mode]/new">) {
   const [{ mode }, query] = await Promise.all([props.params, props.searchParams]);
   if (!isMode(mode)) notFound();
   const date = typeof query.date === "string" ? query.date : undefined;
-  return <PuzzleEditor mode={mode} initialDate={date} />;
+  return <PuzzleEditor key={date ?? ""} mode={mode} initialDate={date} />;
 }
 
 export default function NewPuzzlePage(props: PageProps<"/admin/puzzles/[mode]/new">) {

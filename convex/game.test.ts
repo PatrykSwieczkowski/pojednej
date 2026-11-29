@@ -116,3 +116,95 @@ describe("archive", () => {
     );
   });
 });
+
+describe("results of other players", () => {
+  it("counts each player once with an outcome checked on the server", async () => {
+    const { t, matrix, mis } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    const empty = await t.query(api.game.distribution, args);
+    expect(empty).toEqual({ counts: [0, 0, 0, 0, 0, 0, 0], total: 0, mistake: null });
+    const record = (player: string, attempts: (string | null)[]) =>
+      t.mutation(api.game.recordPlay, { ...args, player, attempts });
+    expect(await record("player-aaaa", [mis.id, matrix.id])).toBe(true);
+    expect(await record("player-aaaa", [matrix.id])).toBe(false);
+    expect(await record("player-bbbb", [matrix.id])).toBe(true);
+    expect(await record("player-cccc", [null, null, null, null, null, mis.id])).toBe(true);
+    expect(await record("player-dddd", [mis.id])).toBe(false);
+    expect(await record("short", [matrix.id])).toBe(false);
+    expect(
+      await record(
+        "player-eeee",
+        Array.from({ length: 7 }, () => null),
+      ),
+    ).toBe(false);
+    expect(
+      await t.mutation(api.game.recordPlay, {
+        ...args,
+        date: "2026-10-01",
+        player: "player-ffff",
+        attempts: [matrix.id],
+      }),
+    ).toBe(false);
+    expect(await t.query(api.game.distribution, args)).toEqual({
+      counts: [0, 0, 0, 0, 0, 0, 0],
+      total: 0,
+      mistake: null,
+    });
+    expect(await t.query(api.game.distribution, { ...args, player: "player-aaaa" })).toEqual({
+      counts: [0, 1, 0, 0, 0, 0, 0],
+      total: 1,
+      mistake: null,
+    });
+    expect(await t.mutation(internal.game.countPlays, {})).toBe(3);
+    expect(await t.mutation(internal.game.countPlays, {})).toBe(0);
+    const counted = { counts: [1, 1, 0, 0, 0, 0, 1], total: 3, mistake: { title: "Miś", percent: 67 } };
+    expect(await t.query(api.game.distribution, args)).toEqual(counted);
+    expect(await t.query(api.game.distribution, { ...args, player: "player-aaaa" })).toEqual(counted);
+    expect(await t.query(api.game.distribution, { ...args, player: "bad id" })).toEqual(counted);
+    await record("player-gggg", [matrix.id]);
+    expect(await t.mutation(internal.game.countPlays, {})).toBe(1);
+    expect((await t.query(api.game.distribution, args))?.counts[0]).toBe(2);
+    expect(await t.query(api.game.distribution, { ...args, date: "2026-10-01" })).toBeNull();
+  });
+});
+
+describe("music", () => {
+  it("reveals lyric lines one by one and the song with its artist at the end", async () => {
+    const t = convexTest(schema, modules);
+    await t.action(internal.seed.run, {});
+    const args = { mode: "music" as const, date: today() };
+    const songs = await t.query(api.game.titles, { mode: "music" });
+    const answer = songs.find((song) => song.title === "Wonderwall")!;
+    expect(answer.artist).toBe("Oasis");
+    const puzzle = await t.query(api.game.puzzle, { ...args, revealed: 2 });
+    expect(puzzle?.frames).toEqual([]);
+    expect(puzzle?.lines).toHaveLength(2);
+    const result = await t.query(api.game.result, { ...args, attempts: [answer.id] });
+    expect(result).toMatchObject({ title: "Wonderwall", artist: "Oasis" });
+    expect(result?.lines).toHaveLength(6);
+    const movie = await t.query(api.game.puzzle, { mode: "movies", date: today(), revealed: 1 });
+    expect(movie?.lines).toEqual([]);
+  });
+});
+
+describe("hints", () => {
+  it("lists hint labels up front and gives each value only when asked", async () => {
+    const { t } = await setup();
+    const args = { mode: "movies" as const, date: today() };
+    expect((await t.query(api.game.puzzle, { ...args, revealed: 1 }))?.hints).toEqual([
+      "Studio",
+      "Rok premiery",
+      "Reżyseria",
+    ]);
+    expect(await t.query(api.game.hint, { ...args, index: 0 })).toEqual({ label: "Studio", value: "Warner Bros." });
+    expect(await t.query(api.game.hint, { ...args, index: 1 })).toEqual({ label: "Rok premiery", value: "1999" });
+    expect(await t.query(api.game.hint, { ...args, index: 3 })).toBeNull();
+    expect(await t.query(api.game.hint, { ...args, date: "2999-01-01", index: 0 })).toBeNull();
+  });
+
+  it("ends music hints with the artist", async () => {
+    const { t } = await setup();
+    const args = { mode: "music" as const, date: today() };
+    expect(await t.query(api.game.hint, { ...args, index: 2 })).toEqual({ label: "Wykonawca", value: "Oasis" });
+  });
+});

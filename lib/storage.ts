@@ -84,3 +84,16 @@ export function applySettings(settings: Settings) {
   if (settings.motion === "system") delete root.dataset.motion;
   else root.dataset.motion = settings.motion;
 }
+
+export function playerId() {
+  const key = `${PREFIX}:player`;
+  try {
+    const saved = window.localStorage.getItem(key);
+    if (saved) return saved;
+    const created = window.crypto.randomUUID();
+    window.localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return null;
+  }
+}

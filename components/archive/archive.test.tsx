@@ -13,6 +13,10 @@ vi.mock("convex/react", () => ({
   useQuery: () => archive.rows,
 }));
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 vi.mock("@/convex/_generated/api", () => ({ api: { game: { archive: "game:archive" } } }));
 
 const today = warsawDate();
@@ -25,6 +29,14 @@ beforeEach(() => {
 });
 
 describe("ArchiveList", () => {
+  it("picks a random puzzle that was never played", async () => {
+    archive.rows = [today, yesterday, older].map((date) => ({ date, number: puzzleNumber(date) }));
+    saveGame("music", yesterday, { attempts: [{ kind: "skip" }], recorded: false });
+    render(<ArchiveList mode="music" />);
+    await userEvent.click(screen.getByRole("button", { name: "Losuj nierozegraną (1)" }));
+    expect(router.push).toHaveBeenCalledWith(`/archive/music/${puzzleNumber(older)}`);
+  });
+
   it("shows a loading and an empty state", () => {
     const { rerender } = render(<ArchiveList mode="movies" />);
     expect(screen.getByRole("status")).toHaveTextContent("Wczytuję archiwum");

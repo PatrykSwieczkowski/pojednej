@@ -1,3 +1,4 @@
+import type { Hint } from "./hints";
 import type { Mode } from "./search";
 
 export const MAX_ATTEMPTS = 6;
@@ -12,6 +13,7 @@ export type GameStatus = "playing" | "won" | "lost";
 export type GameState = {
   attempts: Attempt[];
   recorded: boolean;
+  hints?: Hint[];
 };
 
 export type Stats = {
@@ -96,14 +98,26 @@ export function winRate(stats: Stats) {
   return stats.played === 0 ? 0 : Math.round((stats.won / stats.played) * 100);
 }
 
-const MODE_EMOJI: Record<Mode, string> = { movies: "🎬", games: "🎮" };
+const MODE_EMOJI: Record<Mode, string> = { movies: "🎬", games: "🎮", music: "🎵" };
 const ATTEMPT_EMOJI = { wrong: "🟥", skip: "⬜", correct: "🟩" } as const;
 
-export function shareText(mode: Mode, number: number, game: GameState, archive = false) {
-  const squares = Array.from({ length: MAX_ATTEMPTS }, (_, index) => {
+function squares(game: GameState) {
+  return Array.from({ length: MAX_ATTEMPTS }, (_, index) => {
     const attempt = game.attempts[index];
     return attempt ? ATTEMPT_EMOJI[attempt.kind] : "⬛";
-  });
+  }).join(" ");
+}
+
+export function shareText(mode: Mode, number: number, game: GameState, archive = false) {
   const header = `pojednej.com ${MODE_EMOJI[mode]} #${number}${archive ? " (archiwum)" : ""}`;
-  return `${header}\n${squares.join(" ")}`;
+  return `${header}\n${squares(game)}${game.hints?.length ? `\n💡 ${game.hints.length}` : ""}`;
+}
+
+export function dailyShareText(number: number, games: [Mode, GameState][]) {
+  return [
+    `pojednej.com #${number}`,
+    ...games.map(
+      ([mode, game]) => `${MODE_EMOJI[mode]} ${squares(game)}${game.hints?.length ? ` 💡${game.hints.length}` : ""}`,
+    ),
+  ].join("\n");
 }

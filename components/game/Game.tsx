@@ -1,31 +1,55 @@
 "use client";
 
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
 import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Attempt, type GameState } from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
-import { MODES } from "@/lib/modes";
+import { FEATURES } from "@/lib/features";
+import { MODES, RELEASED_MODES } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
-import { loadGame, loadStats, saveGame, saveStats } from "@/lib/storage";
+import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
+import { showRewardedAd } from "@/lib/ads";
+import { BookStack } from "./BookStack";
+import { Celebration } from "./Celebration";
+import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
+import { AdPlaceholder, HintBoard } from "./Hints";
+import { LyricsSheet } from "./LyricsSheet";
+import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
+import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
 
-function Countdown({ label, onElapsed }: { label: string; onElapsed: () => void }) {
+const SCENE: Record<Mode, SceneName> = { movies: "cinema", games: "room", music: "music" };
+
+function Countdown({
+  label,
+  onElapsed,
+  tone = "paper",
+}: {
+  label: string;
+  onElapsed?: () => void;
+  tone?: "paper" | "dark";
+}) {
   const [target] = useState(() => nextWarsawMidnight().getTime());
   const now = useNow();
   const left = Math.max(0, target - now.getTime());
   useEffect(() => {
-    if (left === 0) onElapsed();
+    if (left === 0) onElapsed?.();
   }, [left, onElapsed]);
   return (
-    <p className="flex items-baseline justify-between gap-3 text-ticket-soft">
+    <p
+      className={`flex items-baseline gap-3 ${tone === "paper" ? "justify-between text-sm whitespace-nowrap text-ticket-soft" : "whitespace-nowrap text-xs text-text-soft"}`}
+    >
       {label}
-      <span className="tabular font-display text-2xl font-bold text-ticket-ink" role="timer">
+      <span
+        className={`tabular font-display font-bold ${tone === "paper" ? "text-2xl text-ticket-ink" : "text-base text-text"}`}
+        role="timer"
+      >
         {formatCountdown(left)}
       </span>
     </p>
@@ -63,8 +87,49 @@ export function Game({
   const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
+  const [others, setOthers] = useState<Distribution | null>(null);
+  const [recordedAt, setRecordedAt] = useState(0);
+  const [celebrate, setCelebrate] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [adOpen, setAdOpen] = useState(false);
+  const [hintBusy, setHintBusy] = useState(false);
+  const recordPlay = useMutation(api.game.recordPlay);
 
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
+
+  useEffect(() => {
+    if (status === "playing") return;
+    let active = true;
+    convex
+      .query(api.game.distribution, { mode, date, player: playerId() ?? undefined })
+      .then((data) => {
+        if (active) setOthers(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [convex, mode, date, status, recordedAt]);
+
+  const loading = puzzle === undefined;
+  useEffect(() => {
+    if (!loading) return;
+    const id = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(id);
+  }, [loading]);
+
+  const frameCount = status === "playing" ? revealed : 6;
+  useEffect(() => {
+    if (!FEATURES.arrowKeys || mode === "music") return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable=true]")) return;
+      if (event.key === "ArrowRight") setActive((current) => Math.min(frameCount - 1, current + 1));
+      if (event.key === "ArrowLeft") setActive((current) => Math.max(0, current - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, frameCount]);
 
   const excluded = useMemo(
     () => new Set(game.attempts.flatMap((attempt) => (attempt.kind === "skip" ? [] : [attempt.titleId]))),
@@ -78,12 +143,20 @@ export function Game({
     if (nextStatus !== "playing" && !next.recorded) {
       if (!archive) saveStats(mode, recordResult(loadStats(mode), next, number));
       next = { ...next, recorded: true };
+      const player = playerId();
+      if (player) {
+        const ids = next.attempts.map((item) => (item.kind === "skip" ? null : item.titleId));
+        recordPlay({ mode, date, player, attempts: ids })
+          .then(() => setRecordedAt(Date.now()))
+          .catch(() => {});
+      }
     }
     saveGame(mode, date, next, archive);
     setGame(next);
     const nextRevealed = revealedCount(next);
     if (nextStatus === "playing") setActive(nextRevealed - 1);
     else setActive(Math.min(next.attempts.length, 6) - 1);
+    if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
     else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
@@ -95,12 +168,47 @@ export function Game({
       const { correct } = await convex.query(api.game.checkGuess, { mode, date, titleId: entry.id });
       const label = formatTitle(entry);
       commit(correct ? { kind: "correct", titleId: entry.id, label } : { kind: "wrong", titleId: entry.id, label });
-      if (!correct) setShakeKey((value) => value + 1);
+      if (!correct) {
+        setShakeKey((value) => value + 1);
+        if (FEATURES.vibration) navigator.vibrate?.(90);
+      }
     } catch {
       setAnnouncement("Nie udało się sprawdzić odpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
     } finally {
       setPending(false);
     }
+  };
+
+  const unlocked = game.hints ?? [];
+  const hintLabels = puzzle?.hints ?? [];
+  const nextHint = hintLabels[unlocked.length];
+  const showHints = FEATURES.adHints && status === "playing" && (hintLabels.length > 0 || unlocked.length > 0);
+
+  const revealHint = async () => {
+    setAdOpen(false);
+    setHintBusy(true);
+    try {
+      const hint = await convex.query(api.game.hint, { mode, date, index: unlocked.length });
+      if (!hint) return;
+      setGame((current) => {
+        const next = { ...current, hints: [...(current.hints ?? []), hint] };
+        saveGame(mode, date, next, archive);
+        return next;
+      });
+      setAnnouncement(`Podpowiedź. ${hint.label}: ${hint.value}.`);
+    } catch {
+      setAnnouncement("Nie udało się wczytać podpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
+    } finally {
+      setHintBusy(false);
+    }
+  };
+
+  const unlockHint = async () => {
+    setHintBusy(true);
+    const outcome = await showRewardedAd("hint");
+    setHintBusy(false);
+    if (outcome === "viewed") await revealHint();
+    else if (outcome === "unavailable") setAdOpen(true);
   };
 
   if (puzzle === null) {
@@ -119,61 +227,111 @@ export function Game({
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
+  const nextMode =
+    FEATURES.nextMode && !archive && status !== "playing"
+      ? RELEASED_MODES.find((other) => {
+          const played = playedState(other, date);
+          return other !== mode && played?.status !== "won" && played?.status !== "lost";
+        })
+      : undefined;
+  const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
+  const music = mode === "music";
+  const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-5 px-4 pb-36 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:pb-16">
+    <div
+      className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
+        status !== "playing"
+          ? "pb-[13rem] sm:pb-[15rem]"
+          : showHints
+            ? "game-hints pb-[8rem] sm:pb-[8.5rem]"
+            : "pb-[5.25rem] sm:pb-[5.75rem]"
+      }`}
+    >
       <h1 className="sr-only">
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
-      <div className="space-y-4">
-        <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
-        <FrameStrip revealed={status === "playing" ? revealed : frames.length} active={active} onSelect={setActive} />
-        {puzzle?.sample && (
-          <p className="text-sm text-text-soft">
-            Przykładowa zagadka z kadrami zastępczymi. Prawdziwe kadry dodasz w panelu admina.
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-5 lg:row-span-2">
-        {status !== "playing" && (
+      <CinemaHall
+        scene={SCENE[mode]}
+        lights={status === "playing" ? "dim" : "up"}
+        note={
+          loading && slow
+            ? "Wolne połączenie, wciąż wczytuję zagadkę"
+            : puzzle?.sample
+              ? music
+                ? "Przykładowa zagadka z tekstem zastępczym"
+                : "Przykładowa zagadka z kadrami zastępczymi"
+              : undefined
+        }
+        screen={
+          music ? (
+            <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
+          ) : (
+            <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
+          )
+        }
+        strip={
+          music ? null : (
+            <FrameStrip
+              revealed={status === "playing" ? revealed : frames.length}
+              active={active}
+              onSelect={setActive}
+            />
+          )
+        }
+        ticket={
+          <AttemptsBoard
+            show={copy.show}
+            number={number}
+            dateLabel={formatPolishDate(date)}
+            attempts={game.attempts}
+            status={status}
+            endedLabel={copy.ended}
+            footer={
+              !archive && status !== "playing" && mode === "movies" ? (
+                <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
+              ) : undefined
+            }
+          />
+        }
+      />
+      <div className="answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+        {showHints && <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />}
+        {status === "playing" ? (
+          <GuessInput
+            titles={titles}
+            placeholder={copy.placeholder}
+            disabled={pending || !titles}
+            excluded={excluded}
+            shakeKey={shakeKey}
+            onGuess={guess}
+            onSkip={() => commit({ kind: "skip" })}
+          />
+        ) : (
           <ResultPanel
             result={result}
             status={status}
             attemptsUsed={game.attempts.length}
             share={share}
             onStats={onStats}
+            others={others}
+            next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
+            extra={
+              !archive ? (
+                <div
+                  className={
+                    [mode === "movies" && "lg:hidden", nextMode && "sr-only"].filter(Boolean).join(" ") || undefined
+                  }
+                >
+                  <Countdown tone="dark" label={copy.next} onElapsed={mode === "movies" ? undefined : onDayChange} />
+                </div>
+              ) : undefined
+            }
           />
         )}
-        <Ticket
-          show={copy.show}
-          number={number}
-          dateLabel={formatPolishDate(date)}
-          attempts={game.attempts}
-          status={status}
-          endedLabel={copy.ended}
-          footer={
-            !archive && status !== "playing" ? (
-              <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
-            ) : undefined
-          }
-        />
-        {status === "playing" && (
-          <div className="fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <div className="mx-auto max-w-xl lg:max-w-none">
-              <GuessInput
-                titles={titles}
-                placeholder={copy.placeholder}
-                disabled={pending || !titles}
-                excluded={excluded}
-                shakeKey={shakeKey}
-                onGuess={guess}
-                onSkip={() => commit({ kind: "skip" })}
-              />
-            </div>
-          </div>
-        )}
       </div>
+      {adOpen && nextHint && <AdPlaceholder label={nextHint} onReward={revealHint} onClose={() => setAdOpen(false)} />}
+      {celebrate && <Celebration />}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

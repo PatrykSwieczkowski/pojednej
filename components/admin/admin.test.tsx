@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
@@ -11,6 +11,8 @@ const actions = vi.hoisted(() => ({
   savePuzzle: vi.fn(),
   discardUploads: vi.fn(),
   listTitles: vi.fn(),
+  importTitles: vi.fn(),
+  findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
   getUploadUrl: vi.fn(),
@@ -41,6 +43,7 @@ const movieTitles = [
 const puzzleRows = [
   {
     id: "p2",
+    titleId: "t-mis",
     mode: "movies",
     date: addDays(today, 1),
     number: puzzleNumber(addDays(today, 1)),
@@ -50,9 +53,12 @@ const puzzleRows = [
     hasPoster: false,
     sample: false,
     published: false,
+    players: 0,
+    solvedPercent: null,
   },
   {
     id: "p1",
+    titleId: "t-matrix",
     mode: "movies",
     date: today,
     number: puzzleNumber(today),
@@ -62,6 +68,8 @@ const puzzleRows = [
     hasPoster: true,
     sample: true,
     published: true,
+    players: 40,
+    solvedPercent: 55,
   },
 ];
 
@@ -83,10 +91,11 @@ describe("Dashboard", () => {
         today,
         movies: { ...mode, hasToday: true, dates: [today, addDays(today, 1)] },
         games: { ...mode, hasToday: false, lastScheduled: null, dates: [] },
+        music: { ...mode, hasToday: true, dates: [today] },
       }),
     );
     render(<Dashboard />);
-    expect(await screen.findByText("Dzisiejsza zagadka jest gotowa.")).toBeInTheDocument();
+    expect(await screen.findAllByText("Dzisiejsza zagadka jest gotowa.")).toHaveLength(2);
     expect(screen.getByText(/Brak zagadki na dziś/)).toBeInTheDocument();
     expect(screen.getByText("Brak zaplanowanych zagadek.")).toBeInTheDocument();
     const empty = screen.getAllByRole("link", { name: /brak zagadki, dodaj/ })[0];
@@ -111,6 +120,7 @@ describe("PuzzleList", () => {
     expect(await screen.findByRole("link", { name: "Miś" })).toHaveAttribute("href", "/admin/puzzles/movies/p2");
     expect(screen.getByText("Zaplanowana")).toBeInTheDocument();
     expect(screen.getByText("Przykładowa")).toBeInTheDocument();
+    expect(screen.getByText("(55% trafiło)")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Szukaj zagadki"), "matrix");
     expect(screen.queryByRole("link", { name: "Miś" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Usuń Matrix" }));
@@ -200,6 +210,218 @@ describe("TitlesPage and TitleDialog", () => {
 });
 
 describe("PuzzleEditor", () => {
+  it("offers IGDB screenshots for games and fills the game hints", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.listTitles.mockReturnValue(
+      ok([{ id: "t-hades", title: "Hades", originalTitle: undefined, year: 2020, platform: "PC", puzzles: 0 }]),
+    );
+    actions.findStock.mockReturnValue(
+      ok({
+        title: "Hades",
+        year: 2020,
+        details: ["Supergiant Games", "Roguelike"],
+        clues: { studio: "Supergiant Games", genre: "Roguelike" },
+        poster: null,
+        stills: [],
+      }),
+    );
+    render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
+    await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
+    await user.click(screen.getByRole("button", { name: /Hades/ }));
+    await user.click(screen.getByRole("button", { name: "Pobierz zrzuty z IGDB" }));
+    expect(await screen.findByText("IGDB nie ma zrzutów dla tej gry.")).toBeInTheDocument();
+    expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
+    expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
+    expect(screen.getByLabelText("Gatunek")).toHaveValue("Roguelike");
+    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com.")).toBeInTheDocument();
+  });
+
+  it("fills frames, the poster and hints from TMDB", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    let counter = 0;
+    upload.uploadImage.mockImplementation(async () => `s${counter++}`);
+    actions.findStock
+      .mockReturnValueOnce(ok(null))
+      .mockReturnValueOnce(fail("Brak klucza TMDB."))
+      .mockReturnValue(
+        ok({
+          title: "Matrix",
+          year: 1999,
+          details: ["Warner Bros.", "reż. Lana Wachowski"],
+          clues: { studio: "Warner Bros.", director: "Lana Wachowski" },
+          poster: "https://img.test/p.jpg",
+          stills: ["a", "b", "c"].map((name) => ({
+            thumb: `https://img.test/small/${name}.jpg`,
+            full: `https://img.test/${name}.jpg`,
+          })),
+        }),
+      );
+    const fetchMock = vi.fn<(url: string) => Promise<{ ok: boolean; blob: () => Promise<Blob> }>>(async () => ({
+      ok: true,
+      blob: async () => new Blob(["x"], { type: "image/jpeg" }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PuzzleEditor mode="movies" initialDate={addDays(today, 5)} />);
+    expect(await screen.findByRole("button", { name: "Pobierz kadry z TMDB" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
+    await user.click(screen.getByRole("button", { name: /Matrix/ }));
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText(/TMDB nie zna tego tytułu/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText("Brak klucza TMDB.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reżyseria"), "Ktoś");
+    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
+    expect(await screen.findByText(/Znaleziono:/)).toHaveTextContent(
+      "Matrix (1999), Warner Bros., reż. Lana Wachowski",
+    );
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenLastCalledWith("https://img.test/p.jpg");
+    expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Usuń Plakat" }));
+    expect(await screen.findByRole("button", { name: "Użyj plakatu z TMDB" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
+    expect(screen.getByLabelText("Reżyseria")).toHaveValue("Ktoś");
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 2" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 3" }));
+    await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (2)" }));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(3));
+    expect(fetchMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
+      "https://img.test/b.jpg",
+      "https://img.test/c.jpg",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Użyj plakatu z TMDB" }));
+    await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(4));
+    expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
+    fetchMock.mockResolvedValue({ ok: false, blob: async () => new Blob() });
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
+    expect(await screen.findByText("Nie udało się pobrać obrazu z TMDB.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("picks the next free day, splits pasted lyrics, warns about a reused title and opens the next puzzle", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.savePuzzle.mockReturnValue(ok("p-song"));
+    render(<PuzzleEditor mode="music" />);
+    await waitFor(() => expect(screen.getByLabelText("Data publikacji")).toHaveValue(addDays(today, 2)));
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "mis");
+    await user.click(screen.getByRole("button", { name: /Miś/ }));
+    expect(screen.getByText(/Ten tytuł był już odpowiedzią w zagadce #/)).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/^Linijka 2/));
+    await user.paste("druga\n\ntrzecia\r\nczwarta\npiąta\nszósta\nza dużo");
+    expect(screen.getByLabelText(/^Linijka 2/)).toHaveValue("druga");
+    expect(screen.getByLabelText(/^Linijka 6/)).toHaveValue("szósta");
+    await user.click(screen.getByLabelText(/^Linijka 1/));
+    await user.paste("pierwsza");
+    expect(screen.getByLabelText(/^Linijka 1/)).toHaveValue("pierwsza");
+    await user.click(screen.getByRole("button", { name: "Zapisz i dodaj następną" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(`/admin/puzzles/music/new?date=${addDays(today, 3)}`));
+  });
+
+  it("fills empty frames from the clipboard and from several dropped files in name order", async () => {
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    let counter = 0;
+    upload.uploadImage.mockImplementation(async () => `s${counter++}`);
+    render(<PuzzleEditor mode="movies" initialDate={addDays(today, 4)} />);
+    const grid = (await screen.findAllByText("Wgraj albo upuść plik"))[0].closest(".grid")!;
+    const image = (name: string) => new File(["x"], name, { type: "image/png" });
+    const paste = new Event("paste", { cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: { files: [image("zrzut.png"), new File(["t"], "a.txt")] } });
+    window.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(1));
+    const empty = new Event("paste", { cancelable: true });
+    Object.defineProperty(empty, "clipboardData", { value: { files: [] } });
+    window.dispatchEvent(empty);
+    expect(empty.defaultPrevented).toBe(false);
+    fireEvent.drop(grid, { dataTransfer: { files: [image("k10.png"), image("k2.png"), image("k1.png")] } });
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(4));
+    expect(upload.uploadImage.mock.calls.map(([file]) => (file as File).name)).toEqual([
+      "zrzut.png",
+      "k1.png",
+      "k2.png",
+      "k10.png",
+    ]);
+  });
+
+  it("builds a music puzzle from six lyric lines", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.savePuzzle.mockReturnValue(ok("p-song"));
+    render(<PuzzleEditor mode="music" initialDate={addDays(today, 9)} />);
+    await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "mis");
+    await user.click(screen.getByRole("button", { name: /Miś/ }));
+    expect(screen.queryByRole("button", { name: "Wgraj kilka naraz" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz zagadkę" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("wpisz wszystkie linijki (0/6)");
+    for (let i = 1; i <= 6; i++) await user.type(screen.getByLabelText(new RegExp(`^Linijka ${i}`)), ` linijka ${i} `);
+    expect(screen.getByText("(najłatwiejsza)")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz zagadkę" }));
+    expect(await screen.findByText(/Zapisano zagadkę #/)).toBeInTheDocument();
+    expect(actions.savePuzzle).toHaveBeenLastCalledWith({
+      id: undefined,
+      mode: "music",
+      date: addDays(today, 9),
+      titleId: "t-mis",
+      frames: [],
+      lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`),
+      clues: {},
+      poster: undefined,
+    });
+  });
+
+  it("imports a pasted list of titles", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    actions.listTitles.mockReturnValue(ok([]));
+    actions.importTitles.mockReturnValueOnce(fail("Brak dostępu.")).mockReturnValue(ok({ added: 2, skipped: 1 }));
+    render(<TitlesPage mode="music" />);
+    await user.click(await screen.findByRole("button", { name: "Wklej listę" }));
+    const dialog = await screen.findByRole("dialog", { name: "Wklej listę tytułów" });
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Wklej co najmniej jedną linię.");
+    await user.type(within(dialog).getByLabelText("Lista tytułów"), "Bez roku");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Linia 1");
+    await user.clear(within(dialog).getByLabelText("Lista tytułów"));
+    await user.type(within(dialog).getByLabelText("Lista tytułów"), "Imagine; 1971; John Lennon");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Brak dostępu.");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuły" }));
+    expect(await screen.findByText("Dodano 2, pominięto 1 (już były w bazie).")).toBeInTheDocument();
+    expect(actions.importTitles).toHaveBeenLastCalledWith("music", [
+      { title: "Imagine", year: 1971, artist: "John Lennon", originalTitle: undefined, platform: undefined },
+    ]);
+  });
+
+  it("adds songs with their artist", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    actions.listTitles.mockReturnValue(
+      ok([{ id: "s1", title: "Wonderwall", year: 1995, artist: "Oasis", puzzles: 1 }]),
+    );
+    actions.saveTitle.mockReturnValue(ok("s-new"));
+    render(<TitlesPage mode="music" />);
+    expect(await screen.findByRole("heading", { name: "Piosenki" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Oasis" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Nowy tytuł" }));
+    const dialog = await screen.findByRole("dialog", { name: "Nowy tytuł" });
+    await user.type(within(dialog).getByLabelText("Tytuł polski"), "Imagine");
+    await user.type(within(dialog).getByLabelText("Rok"), "1971");
+    await user.type(within(dialog).getByLabelText("Wykonawca"), "John Lennon");
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj tytuł" }));
+    await waitFor(() =>
+      expect(actions.saveTitle).toHaveBeenLastCalledWith(
+        expect.objectContaining({ mode: "music", title: "Imagine", artist: "John Lennon", platform: undefined }),
+      ),
+    );
+  });
+
   it("builds and saves a new puzzle", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");
@@ -222,6 +444,7 @@ describe("PuzzleEditor", () => {
 
     await user.click(screen.getByRole("button", { name: /Najbliższy wolny dzień/ }));
     expect(screen.getByLabelText("Data publikacji")).toHaveValue(addDays(today, 2));
+    await user.type(screen.getByLabelText("Studio"), "Perspektywa");
 
     const files = Array.from({ length: 7 }, (_, i) => new File([`x${i}`], `k${i}.png`, { type: "image/png" }));
     await user.upload(screen.getByLabelText("Wgraj kilka kadrów naraz"), files);
@@ -243,6 +466,7 @@ describe("PuzzleEditor", () => {
       date: addDays(today, 2),
       titleId: "t-mis",
       frames: ["s0", "s1", "s2", "s3", "s4", "s5"],
+      clues: { studio: "Perspektywa" },
       poster: undefined,
     });
     expect(nav.replace).toHaveBeenCalledWith("/admin/puzzles/movies/p-new");
@@ -261,6 +485,7 @@ describe("PuzzleEditor", () => {
         ...puzzleRows[1],
         titleId: "t-matrix",
         frames: Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, url: `http://x/${i}`, svg: false })),
+        lines: [],
         poster: { id: "poster", url: "http://x/poster", svg: false },
       }),
     );
