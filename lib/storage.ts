@@ -97,3 +97,11 @@ export function playerId() {
     return null;
   }
 }
+
+export function loadDuelBest() {
+  return read<{ best: number }>("duel", () => ({ best: 0 })).best;
+}
+
+export function saveDuelBest(best: number) {
+  write("duel", { best });
+}

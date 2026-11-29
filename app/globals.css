@@ -1669,17 +1669,332 @@ dialog[open] {
   }
 }
 
-.archive-page {
+.archive-page,
+.duel-page {
   isolation: isolate;
 }
 
 .archive-page > div:first-child,
-.archive-page > main {
+.archive-page > main,
+.duel-page > div:first-child,
+.duel-page > main {
   --text: #f4ece4;
   --text-soft: #e2cfc6;
   --line: rgb(255 255 255 / 0.16);
   color-scheme: dark;
   color: var(--text);
+}
+
+.duel {
+  display: flex;
+  max-width: 34rem;
+  margin: 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 1rem 2.5rem;
+  text-align: center;
+}
+
+.duel-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, rgb(20 8 12 / 0.7), rgb(20 8 12 / 0.92)),
+    url("/cinema/hall.png") center / cover no-repeat,
+    #140a0e;
+  image-rendering: pixelated;
+}
+
+.duel-head {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.duel-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 7vw, 3rem);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+
+.duel-score {
+  display: flex;
+  gap: 1.25rem;
+  color: var(--text-soft);
+}
+
+.duel-score b {
+  margin-left: 0.3em;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.duel-question {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.duel-pair {
+  position: relative;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(1rem, 4vw, 2.5rem);
+}
+
+.duel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.duel-card[aria-disabled="true"] {
+  cursor: default;
+}
+
+.duel-poster {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #2a1a20;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.08),
+    0 14px 30px rgb(0 0 0 / 0.55);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+.duel-poster img {
+  object-fit: cover;
+}
+
+.duel-card:not([aria-disabled="true"]):is(:hover, :focus-visible) .duel-poster {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 18px 34px rgb(0 0 0 / 0.6);
+}
+
+.duel-card:focus-visible {
+  outline: none;
+}
+
+.duel-card.is-right .duel-poster {
+  box-shadow:
+    0 0 0 4px #4be08b,
+    0 14px 30px rgb(0 0 0 / 0.55);
+}
+
+.duel-card.is-wrong .duel-poster {
+  box-shadow:
+    0 0 0 4px #ff5a5a,
+    0 14px 30px rgb(0 0 0 / 0.55);
+}
+
+.duel-card.is-other .duel-poster {
+  opacity: 0.75;
+}
+
+.duel-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 3.6vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  min-height: 2.2em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.duel-value {
+  min-width: 4.5em;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  padding: 0.15em 0.8em;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 4vw, 1.6rem);
+  font-weight: 900;
+}
+
+.duel-card.is-right .duel-value {
+  color: #4be08b;
+}
+
+.duel-card.is-wrong .duel-value {
+  color: #ff8a80;
+}
+
+.duel-vs {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0.3em 0.75em;
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 900;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.duel-verdict {
+  color: #7fe0a2;
+  font-weight: 700;
+}
+
+.duel-over {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 0.5rem;
+  border-radius: 16px;
+  background: rgb(20 10 14 / 0.85);
+  padding: 1rem 1.25rem 1.2rem;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.duel-over-title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.duel-over b {
+  font-family: var(--font-display);
+  font-size: 1.4em;
+}
+
+.duel-record {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.duel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.25rem;
+}
+
+.duel-again {
+  display: inline-flex;
+  height: 2.9rem;
+  align-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0 1.5rem;
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.duel-again:hover {
+  filter: brightness(1.1);
+}
+
+.duel-link {
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.duel-link:hover {
+  color: var(--text);
+}
+
+.duel-empty {
+  margin-top: 1rem;
+  color: var(--text-soft);
+}
+
+.dash-duel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, rgb(28 16 22 / 0.95) 35%, rgb(28 16 22 / 0.55)),
+    url("/cinema/hall.png") 50% 40% / cover no-repeat;
+  padding: 0.9rem 1.25rem;
+  color: #f4ece4;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--line);
+  image-rendering: pixelated;
+}
+
+.dash-duel-text {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.95rem;
+}
+
+.dash-duel-text .text-text-soft {
+  color: #e2cfc6;
+}
+
+.dash-duel-title {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.dash-duel-cta {
+  display: inline-flex;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0 1.25rem;
+  color: var(--accent-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  transition: filter 150ms ease;
+}
+
+.dash-duel:hover .dash-duel-cta {
+  filter: brightness(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-poster {
+    transition: none;
+  }
 }
 
 .archive-scene {

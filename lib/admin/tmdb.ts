@@ -48,7 +48,7 @@ function request(key: string, path: string, params: Record<string, string>) {
   return { url: url.toString(), headers };
 }
 
-async function getJson<T>(fetcher: Fetcher, key: string, path: string, params: Record<string, string>) {
+export async function getJson<T>(fetcher: Fetcher, key: string, path: string, params: Record<string, string>) {
   const { url, headers } = request(key, path, params);
   const response = await fetcher(url, { headers, cache: "no-store" });
   if (response.status === 401) throw new Error("TMDB odrzuciło klucz API. Sprawdź TMDB_API_KEY.");

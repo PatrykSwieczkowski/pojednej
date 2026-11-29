@@ -3,9 +3,11 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { dateForNumber, warsawDate } from "@/lib/date";
 import { useMounted } from "@/lib/hooks";
+import type { DuelMovie } from "@/lib/duel";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
+import { Duel } from "./duel/Duel";
 import { CinemaHall } from "./game/CinemaHall";
 import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
@@ -90,6 +92,15 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
   return (
     <Shell mode={mode} className={mode === "music" ? undefined : "archive-page"}>
       {() => (mounted ? <ArchiveList mode={mode} /> : null)}
+    </Shell>
+  );
+}
+
+export function DuelPage({ pool }: { pool: DuelMovie[] }) {
+  const mounted = useMounted();
+  return (
+    <Shell mode="movies" className="duel-page">
+      {() => (mounted ? <Duel pool={pool} /> : null)}
     </Shell>
   );
 }

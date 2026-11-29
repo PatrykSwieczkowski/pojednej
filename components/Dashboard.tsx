@@ -174,6 +174,15 @@ function Layout({ date, countdown }: { date?: string; countdown: string }) {
         <ModeCard mode="games" date={date} />
         <ModeCard mode="music" date={date} />
       </div>
+      {FEATURES.higherLower && (
+        <Link href="/movies/higher-lower" data-mode="movies" className="dash-duel">
+          <span className="dash-duel-text">
+            <span className="dash-duel-title font-display">Wyżej czy niżej</span>
+            <span className="text-text-soft">Który film jest starszy, a który lepiej oceniany? Graj bez limitu.</span>
+          </span>
+          <span className="dash-duel-cta font-display">Graj</span>
+        </Link>
+      )}
       {date && FEATURES.dailySummary && <DaySummary date={date} />}
       <p className="flex items-baseline justify-center gap-3 text-text-soft">
         Nowe zagadki za
