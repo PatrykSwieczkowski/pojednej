@@ -1,3 +1,5 @@
+import type { StockMatch } from "./stock";
+
 export const TMDB_IMAGES = "https://image.tmdb.org/t/p/";
 const API = "https://api.themoviedb.org/3";
 const STILL_LIMIT = 18;
@@ -100,4 +102,18 @@ export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher
     include_image_language: "null,en,pl",
   });
   return toMovie(details);
+}
+
+export function movieToStock(movie: TmdbMovie): StockMatch {
+  const clues: Record<string, string> = {};
+  if (movie.studio) clues.studio = movie.studio;
+  if (movie.director) clues.director = movie.director;
+  return {
+    title: movie.title,
+    year: movie.year,
+    details: [movie.studio, movie.director && `reż. ${movie.director}`].filter((item): item is string => Boolean(item)),
+    clues,
+    poster: movie.poster ? imageUrl(movie.poster, "w1280") : null,
+    stills: movie.stills.map((path) => ({ thumb: imageUrl(path, "w300"), full: imageUrl(path, "w1280") })),
+  };
 }

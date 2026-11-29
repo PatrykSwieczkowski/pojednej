@@ -1,7 +1,9 @@
 "use server";
 
 import type { ImportedTitle } from "@/lib/admin/titleList";
-import { findMovie, type MovieQuery, type TmdbMovie } from "@/lib/admin/tmdb";
+import { findGame } from "@/lib/admin/igdb";
+import type { StockMatch, StockQuery } from "@/lib/admin/stock";
+import { findMovie, movieToStock } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { cookies } from "next/headers";
@@ -159,23 +161,40 @@ export async function importTitles(mode: Mode, titles: ImportedTitle[]) {
   return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
 }
 
-export async function findTmdbMovie(query: MovieQuery): Promise<Result<TmdbMovie | null>> {
+export async function findStock(mode: Mode, query: StockQuery): Promise<Result<StockMatch | null>> {
   try {
     await requireSecret();
   } catch {
     return { ok: false, error: "Sesja wygasła. Zaloguj się ponownie." };
   }
-  const key = process.env.TMDB_API_KEY?.trim();
-  if (!key) {
-    return {
-      ok: false,
-      error: "Brak klucza TMDB. Dodaj TMDB_API_KEY do pliku .env.local (darmowy klucz: themoviedb.org/settings/api).",
-    };
-  }
   try {
-    return { ok: true, data: await findMovie(key, query) };
+    if (mode === "movies") {
+      const key = process.env.TMDB_API_KEY?.trim();
+      if (!key) {
+        return {
+          ok: false,
+          error:
+            "Brak klucza TMDB. Dodaj TMDB_API_KEY do pliku .env.local (darmowy klucz: themoviedb.org/settings/api).",
+        };
+      }
+      const movie = await findMovie(key, query);
+      return { ok: true, data: movie && movieToStock(movie) };
+    }
+    if (mode === "games") {
+      const clientId = process.env.IGDB_CLIENT_ID?.trim();
+      const secret = process.env.IGDB_CLIENT_SECRET?.trim();
+      if (!clientId || !secret) {
+        return {
+          ok: false,
+          error:
+            "Brak danych IGDB. Dodaj IGDB_CLIENT_ID i IGDB_CLIENT_SECRET do pliku .env.local (darmowa aplikacja: dev.twitch.tv/console).",
+        };
+      }
+      return { ok: true, data: await findGame(clientId, secret, query) };
+    }
+    return { ok: false, error: "Ten tryb nie ma zewnętrznego źródła obrazów." };
   } catch (error) {
-    const message = error instanceof Error && error.message.startsWith("TMDB") ? error.message : null;
-    return { ok: false, error: message ?? "Nie udało się połączyć z TMDB. Spróbuj ponownie za chwilę." };
+    const message = error instanceof Error && /^(TMDB|IGDB)/.test(error.message) ? error.message : null;
+    return { ok: false, error: message ?? "Nie udało się połączyć z zewnętrzną bazą. Spróbuj ponownie za chwilę." };
   }
 }

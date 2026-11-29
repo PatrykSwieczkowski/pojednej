@@ -12,7 +12,7 @@ const actions = vi.hoisted(() => ({
   discardUploads: vi.fn(),
   listTitles: vi.fn(),
   importTitles: vi.fn(),
-  findTmdbMovie: vi.fn(),
+  findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
   getUploadUrl: vi.fn(),
@@ -210,23 +210,52 @@ describe("TitlesPage and TitleDialog", () => {
 });
 
 describe("PuzzleEditor", () => {
+  it("offers IGDB screenshots for games and fills the game hints", async () => {
+    const user = userEvent.setup();
+    const { PuzzleEditor } = await import("./PuzzleEditor");
+    actions.listTitles.mockReturnValue(
+      ok([{ id: "t-hades", title: "Hades", originalTitle: undefined, year: 2020, platform: "PC", puzzles: 0 }]),
+    );
+    actions.findStock.mockReturnValue(
+      ok({
+        title: "Hades",
+        year: 2020,
+        details: ["Supergiant Games", "Roguelike"],
+        clues: { studio: "Supergiant Games", genre: "Roguelike" },
+        poster: null,
+        stills: [],
+      }),
+    );
+    render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
+    await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
+    await user.click(screen.getByRole("button", { name: /Hades/ }));
+    await user.click(screen.getByRole("button", { name: "Pobierz zrzuty z IGDB" }));
+    expect(await screen.findByText("IGDB nie ma zrzutów dla tej gry.")).toBeInTheDocument();
+    expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
+    expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
+    expect(screen.getByLabelText("Gatunek")).toHaveValue("Roguelike");
+    expect(screen.getByText("Dane i zrzuty ekranu pochodzą z IGDB.com.")).toBeInTheDocument();
+  });
+
   it("fills frames, the poster and hints from TMDB", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");
     let counter = 0;
     upload.uploadImage.mockImplementation(async () => `s${counter++}`);
-    actions.findTmdbMovie
+    actions.findStock
       .mockReturnValueOnce(ok(null))
       .mockReturnValueOnce(fail("Brak klucza TMDB."))
       .mockReturnValue(
         ok({
-          id: 603,
           title: "Matrix",
           year: 1999,
-          studio: "Warner Bros.",
-          director: "Lana Wachowski",
-          poster: "/p.jpg",
-          stills: ["/a.jpg", "/b.jpg", "/c.jpg"],
+          details: ["Warner Bros.", "reż. Lana Wachowski"],
+          clues: { studio: "Warner Bros.", director: "Lana Wachowski" },
+          poster: "https://img.test/p.jpg",
+          stills: ["a", "b", "c"].map((name) => ({
+            thumb: `https://img.test/small/${name}.jpg`,
+            full: `https://img.test/${name}.jpg`,
+          })),
         }),
       );
     const fetchMock = vi.fn<(url: string) => Promise<{ ok: boolean; blob: () => Promise<Blob> }>>(async () => ({
@@ -248,27 +277,27 @@ describe("PuzzleEditor", () => {
       "Matrix (1999), Warner Bros., reż. Lana Wachowski",
     );
     await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenLastCalledWith("https://image.tmdb.org/t/p/w1280/p.jpg");
+    expect(fetchMock).toHaveBeenLastCalledWith("https://img.test/p.jpg");
     expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Usuń Plakat" }));
     expect(await screen.findByRole("button", { name: "Użyj plakatu z TMDB" })).toBeInTheDocument();
     expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
     expect(screen.getByLabelText("Reżyseria")).toHaveValue("Ktoś");
-    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 2" }));
-    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
-    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
-    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 3" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 2" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 3" }));
     await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (2)" }));
     await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(3));
     expect(fetchMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
-      "https://image.tmdb.org/t/p/w1280/b.jpg",
-      "https://image.tmdb.org/t/p/w1280/c.jpg",
+      "https://img.test/b.jpg",
+      "https://img.test/c.jpg",
     ]);
     await user.click(screen.getByRole("button", { name: "Użyj plakatu z TMDB" }));
     await waitFor(() => expect(upload.uploadImage).toHaveBeenCalledTimes(4));
     expect(screen.queryByRole("button", { name: "Użyj plakatu z TMDB" })).not.toBeInTheDocument();
     fetchMock.mockResolvedValue({ ok: false, blob: async () => new Blob() });
-    await user.click(screen.getByRole("button", { name: "Kadr z TMDB 1" }));
+    await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
     await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
     expect(await screen.findByText("Nie udało się pobrać obrazu z TMDB.")).toBeInTheDocument();
     vi.unstubAllGlobals();

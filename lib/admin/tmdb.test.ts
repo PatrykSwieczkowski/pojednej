@@ -107,3 +107,18 @@ describe("tmdb", () => {
     await expect(findMovie("k", { title: "A" }, (() => reply({}, 500)) as never)).rejects.toThrow("błędem 500");
   });
 });
+
+describe("movieToStock", () => {
+  it("turns a TMDB movie into image addresses and hint values", async () => {
+    const { movieToStock } = await import("./tmdb");
+    const stock = movieToStock(toMovie(details));
+    expect(stock.details).toEqual(["Warner Bros. Pictures", "reż. Lana Wachowski, Lilly Wachowski"]);
+    expect(stock.clues).toEqual({ studio: "Warner Bros. Pictures", director: "Lana Wachowski, Lilly Wachowski" });
+    expect(stock.poster).toBe("https://image.tmdb.org/t/p/w1280/poster.jpg");
+    expect(stock.stills[0]).toEqual({
+      thumb: "https://image.tmdb.org/t/p/w300/clean-high.jpg",
+      full: "https://image.tmdb.org/t/p/w1280/clean-high.jpg",
+    });
+    expect(movieToStock(toMovie({ id: 2 }))).toMatchObject({ details: [], clues: {}, poster: null, stills: [] });
+  });
+});
