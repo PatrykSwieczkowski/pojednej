@@ -42,6 +42,21 @@ export default defineSchema({
     .index("by_puzzle_player", ["puzzleId", "player"])
     .index("by_counted", ["counted"]),
 
+  duelRuns: defineTable({
+    score: v.number(),
+    used: v.array(v.number()),
+    question: v.string(),
+    pair: v.array(v.number()),
+    over: v.boolean(),
+    named: v.boolean(),
+  }),
+
+  duelScores: defineTable({
+    name: v.string(),
+    score: v.number(),
+    runId: v.id("duelRuns"),
+  }).index("by_score", ["score"]),
+
   puzzleStats: defineTable({
     puzzleId: v.id("puzzles"),
     shard: v.optional(v.number()),

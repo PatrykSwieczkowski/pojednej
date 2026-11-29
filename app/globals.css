@@ -2753,3 +2753,124 @@ dialog[open] {
     width: clamp(340px, 27vw, 430px);
   }
 }
+
+.duel-score {
+  align-items: baseline;
+}
+
+.duel-board-open {
+  align-self: center;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 999px;
+  background: rgb(10 5 8 / 0.6);
+  padding: 0.2rem 0.85rem;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.duel-board-open:hover {
+  background: rgb(10 5 8 / 0.85);
+}
+
+.duel-board {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.duel-board li {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 2.2rem 1fr auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  border-radius: 10px;
+  padding: 0.4rem 0.75rem;
+}
+
+.duel-board li:nth-child(odd) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.duel-board li.is-you {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.duel-board-rank {
+  color: var(--text-soft);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.duel-board li:nth-child(-n + 3) .duel-board-rank {
+  color: var(--accent);
+}
+
+.duel-board-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duel-board-score {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.duel-board-empty {
+  color: var(--text-soft);
+}
+
+.duel-name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.6rem;
+  grid-column: 1 / -1;
+}
+
+.duel-name-label {
+  width: 100%;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.duel-name-input {
+  height: 2.6rem;
+  min-width: 0;
+  width: 12rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  padding: 0 1rem;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.duel-name-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.duel-name-error,
+.duel-error {
+  width: 100%;
+  color: #ff8a80;
+  font-size: 0.9rem;
+}
+
+.duel-error {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  border-radius: 999px;
+  background: rgb(20 10 14 / 0.85);
+  padding: 0.2rem 0.9rem;
+}
