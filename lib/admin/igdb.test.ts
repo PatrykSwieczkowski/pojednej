@@ -11,8 +11,7 @@ const witcher = {
   name: "The Witcher 3: Wild Hunt",
   first_release_date: 1431993600,
   cover: { image_id: "co1wyy" },
-  screenshots: [{ image_id: "sc1" }, { image_id: "sc2" }, { image_id: "bad id" }],
-  artworks: [{ image_id: "ar1" }, { image_id: "sc1" }],
+  screenshots: [{ image_id: "sc1" }, { image_id: "sc2" }, { image_id: "bad id" }, { image_id: "sc1" }],
   genres: [{ name: "Role-playing (RPG)" }, { name: "Adventure" }, { name: "Shooter" }],
   involved_companies: [
     { developer: false, company: { name: "Bandai Namco" } },
@@ -23,14 +22,14 @@ const witcher = {
 beforeEach(() => resetIgdbToken());
 
 describe("igdb", () => {
-  it("turns a game into screenshots first, then artworks, with studio, genres and cover", () => {
+  it("turns a game into gameplay screenshots only, with studio, genres and cover", () => {
     expect(toStock(witcher)).toEqual({
       title: "The Witcher 3: Wild Hunt",
       year: 2015,
       details: ["CD Projekt RED", "Role-playing (RPG), Adventure"],
       clues: { studio: "CD Projekt RED", genre: "Role-playing (RPG), Adventure" },
       poster: igdbImage("co1wyy", "t_cover_big"),
-      stills: ["sc1", "sc2", "ar1"].map((id) => ({
+      stills: ["sc1", "sc2"].map((id) => ({
         thumb: igdbImage(id, "t_screenshot_med"),
         full: igdbImage(id, "t_1080p"),
       })),
@@ -52,6 +51,25 @@ describe("igdb", () => {
     expect(calls.filter((url) => url.includes("oauth2"))).toHaveLength(1);
     const body = String((fetcher.mock.calls[1][1] as RequestInit).body);
     expect(body).toContain('search "The Witcher 3:  Wild  Hunt";');
+  });
+
+  it("prefers the game with the exact title over bundles and remakes when the year is unknown", async () => {
+    const fetcher = vi.fn((url: string) =>
+      url.includes("oauth2")
+        ? reply({ access_token: "tok", expires_in: 3600 })
+        : reply([
+            { id: 7, name: "The Witcher 3: Wild Hunt + Dark Souls III", first_release_date: 1514764800 },
+            witcher,
+            { id: 8, name: "The Witcher 3: Wild Hunt Remastered", first_release_date: 1767225600 },
+          ]),
+    );
+    const game = await findGame(
+      "id",
+      "secret",
+      { title: "Wiedźmin 3", originalTitle: "the witcher 3 wild hunt" },
+      fetcher as never,
+    );
+    expect(game?.title).toBe("The Witcher 3: Wild Hunt");
   });
 
   it("falls back to the Polish title, returns nothing for unknown games and explains errors", async () => {
