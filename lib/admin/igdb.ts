@@ -1,4 +1,4 @@
-import { bestByYear, type StockMatch, type StockQuery } from "./stock";
+import { bestByYear, simplify, type StockMatch, type StockQuery } from "./stock";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const API = "https://api.igdb.com/v4/games";
@@ -39,15 +39,6 @@ async function token(clientId: string, secret: string, fetcher: Fetcher) {
   const data = (await response.json()) as { access_token: string; expires_in: number };
   cached = { key, token: data.access_token, expires: Date.now() + (data.expires_in - 60) * 1000 };
   return data.access_token;
-}
-
-function simplify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 }
 
 function quote(text: string) {
