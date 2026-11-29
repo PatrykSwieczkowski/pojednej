@@ -1,7 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadGame, loadStats } from "@/lib/storage";
+import { loadGame, loadStats, saveGame } from "@/lib/storage";
 import { Game } from "./Game";
 
 const state = vi.hoisted(() => ({
@@ -79,6 +79,7 @@ const finalResult = {
 };
 
 beforeEach(() => {
+  window.localStorage.clear();
   state.puzzle = undefined;
   state.result = finalResult;
   state.resultArgs = [];
@@ -93,6 +94,15 @@ async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 describe("Game", () => {
+  it("shows the summary again when coming back to a finished puzzle", async () => {
+    saveGame("movies", "2026-11-28", {
+      attempts: [{ kind: "correct", titleId: "matrix", label: "Matrix (1999)" }],
+      recorded: true,
+    });
+    render(<Game mode="movies" date="2026-11-28" />);
+    expect(await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 })).toBeInTheDocument();
+  });
+
   it("unlocks hints one by one after the ad placeholder and keeps them", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -164,6 +174,9 @@ describe("Game", () => {
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Następna zagadka: Gry" })).toHaveAttribute("href", "/games");
+    const summary = await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 });
+    await userEvent.click(within(summary).getByRole("button", { name: "Wróć do zagadki" }));
+    expect(screen.queryByRole("dialog", { name: "Brawo!" })).not.toBeInTheDocument();
     expect(document.querySelector(".celebration")).toBeInTheDocument();
     expect(screen.getAllByRole("timer")).toHaveLength(2);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();

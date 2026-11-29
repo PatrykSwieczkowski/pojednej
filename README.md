@@ -182,14 +182,15 @@ Reklamy obsługuje Google AdSense przez Ad Placement API (reklamy z nagrodą dla
 
 Dodatki, które łatwo wyłączyć, mają przełącznik w `lib/features.ts` (`true` włącza, `false` wyłącza). Każdy dodatek jest osobnym commitem, więc można go też usunąć przez `git revert`.
 
-| Przełącznik     | Co robi                                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `adHints`       | gracz może odsłonić do trzech podpowiedzi, każdą po obejrzeniu reklamy (filmy: studio, rok, reżyseria; gry: studio, rok, gatunek; muzyka: rok, gatunek, wykonawca) |
-| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale                                                         |
-| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                                                                 |
-| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                                                          |
-| `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów                                        |
-| `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                                                        |
-| `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                                                               |
-| `nativeShare`   | na telefonie przycisk wyniku otwiera systemowe „Udostępnij” (Messenger, WhatsApp itd.) zamiast kopiować do schowka                                                 |
-| `nextMode`      | po skończonej grze w pasku wyniku pojawia się link do następnej nierozegranej zagadki dnia                                                                         |
+| Przełącznik     | Co robi                                                                                                                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adHints`       | gracz może odsłonić do trzech podpowiedzi, każdą po obejrzeniu reklamy (filmy: studio, rok, reżyseria; gry: studio, rok, gatunek; muzyka: rok, gatunek, wykonawca)                                  |
+| `celebration`   | po trafieniu przez chwilę pada konfetti w kolorach trybu; przy ograniczeniu animacji nie pojawia się wcale                                                                                          |
+| `vibration`     | przy złej odpowiedzi telefon krótko wibruje (tam, gdzie przeglądarka to obsługuje)                                                                                                                  |
+| `randomArchive` | w archiwum przycisk „Losuj nierozegraną” przenosi do losowej starszej zagadki, w którą jeszcze nie grałeś                                                                                           |
+| `dailySummary`  | gdy rozwiążesz wszystkie trzy zagadki, pulpit pokazuje podsumowanie dnia i kopiuje jeden wspólny wynik ze wszystkich trybów                                                                         |
+| `arrowKeys`     | na komputerze strzałki w lewo i w prawo przełączają odsłonięte kadry, gdy kursor nie jest w polu odpowiedzi                                                                                         |
+| `topMistake`    | przy wykresie innych graczy pokazuje tytuł, który najczęściej wpisywano zamiast poprawnej odpowiedzi                                                                                                |
+| `nativeShare`   | na telefonie przycisk wyniku otwiera systemowe „Udostępnij” (Messenger, WhatsApp itd.) zamiast kopiować do schowka                                                                                  |
+| `nextMode`      | po skończonej grze w pasku wyniku pojawia się link do następnej nierozegranej zagadki dnia                                                                                                          |
+| `endScreen`     | chwilę po trafieniu albo ostatniej próbie (i przy powrocie do rozwiązanej zagadki) zasuwa kurtynę na scenę: odpowiedź, rok, wynik, następna zagadka dnia i liczba nierozegranych zagadek w archiwum |

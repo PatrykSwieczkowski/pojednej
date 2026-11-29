@@ -1156,6 +1156,176 @@ a {
   }
 }
 
+.ending-curtain-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0.5em 1.5em;
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 1.15em;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 150ms ease;
+}
+
+.ending-curtain-primary:hover {
+  filter: brightness(1.1);
+}
+
+.ending-curtain-secondary {
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 1em;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.ending-curtain-back {
+  color: inherit;
+  font-size: 0.8em;
+  opacity: 0.65;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.ending-curtain-back:hover {
+  opacity: 1;
+}
+
+.ending-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  container-type: size;
+}
+
+.ending-curtain-left,
+.ending-curtain-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  animation: ending-curtain-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ending-curtain-left {
+  left: 0;
+  --from: -100%;
+}
+
+.ending-curtain-right {
+  right: 0;
+  --from: 100%;
+}
+
+.ending-curtain.is-movies .ending-curtain-left,
+.ending-curtain.is-movies .ending-curtain-right {
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 18%, transparent 78%, rgb(0 0 0 / 0.55)),
+    repeating-linear-gradient(90deg, #4a0a11 0 1.6cqw, #7c1520 1.6cqw 3cqw, #5c0e16 3cqw 4.6cqw);
+  box-shadow: inset 0 -1.4cqh 0 #a97a2b;
+}
+
+.ending-curtain.is-games .ending-curtain-left,
+.ending-curtain.is-games .ending-curtain-right {
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.25) 0 2px, transparent 2px 4px),
+    linear-gradient(160deg, #13233f, #070d1c);
+}
+
+.ending-curtain.is-music .ending-curtain-left,
+.ending-curtain.is-music .ending-curtain-right {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2.6cqh, rgb(46 28 6 / 0.12) 2.6cqh calc(2.6cqh + 1px)), #efe3c8;
+}
+
+.ending-curtain-content {
+  position: relative;
+  display: flex;
+  max-width: 90cqw;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  color: #f4ece4;
+  font-size: clamp(11px, min(3.2cqh, 3.4cqw), 21px);
+  text-align: center;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.6);
+  animation: ending-fade 700ms 650ms ease-out both;
+}
+
+.ending-curtain.is-music .ending-curtain-content {
+  color: #2e1c06;
+  text-shadow: none;
+}
+
+.ending-curtain-heading {
+  font-family: var(--font-display);
+  font-size: 4em;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.ending-curtain-sub {
+  font-size: 0.95em;
+  opacity: 0.85;
+}
+
+.ending-curtain-year {
+  font-family: var(--font-display);
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.ending-curtain-title {
+  font-family: var(--font-display);
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.ending-curtain [role="img"] {
+  margin: 0.3em 0 0.6em;
+  font-size: 1.3em;
+}
+
+.ending-curtain-primary {
+  font-size: 1.3em;
+  padding: 0.55em 1.8em;
+  text-shadow: none;
+}
+
+@media (min-width: 1024px) {
+  .ending-curtain-content {
+    margin-bottom: calc(var(--bar-reserve, 0px) - 3rem);
+  }
+}
+
+@keyframes ending-fade {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+
+@keyframes ending-curtain-in {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
 .celebration {
   position: fixed;
   inset: 0;
@@ -1186,6 +1356,41 @@ a {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .celebration {
     display: none;
+  }
+}
+
+dialog.end-sheet {
+  width: min(100%, 34rem);
+  max-width: none;
+  max-height: 100dvh;
+  margin: auto auto 0;
+  overflow-y: auto;
+  border: 0;
+  background: transparent;
+  padding: 0 12px max(10px, env(safe-area-inset-bottom));
+  color: inherit;
+}
+
+dialog.end-sheet::backdrop {
+  background: rgb(12 6 9 / 0.25);
+  backdrop-filter: none;
+}
+
+dialog.end-sheet[open] {
+  animation: sheet-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@media (min-width: 640px) {
+  dialog.end-sheet {
+    margin: auto;
+    padding-bottom: 0;
   }
 }
 

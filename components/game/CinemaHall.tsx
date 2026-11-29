@@ -17,10 +17,12 @@ export function CinemaHall({
   ticket,
   note,
   hints,
+  overlay,
 }: {
   scene?: SceneName;
   note?: string;
   hints?: ReactNode;
+  overlay?: ReactNode;
   lights: "dim" | "up";
   screen: ReactNode;
   strip: ReactNode;
@@ -65,6 +67,7 @@ export function CinemaHall({
         )}
       </div>
       {ticket && <div className="cinema-ticket">{ticket}</div>}
+      {overlay}
     </section>
   );
 }

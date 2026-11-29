@@ -1,10 +1,19 @@
 "use client";
 
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
-import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Attempt, type GameState } from "@/lib/game";
+import {
+  addAttempt,
+  recordResult,
+  revealedCount,
+  shareText,
+  statusOf,
+  visibleStreak,
+  type Attempt,
+  type GameState,
+} from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { MODES, RELEASED_MODES } from "@/lib/modes";
@@ -13,6 +22,7 @@ import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from 
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
+import { CurtainEnding, type EndingProps } from "./Ending";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -90,6 +100,8 @@ export function Game({
   const [others, setOthers] = useState<Distribution | null>(null);
   const [recordedAt, setRecordedAt] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
+  const [endOpen, setEndOpen] = useState(false);
+  const [finishedNow, setFinishedNow] = useState(false);
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -110,6 +122,20 @@ export function Game({
       active = false;
     };
   }, [convex, mode, date, status, recordedAt]);
+
+  useEffect(() => {
+    if (!finishedNow) return;
+    const id = window.setTimeout(() => setEndOpen(true), 1400);
+    return () => window.clearTimeout(id);
+  }, [finishedNow]);
+
+  const showSummaryAgain = useEffectEvent(() => {
+    if (FEATURES.endScreen && statusOf(game) !== "playing") setEndOpen(true);
+  });
+  useEffect(() => {
+    const id = window.setTimeout(() => showSummaryAgain(), 600);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const loading = puzzle === undefined;
   useEffect(() => {
@@ -157,6 +183,7 @@ export function Game({
     if (nextStatus === "playing") setActive(nextRevealed - 1);
     else setActive(Math.min(next.attempts.length, 6) - 1);
     if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
+    if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
     else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
@@ -234,6 +261,20 @@ export function Game({
           return other !== mode && played?.status !== "won" && played?.status !== "lost";
         })
       : undefined;
+  const ending: EndingProps | null =
+    endOpen && status !== "playing"
+      ? {
+          mode,
+          date,
+          archive,
+          status,
+          attempts: game.attempts,
+          result,
+          streak: archive ? 0 : visibleStreak(loadStats(mode), number),
+          next: nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined,
+          onClose: () => setEndOpen(false),
+        }
+      : null;
   const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
@@ -263,6 +304,7 @@ export function Game({
                 : "Przykładowa zagadka z kadrami zastępczymi"
               : undefined
         }
+        overlay={ending ? <CurtainEnding {...ending} /> : undefined}
         screen={
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />

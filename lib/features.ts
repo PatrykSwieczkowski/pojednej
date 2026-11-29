@@ -8,4 +8,5 @@ export const FEATURES = {
   topMistake: true,
   nativeShare: true,
   nextMode: true,
+  endScreen: true,
 };
