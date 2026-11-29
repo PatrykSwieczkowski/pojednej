@@ -1,3 +1,4 @@
+import { castLines, plotLines, type CastMember } from "./movieLines";
 import { STILL_LIMIT, type StockMatch } from "./stock";
 
 export const TMDB_IMAGES = "https://image.tmdb.org/t/p/";
@@ -12,6 +13,12 @@ export type TmdbMovie = {
   director: string | null;
   poster: string | null;
   stills: string[];
+  cast: CastMember[];
+  genres: string[];
+  countries: string[];
+  keywords: string[];
+  tagline: string | null;
+  overview: string | null;
 };
 
 export type MovieQuery = { title: string; originalTitle?: string; year?: number };
@@ -26,11 +33,19 @@ type DetailsResponse = {
   release_date?: string;
   poster_path?: string | null;
   production_companies?: { name: string }[];
-  credits?: { crew?: { job?: string; name?: string }[] };
+  production_countries?: { iso_3166_1?: string; name?: string }[];
+  genres?: { name?: string }[];
+  tagline?: string | null;
+  overview?: string | null;
+  keywords?: { keywords?: { name?: string }[] };
+  credits?: {
+    crew?: { job?: string; name?: string }[];
+    cast?: { name?: string; character?: string; order?: number }[];
+  };
   images?: { backdrops?: { file_path?: string; iso_639_1?: string | null; vote_count?: number }[] };
 };
 
-export function imageUrl(path: string, size: "w300" | "w780" | "w1280" | "original" = "w1280") {
+export function imageUrl(path: string, size: "w300" | "w500" | "w780" | "w1280" | "original" = "w1280") {
   return `${TMDB_IMAGES}${size}${path}`;
 }
 
@@ -73,6 +88,16 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
     .filter((person) => person.job === "Director" && person.name)
     .map((person) => person.name as string);
   const year = Number(details.release_date?.slice(0, 4));
+  const cast = [...(details.credits?.cast ?? [])]
+    .filter((person) => person.name?.trim())
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+    .map((person) => ({ name: (person.name as string).trim(), character: person.character?.trim() || null }));
+  const regions = new Intl.DisplayNames(["pl"], { type: "region" });
+  const countries = (details.production_countries ?? []).flatMap((country) => {
+    const code = country.iso_3166_1?.trim();
+    if (code && /^[A-Z]{2}$/.test(code)) return [regions.of(code) ?? country.name ?? code];
+    return country.name?.trim() ? [country.name.trim()] : [];
+  });
   return {
     id: details.id,
     title: details.title ?? "",
@@ -81,6 +106,14 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
     director: directors.length ? [...new Set(directors)].join(", ") : null,
     poster: details.poster_path && isImagePath(details.poster_path) ? details.poster_path : null,
     stills: [...new Set(backdrops.map((image) => image.file_path as string))].slice(0, STILL_LIMIT),
+    cast: cast.filter((person, index) => cast.findIndex((other) => other.name === person.name) === index),
+    genres: (details.genres ?? []).flatMap((genre) => (genre.name?.trim() ? [genre.name.trim().toLowerCase()] : [])),
+    countries,
+    keywords: (details.keywords?.keywords ?? []).flatMap((keyword) =>
+      keyword.name?.trim() ? [keyword.name.trim()] : [],
+    ),
+    tagline: details.tagline?.trim() || null,
+    overview: details.overview?.trim() || null,
   };
 }
 
@@ -97,7 +130,7 @@ export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher
   if (id === null) return null;
   const details = await getJson<DetailsResponse>(fetcher, key, `/movie/${id}`, {
     language: "pl-PL",
-    append_to_response: "credits,images",
+    append_to_response: "credits,images,keywords",
     include_image_language: "null,en,pl",
   });
   return toMovie(details);
@@ -114,5 +147,6 @@ export function movieToStock(movie: TmdbMovie): StockMatch {
     clues,
     poster: movie.poster ? imageUrl(movie.poster, "w1280") : null,
     stills: movie.stills.map((path) => ({ thumb: imageUrl(path, "w300"), full: imageUrl(path, "w1280") })),
+    lines: { cast: castLines(movie.cast), plot: plotLines(movie) },
   };
 }

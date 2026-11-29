@@ -1,5 +1,6 @@
 "use client";
 
+import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { Modal } from "./Modal";
 
@@ -16,7 +17,7 @@ const RESULT = ["bg-wrong", "bg-wrong", "bg-text-soft/50", "bg-correct", "bg-lin
 
 const STEPS = [
   ["Wpisz tytuł", "Wystarczy fragment, literówki i brak polskich znaków nie przeszkadzają."],
-  ["Pudło odsłania więcej", "Pomyłka albo pominięcie pokazuje kolejny, łatwiejszy kadr. Masz 6 prób."],
+  ["Pudło odsłania więcej", ""],
   ["Pochwal się wynikiem", "Bez zdradzania tytułu:"],
 ] as const;
 
@@ -48,7 +49,9 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
               </span>
               <p className="font-display text-xl leading-tight font-bold">{title}</p>
               <p className="text-[0.9375rem] leading-snug text-text-soft">
-                {body}
+                {index === 1
+                  ? `Pomyłka albo pominięcie pokazuje ${mode && MODES[mode].view === "lines" ? "kolejną, łatwiejszą wskazówkę" : "kolejny, łatwiejszy kadr"}. Masz 6 prób.`
+                  : body}
                 {index === 2 && (
                   <span aria-hidden="true" className="ml-2 inline-flex translate-y-0.5 gap-1">
                     {RESULT.map((style, square) => (

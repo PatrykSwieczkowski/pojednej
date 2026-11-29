@@ -23,6 +23,20 @@ const COPY: Record<Preview, { accent: string; glow: string; show: string; headli
     headline: "Zgadnij film po jednym kadrze",
     line: "6 kadrów, 6 prób, nowy seans o północy",
   },
+  cast: {
+    accent: "#ffb547",
+    glow: "rgba(255,181,71,0.55)",
+    show: "Obsada",
+    headline: "Zgadnij film po obsadzie",
+    line: "6 aktorów, 6 prób, nowe napisy o północy",
+  },
+  plot: {
+    accent: "#ffb547",
+    glow: "rgba(255,181,71,0.55)",
+    show: "Fabuła",
+    headline: "Zgadnij film po fabule",
+    line: "6 wskazówek od ogółu do szczegółu, nowa fabuła o północy",
+  },
   games: {
     accent: "#4fd6de",
     glow: "rgba(79,214,222,0.5)",
@@ -42,6 +56,8 @@ const COPY: Record<Preview, { accent: string; glow: string; show: string; headli
 export const OG_ALT: Record<Preview, string> = {
   all: "pojednej.com: codzienna gra, w której zgadujesz film po kadrze, grę po zrzucie ekranu i piosenkę po tekście",
   movies: "pojednej.com: codzienna gra, w której zgadujesz film po jednym kadrze",
+  cast: "pojednej.com: codzienna gra, w której zgadujesz film po obsadzie",
+  plot: "pojednej.com: codzienna gra, w której zgadujesz film po wskazówkach o fabule",
   games: "pojednej.com: codzienna gra, w której zgadujesz grę wideo po zrzucie ekranu",
   music: "pojednej.com: codzienna gra, w której zgadujesz piosenkę po tekście",
 };

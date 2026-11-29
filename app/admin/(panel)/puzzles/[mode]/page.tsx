@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingRows } from "@/components/admin/AdminUi";
 import { PuzzleList } from "@/components/admin/PuzzleList";
-import { isMode } from "@/lib/modes";
+import { ALL_MODES, isMode } from "@/lib/modes";
 
 export function generateStaticParams() {
-  return [{ mode: "movies" }, { mode: "games" }, { mode: "music" }];
+  return ALL_MODES.map((mode) => ({ mode }));
 }
 
 async function Route({ params }: { params: PageProps<"/admin/puzzles/[mode]">["params"] }) {

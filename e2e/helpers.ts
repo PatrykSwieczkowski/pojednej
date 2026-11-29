@@ -10,7 +10,7 @@ export async function openGame(page: Page, path = "/movies") {
 }
 
 export async function skip(page: Page, times = 1) {
-  for (let i = 0; i < times; i++) await page.getByRole("button", { name: "Pomiń kadr" }).click();
+  for (let i = 0; i < times; i++) await page.getByRole("button", { name: /^Pomiń / }).click();
 }
 
 export async function guess(page: Page, query: string, option: RegExp) {

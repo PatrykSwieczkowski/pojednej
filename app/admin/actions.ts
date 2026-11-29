@@ -20,7 +20,7 @@ import {
   sameText,
   verifySessionToken,
 } from "@/lib/admin/session";
-import type { Mode } from "@/lib/search";
+import type { Mode, TitleMode } from "@/lib/search";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -136,13 +136,13 @@ export async function discardUploads(files: string[]) {
   );
 }
 
-export async function listTitles(mode: Mode) {
+export async function listTitles(mode: TitleMode) {
   return run((secret, client) => client.query(api.admin.listTitles, { secret, mode }));
 }
 
 export type TitleInput = {
   id?: string;
-  mode: Mode;
+  mode: TitleMode;
   title: string;
   originalTitle?: string;
   year: number;
@@ -160,7 +160,7 @@ export async function deleteTitle(id: string) {
   return run((secret, client) => client.mutation(api.admin.deleteTitle, { secret, id: id as Id<"titles"> }));
 }
 
-export async function importTitles(mode: Mode, titles: ImportedTitle[]) {
+export async function importTitles(mode: TitleMode, titles: ImportedTitle[]) {
   return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
 }
 

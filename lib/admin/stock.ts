@@ -11,6 +11,7 @@ export type StockMatch = {
   clues: Record<string, string>;
   poster: string | null;
   stills: StockImage[];
+  lines?: { cast: string[]; plot: string[] };
 };
 
 export type StockQuery = { title: string; originalTitle?: string; year?: number };

@@ -39,7 +39,7 @@ describe("toDuelMovie", () => {
       year: 1999,
       rating: 8.2,
       votes: 25000,
-      poster: "https://image.tmdb.org/t/p/w300/m.jpg",
+      poster: "https://image.tmdb.org/t/p/w780/m.jpg",
     });
   });
 

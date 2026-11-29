@@ -88,38 +88,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           </span>
         </p>
       </div>
-      <p className="duel-question" aria-live="polite">
-        {QUESTIONS[question].text}
-      </p>
-      <div className="duel-pair">
-        {pair.map((movie, index) => {
-          const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
-          return (
-            <button
-              key={movie.id}
-              type="button"
-              onClick={() => choose(index)}
-              aria-disabled={pick !== null}
-              className={`duel-card ${state}`}
-            >
-              <span className="duel-poster">
-                <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 1024px) 240px, 45vw" />
-              </span>
-              <span className="duel-name">{movie.title}</span>
-              <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
-            </button>
-          );
-        })}
-        <span aria-hidden="true" className="duel-vs">
-          albo
-        </span>
-      </div>
-      {pick?.correct && (
-        <p className="duel-verdict is-right" role="status">
-          Dobrze! Kolejna para za chwilę
-        </p>
-      )}
-      {over && (
+      {over ? (
         <section className="duel-over" aria-labelledby="duel-over-title">
           <h2 id="duel-over-title" className="duel-over-title">
             Koniec gry
@@ -137,7 +106,44 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
             </Link>
           </div>
         </section>
+      ) : (
+        <p className="duel-question" aria-live="polite">
+          {QUESTIONS[question].text}
+        </p>
       )}
+      <div className="duel-stage">
+        <div className="duel-set">
+          {pair.map((movie, index) => {
+            const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
+            return (
+              <button
+                key={movie.id}
+                type="button"
+                data-slot={index}
+                onClick={() => choose(index)}
+                aria-label={movie.title}
+                aria-disabled={pick !== null}
+                className={`duel-card ${state}`}
+              >
+                <span className="duel-poster">
+                  <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 260px, 40vw" />
+                </span>
+                <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
+              </button>
+            );
+          })}
+          {pair.map((movie, index) => (
+            <span key={movie.id} aria-hidden="true" data-slot={index} className="duel-name">
+              {movie.title}
+            </span>
+          ))}
+          {pick?.correct && (
+            <p className="duel-verdict" role="status">
+              Dobrze!<span className="sr-only"> Kolejna para za chwilę</span>
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

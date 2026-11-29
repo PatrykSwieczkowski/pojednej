@@ -119,6 +119,7 @@ test("the logo leads to a dashboard with both puzzles and today's result", async
   await expect(page.getByText("KONIEC SEANSU")).toBeVisible();
   await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("region", { name: "Więcej gier z filmami" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Zobacz wynik: Filmy" })).toBeVisible();
   await page.getByRole("link", { name: "Zagraj: Gry" }).click();
   await expect(page).toHaveURL(/\/games$/);
@@ -151,13 +152,33 @@ test("music reveals one more lyric line after each skip and shows the song with 
   expect(overflow).toBe(0);
 });
 
+for (const [path, heading] of [
+  ["/movies/cast", "Obsada"],
+  ["/movies/plot", "Fabuła"],
+] as const) {
+  test(`${path} rolls one more clue on the cinema screen after each skip`, async ({ page }) => {
+    await skipHelp(page);
+    await page.goto(path);
+    await expect(page.locator(".credits-heading")).toContainText(heading);
+    const lines = page.locator(".credits li.credits-line");
+    await expect(lines).toHaveCount(1);
+    await skip(page, 2);
+    await expect(lines).toHaveCount(3);
+    await skip(page, 4);
+    await expect(lines).toHaveCount(6);
+    await expect(page.getByRole("dialog", { name: "Tym razem nie wyszło" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(overflow).toBe(0);
+  });
+}
+
 test("after the last attempt a summary points to the next puzzle and the archive", async ({ page }) => {
   await skipHelp(page);
   await openGame(page, "/movies");
   await skip(page, 6);
   const summary = page.getByRole("dialog", { name: "Tym razem nie wyszło" });
   await expect(summary).toBeVisible();
-  await expect(summary.getByRole("link", { name: "Zagraj teraz: Gry" })).toBeVisible();
+  await expect(summary.getByRole("link", { name: "Zagraj teraz: Obsada" })).toBeVisible();
   await expect(summary.getByRole("link", { name: /Nadrób zaległe w archiwum/ })).toHaveAttribute(
     "href",
     "/archive/movies",

@@ -10,7 +10,7 @@ import { STOCK_SOURCES, type StockMatch, type StockMode, type StockQuery } from 
 import { cropBottom } from "@/lib/admin/upload";
 import { StatusMessage } from "./AdminUi";
 
-async function download(url: string, name: string, source: string) {
+export async function download(url: string, name: string, source: string) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Nie udało się pobrać obrazu z ${source}.`);
   const blob = await response.blob();

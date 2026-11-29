@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { Mode } from "@/lib/search";
+import type { TitleMode } from "@/lib/search";
 import { StatusMessage } from "./AdminUi";
 
 export type EditableTitle = {
@@ -32,7 +32,7 @@ export function TitleDialog({
   trigger,
   onSaved,
 }: {
-  mode: Mode;
+  mode: TitleMode;
   initial?: EditableTitle;
   trigger: ReactNode;
   onSaved: (id: string) => void;

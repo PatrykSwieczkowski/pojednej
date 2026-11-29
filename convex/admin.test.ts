@@ -196,7 +196,7 @@ describe("titles", () => {
     const matrix = byTitle("Matrix") as Id<"titles">;
     await expect(t.mutation(api.admin.deleteTitle, { secret, id: matrix })).rejects.toThrow("używa zagadka");
     const movies = await t.query(api.admin.listTitles, { secret, mode: "movies" });
-    expect(movies.find((movie) => movie.id === matrix)?.puzzles).toBe(1);
+    expect(movies.find((movie) => movie.id === matrix)?.puzzles).toBe(3);
   });
 });
 

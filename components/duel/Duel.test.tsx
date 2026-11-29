@@ -19,7 +19,9 @@ const pool = [movie(1, 1980, 8, 900), movie(2, 2000, 6, 500), movie(3, 1990, 7, 
 function currentRound() {
   const text = screen.getByText(/^Który film/).textContent;
   const question = (Object.keys(QUESTIONS) as DuelQuestion[]).find((key) => QUESTIONS[key].text === text)!;
-  const names = screen.getAllByRole("button", { name: /^Film \d/ }).map((button) => button.textContent ?? "");
+  const names = screen
+    .getAllByRole("button", { name: /^Film \d/ })
+    .map((button) => button.getAttribute("aria-label") ?? "");
   const shown = pool.filter((item) => names.some((name) => name.startsWith(item.title)));
   const [a, b] = shown;
   const right = isCorrect(question, a, b) ? a : b;

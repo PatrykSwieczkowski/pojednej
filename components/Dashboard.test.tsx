@@ -5,7 +5,15 @@ import { emptyStats } from "@/lib/game";
 import { saveGame, saveStats } from "@/lib/storage";
 import { Dashboard } from "./Dashboard";
 
-afterEach(() => window.localStorage.clear());
+const convex = vi.hoisted(() => ({ available: ["movies", "cast", "plot", "games"] as string[] | undefined }));
+
+vi.mock("convex/react", () => ({ useQuery: () => convex.available }));
+vi.mock("@/convex/_generated/api", () => ({ api: { game: { available: "game:available" } } }));
+
+afterEach(() => {
+  window.localStorage.clear();
+  convex.available = ["movies", "cast", "plot", "games"];
+});
 
 describe("Dashboard", () => {
   it("invites to all of today's puzzles", () => {
@@ -57,6 +65,23 @@ describe("DashboardSkeleton", () => {
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toBeInTheDocument();
     expect(screen.queryByText(/Seans #/)).not.toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("--:--:--");
+  });
+});
+
+describe("mini games", () => {
+  it("lists only the movie mini games that have a puzzle today next to higher or lower", () => {
+    const date = warsawDate();
+    saveGame("cast", date, { attempts: [{ kind: "correct", titleId: "a", label: "A" }], recorded: true });
+    const { unmount } = render(<Dashboard />);
+    const minis = screen.getByRole("region", { name: "Więcej gier z filmami" });
+    expect(minis).toHaveTextContent("Trafione w 1. próbie");
+    expect(screen.getByRole("link", { name: "Zobacz wynik: Obsada" })).toHaveAttribute("href", "/movies/cast");
+    expect(screen.getByRole("link", { name: "Zagraj: Fabuła" })).toHaveAttribute("href", "/movies/plot");
+    unmount();
+    convex.available = ["movies", "games"];
+    render(<Dashboard />);
+    expect(screen.queryByRole("link", { name: /Obsada/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
   });
 });
 

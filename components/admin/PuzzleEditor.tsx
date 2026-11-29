@@ -1,9 +1,17 @@
 "use client";
 
-import { Images, ListPlus, Save, Trash2, TriangleAlert } from "lucide-react";
+import { Clapperboard, Images, ListPlus, LoaderCircle, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ClipboardEvent } from "react";
-import { deletePuzzle, discardUploads, getPuzzle, listPuzzles, listTitles, savePuzzle } from "@/app/admin/actions";
+import {
+  deletePuzzle,
+  discardUploads,
+  findStock,
+  getPuzzle,
+  listPuzzles,
+  listTitles,
+  savePuzzle,
+} from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,17 +20,41 @@ import { useLoader } from "@/lib/admin/useLoader";
 import { addDays, formatPolishDate, isIsoDate, puzzleNumber, warsawDate } from "@/lib/date";
 import { hasStock } from "@/lib/admin/stock";
 import { CLUE_LIMIT, HINTS, clueFields } from "@/lib/hints";
-import { MODES } from "@/lib/modes";
+import { MODES, titleMode } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "./AdminUi";
 import { ImageSlot, type StoredImage } from "./ImageSlot";
 import { PuzzleStatus } from "./PuzzleList";
 import { TitlePicker } from "./TitlePicker";
-import { StockPicker } from "./StockPicker";
+import { StockPicker, download } from "./StockPicker";
 
 const FRAMES = 6;
 const FRAME_HINTS = ["najtrudniejszy", "bardzo trudny", "trudny", "średni", "łatwy", "najłatwiejszy"];
 const LINE_HINTS = ["najtrudniejsza", "bardzo trudna", "trudna", "średnia", "łatwa", "najłatwiejsza"];
+
+const LINE_COPY: Partial<Record<Mode, { section: string; item: string; description: string; header: string }>> = {
+  music: {
+    section: "Linijki tekstu",
+    item: "Linijka",
+    header: "Wybierz odpowiedź, datę i 6 linijek tekstu od najtrudniejszej do najłatwiejszej.",
+    description:
+      "Linijkę 1 widać na starcie, każda kolejna podpowiada więcej. Wpisuj krótkie cytaty, najwyżej 160 znaków. Możesz wkleić cały fragment naraz, kolejne linie trafią do kolejnych pól.",
+  },
+  cast: {
+    section: "Obsada",
+    item: "Aktor",
+    header: "Wybierz film i datę. Obsadę wczytamy z TMDB, od epizodów do gwiazdy.",
+    description:
+      "Aktora 1 widać na starcie, każdy kolejny jest bardziej znany. Po wybraniu filmu obsada wczyta się sama z TMDB, możesz ją poprawić albo wkleić własną listę.",
+  },
+  plot: {
+    section: "Wskazówki o fabule",
+    item: "Wskazówka",
+    header: "Wybierz film i datę. Wskazówki o fabule ułożymy z TMDB, od ogółu do szczegółu.",
+    description:
+      "Od ogółu do szczegółu: gatunek, dekada, słowa kluczowe, hasło i opis. Słowa kluczowe przychodzą z TMDB po angielsku, przetłumacz je przed zapisem. Tytuł w opisie zastępujemy znakami ___.",
+  },
+};
 
 type Frames = (StoredImage | null)[];
 
@@ -38,7 +70,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const today = warsawDate();
   const base = `/admin/puzzles/${mode}`;
 
-  const loadTitles = useCallback(() => listTitles(mode), [mode]);
+  const loadTitles = useCallback(() => listTitles(titleMode(mode)), [mode]);
   const titles = useLoader(loadTitles);
   const loadPuzzles = useCallback(() => listPuzzles(mode), [mode]);
   const puzzles = useLoader(loadPuzzles);
@@ -51,7 +83,13 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [lines, setLines] = useState<string[]>(Array(FRAMES).fill(""));
   const [clues, setClues] = useState<Record<string, string>>({});
   const music = mode === "music";
+  const lineCopy = LINE_COPY[mode];
+  const lineMode = MODES[mode].view === "lines";
+  const movieLines = mode === "cast" || mode === "plot";
   const [poster, setPoster] = useState<StoredImage | null>(null);
+  const [autoLines, setAutoLines] = useState<string[]>([]);
+  const [linesState, setLinesState] = useState<"idle" | "loading">("idle");
+  const [linesNote, setLinesNote] = useState<string | null>(null);
   const [stockRun, setStockRun] = useState(0);
   const [autoClues, setAutoClues] = useState<Record<string, string>>({});
   const [autoPoster, setAutoPoster] = useState<string | null>(null);
@@ -142,7 +180,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     !titleId && "wybierz odpowiedź",
     !isIsoDate(date) && "ustaw datę publikacji",
     dateTaken && "zmień datę, bo jest zajęta",
-    music
+    lineMode
       ? lines.some((line) => !line.trim()) &&
         `wpisz wszystkie linijki (${lines.filter((line) => line.trim()).length}/6)`
       : frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
@@ -156,11 +194,11 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   });
 
   useEffect(() => {
-    if (music) return;
+    if (lineMode) return;
     const onPaste = (event: globalThis.ClipboardEvent) => pasteFrames(event);
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [music]);
+  }, [lineMode]);
 
   const pasteLines = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
     const parts = event.clipboardData
@@ -195,6 +233,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     }
     setAutoPoster(null);
     setStockRun((run) => run + 1);
+    if (movieLines && next) void loadLines(next);
   };
 
   const fillClues = (found: Record<string, string>) => {
@@ -210,6 +249,48 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     setAutoClues(applied);
   };
 
+  const loadLines = async (chosen: string | null = titleId) => {
+    const entry = (titles.data ?? []).find((row) => (row.id as string) === chosen);
+    if (!entry || !movieLines) return;
+    setLinesState("loading");
+    setLinesNote(null);
+    const result = await findStock("movies", {
+      title: entry.title,
+      originalTitle: entry.originalTitle,
+      year: entry.year,
+    });
+    setLinesState("idle");
+    if (!result.ok) {
+      setLinesNote(result.error);
+      return;
+    }
+    const found = result.data;
+    if (!found) {
+      setLinesNote("TMDB nie zna tego filmu. Wpisz wskazówki ręcznie.");
+      return;
+    }
+    fillClues(found.clues);
+    const fresh = (found.lines?.[mode as "cast" | "plot"] ?? []).slice(0, FRAMES);
+    setLines((current) => {
+      const keep = current.some((line, index) => line.trim() && line !== autoLines[index]);
+      if (keep) return current;
+      return Array.from({ length: FRAMES }, (_, index) => fresh[index] ?? "");
+    });
+    setAutoLines(fresh);
+    setLinesNote(
+      fresh.length < FRAMES
+        ? `TMDB dało tylko ${fresh.length} z 6 wskazówek. Uzupełnij resztę ręcznie.`
+        : "Wczytano z TMDB. Sprawdź i popraw przed zapisem.",
+    );
+    if (found.poster && !poster) {
+      const url = found.poster;
+      await upload("poster", await download(url, "plakat.jpg", "TMDB"), (image) => {
+        setPoster(image);
+        setAutoPoster(image.id);
+      }).catch(() => {});
+    }
+  };
+
   const save = async (next = false) => {
     if (missing.length) {
       setMessage({ kind: "error", text: `Zanim zapiszesz: ${missing.join(", ")}.` });
@@ -221,8 +302,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       mode,
       date,
       titleId: titleId!,
-      frames: music ? [] : frames.map((frame) => frame!.id),
-      lines: music ? lines.map((line) => line.trim()) : undefined,
+      frames: lineMode ? [] : frames.map((frame) => frame!.id),
+      lines: lineMode ? lines.map((line) => line.trim()) : undefined,
       clues,
       poster: poster?.id,
     });
@@ -254,11 +335,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     <>
       <PageHeader
         title={id ? `Zagadka #${number ?? ""}: ${MODES[mode].label}` : `Nowa zagadka: ${MODES[mode].label}`}
-        description={
-          music
-            ? "Wybierz odpowiedź, datę i 6 linijek tekstu od najtrudniejszej do najłatwiejszej."
-            : "Wybierz odpowiedź, datę i 6 kadrów od najtrudniejszego do najłatwiejszego."
-        }
+        description={lineCopy?.header ?? "Wybierz odpowiedź, datę i 6 kadrów od najtrudniejszego do najłatwiejszego."}
         actions={
           id && (
             <ConfirmAction
@@ -286,7 +363,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
 
         <Section title="Odpowiedź" description="Tytuł, który gracze muszą odgadnąć.">
           <TitlePicker
-            mode={mode}
+            mode={titleMode(mode)}
             titles={titleEntries}
             selectedId={titleId}
             onSelect={chooseAnswer}
@@ -358,16 +435,32 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
           </div>
         </Section>
 
-        {music ? (
+        {lineMode && lineCopy ? (
           <Section
-            title="Linijki tekstu"
-            description="Linijkę 1 widać na starcie, każda kolejna podpowiada więcej. Wpisuj krótkie cytaty, najwyżej 160 znaków. Możesz wkleić cały fragment naraz, kolejne linie trafią do kolejnych pól."
+            title={lineCopy.section}
+            description={lineCopy.description}
+            actions={
+              movieLines && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!titleId || linesState === "loading"}
+                  onClick={() => void loadLines()}
+                >
+                  {linesState === "loading" ? <LoaderCircle className="animate-spin" /> : <Clapperboard />}
+                  Wczytaj z TMDB
+                </Button>
+              )
+            }
           >
+            {linesNote && <p className="mb-3 text-sm text-muted-foreground">{linesNote}</p>}
             <ol className="space-y-3">
               {lines.map((line, index) => (
                 <li key={index} className="space-y-1.5">
                   <Label htmlFor={`line-${index}`}>
-                    Linijka {index + 1} <span className="font-normal text-muted-foreground">({LINE_HINTS[index]})</span>
+                    {lineCopy.item} {index + 1}{" "}
+                    <span className="font-normal text-muted-foreground">({LINE_HINTS[index]})</span>
                   </Label>
                   <Input
                     id={`line-${index}`}
@@ -455,12 +548,12 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         )}
 
         <Section
-          title={mode === "movies" ? "Plakat" : "Okładka"}
+          title={MODES[mode].group === "movies" ? "Plakat" : "Okładka"}
           description="Opcjonalnie. Gracze zobaczą go po zakończeniu gry."
         >
           <div className="w-40">
             <ImageSlot
-              label={mode === "movies" ? "Plakat" : "Okładka"}
+              label={MODES[mode].group === "movies" ? "Plakat" : "Okładka"}
               image={poster}
               busy={busy.has("poster")}
               aspect="poster"

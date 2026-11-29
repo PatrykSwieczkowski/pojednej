@@ -16,15 +16,17 @@ import {
 } from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
-import { MODES, RELEASED_MODES } from "@/lib/modes";
+import { typewriter } from "@/lib/fonts";
+import { MODES, RELEASED_MODES, titleMode } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
+import { Credits } from "./Credits";
 import { CurtainEnding, type EndingProps } from "./Ending";
 import { ArcadeEnding } from "./GameEndings";
-import { CinemaHall, type SceneName } from "./CinemaHall";
+import { CinemaHall, sceneOf } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
 import { GuessInput } from "./GuessInput";
@@ -34,8 +36,6 @@ import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
 import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
-
-const SCENE: Record<Mode, SceneName> = { movies: "cinema", games: "room", music: "music" };
 
 function Countdown({
   label,
@@ -87,6 +87,9 @@ export function Game({
   onStats?: () => void;
 }) {
   const copy = MODES[mode];
+  const group = copy.group;
+  const lineView = copy.view === "lines";
+  const unit = mode === "music" ? "linijkę" : lineView ? "wskazówkę" : "kadr";
   const convex = useConvex();
   const [game, setGame] = useState<GameState>(() => loadGame(mode, date, archive));
   const [active, setActive] = useState(() => Math.max(0, revealedCount(game) - 1));
@@ -100,8 +103,9 @@ export function Game({
   const revealed = revealedCount(game);
   const number = puzzleNumber(date);
 
-  const titles = useQuery(api.game.titles, { mode }) as TitleEntry[] | undefined;
+  const titles = useQuery(api.game.titles, { mode: titleMode(mode) }) as TitleEntry[] | undefined;
   const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
+  const available = useQuery(api.game.available, archive ? "skip" : { date });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
   const [others, setOthers] = useState<Distribution | null>(null);
@@ -153,7 +157,7 @@ export function Game({
 
   const frameCount = status === "playing" ? revealed : 6;
   useEffect(() => {
-    if (!FEATURES.arrowKeys || mode === "music") return;
+    if (!FEATURES.arrowKeys || lineView) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable=true]")) return;
@@ -162,7 +166,7 @@ export function Game({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, frameCount]);
+  }, [lineView, frameCount]);
 
   const excluded = useMemo(
     () => new Set(game.attempts.flatMap((attempt) => (attempt.kind === "skip" ? [] : [attempt.titleId]))),
@@ -193,7 +197,7 @@ export function Game({
     if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
-    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
+    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${nextRevealed}.`);
   };
 
   const guess = async (entry: TitleEntry) => {
@@ -265,7 +269,12 @@ export function Game({
     FEATURES.nextMode && !archive && status !== "playing"
       ? RELEASED_MODES.find((other) => {
           const played = playedState(other, date);
-          return other !== mode && played?.status !== "won" && played?.status !== "lost";
+          return (
+            other !== mode &&
+            played?.status !== "won" &&
+            played?.status !== "lost" &&
+            (available ? available.includes(other) : other === MODES[other].group)
+          );
         })
       : undefined;
   const ending: EndingProps | null =
@@ -283,13 +292,14 @@ export function Game({
           onClose: () => setEndOpen(false),
         }
       : null;
-  const AttemptsBoard = mode === "movies" ? Ticket : mode === "music" ? BookStack : StickyNote;
+  const AttemptsBoard =
+    mode === "plot" ? StickyNote : group === "movies" ? Ticket : group === "music" ? BookStack : StickyNote;
   const music = mode === "music";
   const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col lg:pb-0 ${
+      className={`${mode === "plot" ? typewriter.variable : ""} flex min-h-0 flex-1 flex-col lg:pb-0 ${
         status !== "playing"
           ? "pb-[13rem] sm:pb-[15rem]"
           : showHints
@@ -301,7 +311,7 @@ export function Game({
         pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
       </h1>
       <CinemaHall
-        scene={SCENE[mode]}
+        scene={sceneOf(mode)}
         lights={status === "playing" ? "dim" : "up"}
         note={
           loading && slow
@@ -309,19 +319,23 @@ export function Game({
             : puzzle?.sample
               ? music
                 ? "Przykładowa zagadka z tekstem zastępczym"
-                : "Przykładowa zagadka z kadrami zastępczymi"
+                : lineView
+                  ? "Przykładowa zagadka"
+                  : "Przykładowa zagadka z kadrami zastępczymi"
               : undefined
         }
-        overlay={!ending ? undefined : mode === "games" ? <ArcadeEnding {...ending} /> : <CurtainEnding {...ending} />}
+        overlay={!ending ? undefined : group === "games" ? <ArcadeEnding {...ending} /> : <CurtainEnding {...ending} />}
         screen={
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
+          ) : mode === "cast" || mode === "plot" ? (
+            <Credits kind={mode} lines={lines} revealed={status === "playing" ? revealed : lines.length} />
           ) : (
             <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
           )
         }
         strip={
-          music ? null : (
+          lineView ? null : (
             <FrameStrip
               revealed={status === "playing" ? revealed : frames.length}
               active={active}
@@ -338,14 +352,17 @@ export function Game({
             status={status}
             endedLabel={copy.ended}
             footer={
-              !archive && status !== "playing" && mode === "movies" ? (
+              !archive && status !== "playing" && group === "movies" ? (
                 <Countdown label={copy.next} onElapsed={onDayChange ?? (() => {})} />
               ) : undefined
             }
           />
         }
       />
-      <div className="answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+      <div
+        data-typewriter={mode === "plot" && status === "playing" ? "" : undefined}
+        className={`${mode === "plot" ? typewriter.variable : ""} answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)`}
+      >
         {showHints && <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />}
         {status === "playing" ? (
           <GuessInput
@@ -356,6 +373,7 @@ export function Game({
             shakeKey={shakeKey}
             onGuess={guess}
             onSkip={() => commit({ kind: "skip" })}
+            skipLabel={`Pomiń ${unit}`}
           />
         ) : (
           <ResultPanel
@@ -370,10 +388,10 @@ export function Game({
               !archive ? (
                 <div
                   className={
-                    [mode === "movies" && "lg:hidden", nextMode && "sr-only"].filter(Boolean).join(" ") || undefined
+                    [group === "movies" && "lg:hidden", nextMode && "sr-only"].filter(Boolean).join(" ") || undefined
                   }
                 >
-                  <Countdown tone="dark" label={copy.next} onElapsed={mode === "movies" ? undefined : onDayChange} />
+                  <Countdown tone="dark" label={copy.next} onElapsed={group === "movies" ? undefined : onDayChange} />
                 </div>
               ) : undefined
             }

@@ -46,6 +46,12 @@ describe("tmdb", () => {
       director: "Lana Wachowski, Lilly Wachowski",
       poster: "/poster.jpg",
       stills: ["/clean-high.jpg", "/clean-low.jpg", "/with-text.jpg"],
+      cast: [],
+      genres: [],
+      countries: [],
+      keywords: [],
+      tagline: null,
+      overview: null,
     });
     expect(toMovie({ id: 1 })).toEqual({
       id: 1,
@@ -55,6 +61,12 @@ describe("tmdb", () => {
       director: null,
       poster: null,
       stills: [],
+      cast: [],
+      genres: [],
+      countries: [],
+      keywords: [],
+      tagline: null,
+      overview: null,
     });
   });
 
@@ -73,7 +85,7 @@ describe("tmdb", () => {
     expect(search.searchParams.get("year")).toBe("1999");
     expect(search.searchParams.get("api_key")).toBe("abc123");
     expect(load.pathname).toBe("/3/movie/603");
-    expect(load.searchParams.get("append_to_response")).toBe("credits,images");
+    expect(load.searchParams.get("append_to_response")).toBe("credits,images,keywords");
   });
 
   it("falls back to the Polish title and then to any year, sending a read token as a header", async () => {
@@ -120,5 +132,53 @@ describe("movieToStock", () => {
       full: "https://image.tmdb.org/t/p/w1280/clean-high.jpg",
     });
     expect(movieToStock(toMovie({ id: 2 }))).toMatchObject({ details: [], clues: {}, poster: null, stills: [] });
+  });
+  it("reads the billed cast, Polish country names and the story for the cast and plot clues", async () => {
+    const { movieToStock } = await import("./tmdb");
+    const movie = toMovie({
+      id: 603,
+      title: "Matrix",
+      release_date: "1999-03-31",
+      genres: [{ name: "Akcja" }, { name: " " }, { name: "Sci-Fi" }],
+      production_countries: [{ iso_3166_1: "US", name: "United States of America" }, { name: "Atlantyda" }, {}],
+      tagline: " Witaj w Matrix ",
+      overview: "Haker poznaje prawdę o Matrix.",
+      keywords: { keywords: [{ name: "hacker" }, { name: "" }, { name: "simulation" }] },
+      credits: {
+        cast: [
+          { name: "Hugo Weaving", character: "Agent Smith", order: 3 },
+          { name: "Keanu Reeves", character: " Neo ", order: 0 },
+          { name: " " },
+          { name: "Carrie-Anne Moss" },
+          { name: "Laurence Fishburne", order: 1 },
+          { name: "Keanu Reeves", order: 5 },
+        ],
+      },
+    });
+    expect(movie.cast.map((person) => person.name)).toEqual([
+      "Keanu Reeves",
+      "Laurence Fishburne",
+      "Hugo Weaving",
+      "Carrie-Anne Moss",
+    ]);
+    expect(movie.cast[0].character).toBe("Neo");
+    expect(movie.genres).toEqual(["akcja", "sci-fi"]);
+    expect(movie.countries).toEqual(["Stany Zjednoczone", "Atlantyda"]);
+    expect(movie.keywords).toEqual(["hacker", "simulation"]);
+    expect(movie.tagline).toBe("Witaj w Matrix");
+    const stock = movieToStock(movie);
+    expect(stock.lines?.cast).toEqual([
+      "Carrie-Anne Moss",
+      "Hugo Weaving jako Agent Smith",
+      "Laurence Fishburne",
+      "Keanu Reeves jako Neo",
+    ]);
+    expect(stock.lines?.plot).toEqual([
+      "Gatunek: akcja, sci-fi",
+      "Lata 90., produkcja: Stany Zjednoczone, Atlantyda",
+      "Słowa kluczowe: hacker, simulation",
+      "Hasło: Witaj w ___",
+      "Opis: Haker poznaje prawdę o ___.",
+    ]);
   });
 });

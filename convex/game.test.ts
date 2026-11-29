@@ -168,6 +168,22 @@ describe("results of other players", () => {
   });
 });
 
+describe("cast and plot", () => {
+  it("guesses movie titles, rolls the cast line by line and lists today's modes", async () => {
+    const { t, matrix, mis } = await setup();
+    const day = today();
+    const first = await t.query(api.game.puzzle, { mode: "cast", date: day, revealed: 2 });
+    expect(first?.frames).toEqual([]);
+    expect(first?.lines).toEqual(["Joe Pantoliano jako Cypher", "Gloria Foster jako Wyrocznia"]);
+    expect((await t.query(api.game.checkGuess, { mode: "cast", date: day, titleId: matrix.id })).correct).toBe(true);
+    expect((await t.query(api.game.checkGuess, { mode: "plot", date: day, titleId: mis.id })).correct).toBe(false);
+    const plot = await t.query(api.game.puzzle, { mode: "plot", date: day, revealed: 1 });
+    expect(plot?.lines[0]).toBe("Gatunek: akcja, science fiction, thriller");
+    expect(await t.query(api.game.available, { date: day })).toEqual(["movies", "cast", "plot", "games", "music"]);
+    expect(await t.query(api.game.available, { date: addDays(day, -2) })).toEqual(["movies", "games", "music"]);
+  });
+});
+
 describe("music", () => {
   it("reveals lyric lines one by one and the song with its artist at the end", async () => {
     const t = convexTest(schema, modules);

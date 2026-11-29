@@ -7,14 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useLoader } from "@/lib/admin/useLoader";
-import { normalize, type Mode } from "@/lib/search";
+import { normalize, type TitleMode } from "@/lib/search";
 import { ConfirmAction, EmptyState, LoadingRows, PageHeader, StatusMessage } from "./AdminUi";
 import { ImportDialog } from "./ImportDialog";
 import { TitleDialog } from "./TitleDialog";
 
 const PAGE = 100;
 
-export function TitlesPage({ mode }: { mode: Mode }) {
+export function TitlesPage({ mode }: { mode: TitleMode }) {
   const load = useCallback(() => listTitles(mode), [mode]);
   const { data, error, loading, reload } = useLoader(load);
   const [query, setQuery] = useState("");
