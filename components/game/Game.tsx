@@ -23,6 +23,7 @@ import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
 import { CurtainEnding, type EndingProps } from "./Ending";
+import { ArcadeEnding, RpgEnding, SaveEnding, gameEndingStyle } from "./GameEndings";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -66,6 +67,12 @@ function Countdown({
   );
 }
 
+export function beatPercent(others: Distribution | null, attemptsUsed: number) {
+  if (!others || others.total < 2) return null;
+  const worse = others.counts.slice(attemptsUsed).reduce((sum, count) => sum + count, 0);
+  return Math.round((worse / others.total) * 100);
+}
+
 export function Game({
   mode,
   date,
@@ -102,6 +109,7 @@ export function Game({
   const [celebrate, setCelebrate] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [finishedNow, setFinishedNow] = useState(false);
+  const [gameEnding] = useState(() => gameEndingStyle(window.location.search));
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -272,6 +280,7 @@ export function Game({
           result,
           streak: archive ? 0 : visibleStreak(loadStats(mode), number),
           next: nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined,
+          beat: status === "won" ? beatPercent(others, game.attempts.length) : null,
           onClose: () => setEndOpen(false),
         }
       : null;
@@ -304,7 +313,17 @@ export function Game({
                 : "Przykładowa zagadka z kadrami zastępczymi"
               : undefined
         }
-        overlay={ending ? <CurtainEnding {...ending} /> : undefined}
+        overlay={
+          !ending ? undefined : mode !== "games" ? (
+            <CurtainEnding {...ending} />
+          ) : gameEnding === "rpg" ? (
+            <RpgEnding {...ending} />
+          ) : gameEnding === "save" ? (
+            <SaveEnding {...ending} />
+          ) : (
+            <ArcadeEnding {...ending} />
+          )
+        }
         screen={
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />

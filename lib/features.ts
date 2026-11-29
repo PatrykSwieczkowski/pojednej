@@ -9,4 +9,5 @@ export const FEATURES = {
   nativeShare: true,
   nextMode: true,
   endScreen: true,
+  gameEnding: "arcade" as "arcade" | "rpg" | "save",
 };

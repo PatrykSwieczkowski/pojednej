@@ -1326,6 +1326,414 @@ a {
   }
 }
 
+.ge-arcade,
+.ge-rpg,
+.ge-save {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  container-type: size;
+  -webkit-font-smoothing: none;
+  line-height: 1.1;
+}
+
+.ge-arcade {
+  color: #f6f3ea;
+}
+
+.ge-pixels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+
+.ge-pixels span {
+  background: #07060f;
+  animation: ge-pixel-in 140ms steps(2) both;
+}
+
+.ge-arcade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+.ge-arcade-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  max-width: 92cqw;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(15px, min(3.9cqh, 4.6cqw), 27px);
+  text-align: center;
+  animation: ge-appear 1ms 1000ms both;
+}
+
+.ge-arcade-headline {
+  color: #ffd23f;
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0.08em 0.08em 0 #c0306b,
+    0.16em 0.16em 0 #3a1a5c;
+  text-transform: uppercase;
+  animation: ge-pulse 1.2s steps(2) 1100ms 3;
+}
+
+.ge-arcade-headline.is-over {
+  color: #ff5a5a;
+  text-shadow:
+    0.08em 0.08em 0 #6b0f2a,
+    0.16em 0.16em 0 #22071a;
+}
+
+.ge-arcade-title {
+  margin-top: 0.6em;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.ge-arcade-year {
+  color: #8be9fd;
+  font-size: 1.15em;
+}
+
+.ge-arcade-stats {
+  display: grid;
+  min-width: 16em;
+  margin: 0.6em 0 0.2em;
+  gap: 0.25em;
+  text-transform: uppercase;
+}
+
+.ge-arcade-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 2em;
+}
+
+.ge-arcade-stats dt {
+  color: #b9b4d6;
+}
+
+.ge-arcade-stats dd {
+  color: #ffd23f;
+}
+
+.ge-square {
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  opacity: 0.45;
+}
+
+.ge-square.is-correct {
+  border-color: #4be08b;
+  background: #4be08b;
+  opacity: 1;
+}
+
+.ge-square.is-wrong {
+  border-color: #ff5a5a;
+  background: #ff5a5a;
+  opacity: 1;
+}
+
+.ge-square.is-skip {
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.ge-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2em;
+  margin-top: 0.8em;
+  text-transform: uppercase;
+}
+
+.ge-option {
+  position: relative;
+  display: block;
+  border: 0;
+  background: none;
+  padding: 0.15em 0.6em 0.15em 1.6em;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  text-transform: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.ge-option::before {
+  content: "▶";
+  position: absolute;
+  left: 0.3em;
+  opacity: 0;
+}
+
+.ge-option:is(:hover, :focus)::before {
+  opacity: 1;
+  animation: ge-blink 0.9s steps(1) infinite;
+}
+
+.ge-arcade .ge-option:is(:hover, :focus) {
+  color: #ffd23f;
+}
+
+.ge-countdown {
+  margin-top: 0.8em;
+  color: #b9b4d6;
+  text-transform: uppercase;
+}
+
+.ge-countdown span {
+  color: #f6f3ea;
+}
+
+.ge-rpg {
+  background: rgb(5 6 20 / 0.55);
+  color: #fff;
+  animation: ge-appear 1ms both;
+}
+
+.ge-rpg-stack {
+  display: grid;
+  width: min(92cqw, 34em);
+  gap: 0.8em;
+  font-size: clamp(15px, min(3.9cqh, 4.6cqw), 26px);
+  animation: ge-window-in 380ms steps(5) both;
+}
+
+.ge-window {
+  border: 0.22em solid #f4f4f4;
+  border-radius: 0.4em;
+  background: linear-gradient(to bottom, #2b3f9e, #121c55);
+  padding: 0.9em 1.1em;
+  box-shadow:
+    0 0 0 0.2em #0b0f2e,
+    0 0.5em 0 rgb(0 0 0 / 0.35);
+}
+
+.ge-rpg-heading {
+  margin-bottom: 0.4em;
+  color: #ffe76a;
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ge-rpg-line {
+  margin-top: 0.3em;
+}
+
+.ge-rpg-line strong {
+  color: #ffe76a;
+}
+
+.ge-rpg-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.7em 0;
+}
+
+.ge-rpg-segments {
+  display: flex;
+  flex: 1;
+  gap: 0.2em;
+}
+
+.ge-rpg-segments i {
+  height: 0.8em;
+  flex: 1;
+  border: 2px solid #f4f4f4;
+  background: #0b0f2e;
+}
+
+.ge-rpg-segments i.is-full {
+  background: linear-gradient(to bottom, #7dffb1, #2bb673);
+}
+
+.ge-rpg .ge-squares,
+.ge-rpg [role="img"].flex {
+  justify-content: flex-start;
+}
+
+.ge-rpg-menu {
+  margin-top: 0;
+}
+
+.ge-rpg .ge-option:is(:hover, :focus) {
+  color: #ffe76a;
+}
+
+.ge-save {
+  background: linear-gradient(to bottom, #12131c, #08090e);
+  color: #e8e9f3;
+  animation: ge-appear 1ms both;
+}
+
+.ge-save-content {
+  display: flex;
+  width: min(92cqw, 32em);
+  flex-direction: column;
+  gap: 0.6em;
+  font-size: clamp(15px, min(3.7cqh, 4.6cqw), 25px);
+}
+
+.ge-save-headline {
+  font-size: 1.8em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ge-save-check {
+  color: #4be08b;
+  animation: ge-appear 1ms 900ms both;
+}
+
+.ge-save-progress {
+  height: 0.5em;
+  border: 2px solid #3b3f55;
+}
+
+.ge-save-progress span {
+  display: block;
+  height: 100%;
+  background: #4be08b;
+  animation: ge-save-fill 900ms steps(10) both;
+}
+
+.ge-slots {
+  display: grid;
+  gap: 0.5em;
+  margin-top: 0.4em;
+}
+
+.ge-slot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9em;
+  border: 2px solid #3b3f55;
+  background: #171925;
+  padding: 0.6em 0.8em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ge-slot.is-current {
+  border-color: #4be08b;
+  background: #142219;
+}
+
+.ge-slot.is-empty {
+  border-style: dashed;
+  color: #9a9db5;
+  transition: border-color 120ms steps(2);
+}
+
+.ge-slot.is-empty:is(:hover, :focus-visible) {
+  border-style: solid;
+  border-color: #e8e9f3;
+  color: #e8e9f3;
+}
+
+.ge-slot-number {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.ge-slot-body {
+  display: grid;
+  min-width: 0;
+}
+
+.ge-slot-title {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ge-slot-meta {
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+
+.ge-slot-play {
+  text-transform: uppercase;
+}
+
+.ge-save-menu {
+  margin-top: 0.4em;
+}
+
+.ge-save .ge-option:is(:hover, :focus) {
+  color: #4be08b;
+}
+
+@media (min-width: 1024px) {
+  .ge-arcade-content,
+  .ge-rpg-stack,
+  .ge-save-content {
+    margin-bottom: calc(var(--bar-reserve, 0px) - 3rem);
+  }
+}
+
+@keyframes ge-pixel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ge-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes ge-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes ge-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes ge-window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes ge-save-fill {
+  from {
+    width: 0;
+  }
+}
+
 .celebration {
   position: fixed;
   inset: 0;
