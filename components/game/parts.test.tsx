@@ -18,17 +18,13 @@ describe("FrameStrip", () => {
 });
 
 describe("FrameStage", () => {
-  it("shows the frame with a descriptive alt text and preloads the next one", () => {
+  it("shows only the revealed frame, which cannot be dragged", () => {
     const { container } = render(
-      <FrameStage
-        frame={{ url: "http://127.0.0.1:3210/api/storage/a", svg: true }}
-        index={1}
-        alt="Kadr z filmu"
-        next={{ url: "http://127.0.0.1:3210/api/storage/b", svg: true }}
-      />,
+      <FrameStage frame={{ url: "http://127.0.0.1:3210/api/storage/a", svg: true }} index={1} alt="Kadr z filmu" />,
     );
-    expect(screen.getByAltText("Kadr z filmu, kadr 2 z 6")).toBeInTheDocument();
-    expect(container.querySelectorAll("img")).toHaveLength(2);
+    const image = screen.getByAltText("Kadr z filmu, kadr 2 z 6");
+    expect(image).toHaveAttribute("draggable", "false");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 
   it("shows a loading state before the frame arrives", () => {

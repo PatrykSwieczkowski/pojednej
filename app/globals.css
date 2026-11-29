@@ -2753,3 +2753,16 @@ dialog[open] {
     width: clamp(340px, 27vw, 430px);
   }
 }
+
+.cinema img,
+.duel-stage img,
+.result-poster img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.cinema-screen img,
+.duel-poster img {
+  pointer-events: none;
+}

@@ -111,7 +111,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           {QUESTIONS[question].text}
         </p>
       )}
-      <div className="duel-stage">
+      <div className="duel-stage" onContextMenu={(event) => event.preventDefault()}>
         <div className="duel-set">
           {pair.map((movie, index) => {
             const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
@@ -126,7 +126,14 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
                 className={`duel-card ${state}`}
               >
                 <span className="duel-poster">
-                  <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 260px, 40vw" />
+                  <Image
+                    src={movie.poster}
+                    alt=""
+                    fill
+                    unoptimized
+                    draggable={false}
+                    sizes="(min-width: 640px) 260px, 40vw"
+                  />
                 </span>
                 <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
               </button>

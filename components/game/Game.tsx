@@ -104,7 +104,7 @@ export function Game({
   const number = puzzleNumber(date);
 
   const titles = useQuery(api.game.titles, { mode: titleMode(mode) }) as TitleEntry[] | undefined;
-  const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
+  const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed) });
   const available = useQuery(api.game.available, archive ? "skip" : { date });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
@@ -263,7 +263,6 @@ export function Game({
   }
 
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
-  const nextFrame = status === "playing" ? known[revealed] : undefined;
   const share = shareText(mode, number, game, archive);
   const nextMode =
     FEATURES.nextMode && !archive && status !== "playing"
@@ -331,7 +330,7 @@ export function Game({
           ) : mode === "cast" || mode === "plot" ? (
             <Credits kind={mode} lines={lines} revealed={status === "playing" ? revealed : lines.length} />
           ) : (
-            <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
+            <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} />
           )
         }
         strip={
