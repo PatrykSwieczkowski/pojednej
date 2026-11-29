@@ -42,9 +42,9 @@ function Countdown() {
   const now = useNow();
   const left = Math.max(0, nextWarsawMidnight(now).getTime() - now.getTime());
   return (
-    <p className="flex items-baseline gap-2 text-sm opacity-75">
+    <p className="flex items-baseline gap-2 text-sm opacity-75 sm:text-base">
       Nowe za
-      <span className="tabular font-display text-lg font-bold" role="timer">
+      <span className="tabular font-display text-lg font-bold sm:text-2xl" role="timer">
         {formatCountdown(left)}
       </span>
     </p>
@@ -123,78 +123,81 @@ export function EndScreen({
         {won ? "Brawo!" : "Tym razem nie wyszło"}
       </h2>
       <div className={`relative overflow-hidden rounded-[18px] shadow-(--shadow) ${PAPER[mode]}`}>
-        <div className="relative px-5 pt-4 pb-5">
+        <div className="relative px-5 pt-4 pb-5 sm:px-8 sm:pt-6 sm:pb-7">
           <div className="flex items-start justify-between gap-3">
-            <p className="font-display text-2xl leading-none font-black">
+            <p className="font-display text-[1.75rem] leading-none font-black sm:text-4xl">
               {copy.show} <span className="tabular">#{puzzleNumber(date)}</span>
-              <span className="ml-2 font-sans text-xs font-normal opacity-70">{formatPolishDate(date)}</span>
+              <span className="ml-2 font-sans text-xs font-normal opacity-70 sm:text-sm">{formatPolishDate(date)}</span>
             </p>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Zamknij"
+              aria-label="Wróć do zagadki"
+              title="Wróć do zagadki"
               className="-mt-1 -mr-2 grid size-9 shrink-0 place-items-center rounded-full opacity-70 transition-opacity hover:opacity-100"
             >
               <CloseIcon size={20} />
             </button>
           </div>
 
-          <div className="mt-4 flex items-end gap-4">
-            <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-md bg-black/15 shadow-sm">
+          <div className="mt-4 flex items-end gap-4 sm:mt-6 sm:gap-6">
+            <div className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-md bg-black/15 shadow-sm sm:w-28 [@media(max-height:700px)]:w-16">
               {result?.poster && (
                 <Image
                   src={result.poster.url}
                   alt={`Plakat: ${result.title}`}
                   fill
-                  sizes="64px"
+                  sizes="112px"
                   unoptimized={result.poster.svg}
                   className="object-cover"
                 />
               )}
             </div>
             <div className="min-w-0 pb-0.5">
-              <p className="text-sm opacity-75">{won ? `Trafione w ${attempts.length}. próbie` : "Odpowiedź to"}</p>
-              <p className="font-display text-[2.125rem] leading-[0.95] font-black">
+              <p className="text-sm opacity-75 sm:text-base">
+                {won ? `Trafione w ${attempts.length}. próbie` : "Odpowiedź to"}
+              </p>
+              <p className="font-display text-[2.5rem] leading-[0.92] font-black sm:text-[3.5rem]">
                 {result?.title ?? "Odsłaniam tytuł"}
               </p>
-              {result && <p className="tabular mt-1 text-sm opacity-75">{result.year}</p>}
+              {result && <p className="tabular mt-1 text-sm opacity-75 sm:text-base">{result.year}</p>}
             </div>
           </div>
 
           <p
             aria-hidden="true"
-            className={`animate-stamp absolute right-5 -bottom-4 z-10 rotate-[-7deg] rounded-md border-[3px] px-2 py-0.5 font-display text-lg leading-tight font-black whitespace-nowrap ${PAPER[mode].split(" ")[0]} ${
+            className={`animate-stamp absolute right-5 -bottom-4 z-10 rotate-[-7deg] rounded-md border-[3px] px-2 py-0.5 font-display text-lg leading-tight sm:right-8 sm:-bottom-5 sm:px-3 sm:text-2xl font-black whitespace-nowrap ${PAPER[mode].split(" ")[0]} ${
               won ? "border-[#14582f] text-[#14582f]" : "border-[#8c1d17] text-[#8c1d17]"
             }`}
           >
             {won ? "WYGRANA" : copy.ended}
           </p>
 
-          <div className="mt-4 flex items-center gap-4">
+          <div className="mt-4 flex items-center gap-4 sm:mt-6">
             <p
               aria-label={`Twój wynik: ${won ? `${attempts.length} z ${MAX_ATTEMPTS}` : "bez trafienia"}`}
-              className="flex gap-1.5"
+              className="flex gap-1.5 sm:gap-2"
             >
               {Array.from({ length: MAX_ATTEMPTS }, (_, index) => (
                 <span
                   key={index}
                   aria-hidden="true"
-                  className={`size-4 rounded-[3px] ${attempts[index] ? SQUARE[attempts[index].kind] : "border-2 border-current opacity-25"}`}
+                  className={`size-5 rounded-[4px] sm:size-6 ${attempts[index] ? SQUARE[attempts[index].kind] : "border-2 border-current opacity-25"}`}
                 />
               ))}
             </p>
-            {!archive && streak > 0 && <p className="text-sm font-bold">Seria: {days(streak)}</p>}
+            {!archive && streak > 0 && <p className="text-sm font-bold sm:text-base">Seria: {days(streak)}</p>}
           </div>
         </div>
 
-        <div aria-hidden="true" className="mx-5 border-t-2 border-dashed border-current opacity-25" />
+        <div aria-hidden="true" className="mx-5 border-t-2 border-dashed border-current opacity-25 sm:mx-8" />
 
-        <nav aria-label="Co dalej" className="space-y-2.5 px-5 pt-6 pb-4">
+        <nav aria-label="Co dalej" className="space-y-3 px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-7">
           {next && (
             <Link
               ref={primary}
               href={next.href}
-              className="flex h-12 items-center justify-center rounded-full bg-[#1c1016] font-display text-xl font-bold text-[#f4ece4] no-underline transition-transform hover:-translate-y-0.5"
+              className="flex h-13 items-center justify-center rounded-full bg-[#1c1016] font-display text-[1.375rem] font-bold sm:h-15 sm:text-2xl text-[#f4ece4] no-underline transition-transform hover:-translate-y-0.5"
             >
               Zagraj teraz: {next.label}
             </Link>
@@ -202,15 +205,15 @@ export function EndScreen({
           <Link
             ref={next ? undefined : primary}
             href={nextArchive && archive ? `/archive/${mode}/${nextArchive.number}` : `/archive/${mode}`}
-            className={`flex min-h-12 flex-col items-center justify-center rounded-2xl px-4 py-1.5 text-center no-underline transition-transform hover:-translate-y-0.5 ${
+            className={`flex min-h-13 flex-col items-center justify-center rounded-2xl px-4 py-2 text-center sm:min-h-15 no-underline transition-transform hover:-translate-y-0.5 ${
               next ? "border-2 border-current/30" : "bg-[#1c1016] text-[#f4ece4]"
             }`}
           >
-            <span className="font-display text-lg leading-tight font-bold">
+            <span className="font-display text-xl leading-tight font-bold sm:text-2xl">
               {archive && nextArchive ? `Następna z archiwum: #${nextArchive.number}` : "Nadrób zaległe w archiwum"}
             </span>
             {past !== undefined && (
-              <span className="text-xs opacity-75">
+              <span className="text-sm opacity-75">
                 {waiting.length ? waitingLabel(waiting.length) : "Wszystkie wcześniejsze zagadki masz za sobą"}
               </span>
             )}
@@ -227,7 +230,7 @@ export function EndScreen({
             <button
               type="button"
               onClick={sendResult}
-              className="font-display text-base font-bold underline decoration-2 underline-offset-4"
+              className="font-display text-lg font-bold underline decoration-2 underline-offset-4 sm:text-xl"
             >
               {copied ? "Skopiowano" : native ? "Udostępnij wynik" : "Kopiuj wynik"}
             </button>
@@ -235,13 +238,6 @@ export function EndScreen({
           </div>
         </nav>
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        className="mx-auto mt-2 block h-10 px-4 font-display text-base font-bold text-[#f4ece4]/85 transition-colors hover:text-[#f4ece4]"
-      >
-        Wróć do zagadki
-      </button>
     </dialog>
   );
 }

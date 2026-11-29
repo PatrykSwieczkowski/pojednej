@@ -1190,7 +1190,7 @@ a {
 }
 
 dialog.end-sheet {
-  width: min(100%, 26rem);
+  width: min(100%, 34rem);
   max-width: none;
   max-height: 100dvh;
   margin: auto auto 0;
@@ -1199,6 +1199,11 @@ dialog.end-sheet {
   background: transparent;
   padding: 0 12px max(10px, env(safe-area-inset-bottom));
   color: inherit;
+}
+
+dialog.end-sheet::backdrop {
+  background: rgb(12 6 9 / 0.25);
+  backdrop-filter: none;
 }
 
 dialog.end-sheet[open] {
