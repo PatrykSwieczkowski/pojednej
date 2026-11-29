@@ -89,7 +89,11 @@ export function DailyPage({ mode }: { mode: Mode }) {
 
 export function ArchiveListPage({ mode }: { mode: Mode }) {
   const mounted = useMounted();
-  return <Shell mode={mode}>{() => (mounted ? <ArchiveList mode={mode} /> : null)}</Shell>;
+  return (
+    <Shell mode={mode} className={mode === "music" ? undefined : "archive-page"}>
+      {() => (mounted ? <ArchiveList mode={mode} /> : null)}
+    </Shell>
+  );
 }
 
 export function DuelPage({ pool }: { pool: DuelMovie[] }) {
@@ -107,7 +111,7 @@ export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }
     <Shell mode={mode} fit>
       {(open) => (
         <>
-          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6 lg:absolute lg:inset-x-0 lg:top-[4.25rem] lg:z-30 lg:[text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">
+          <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6 lg:absolute lg:top-[3.4rem] lg:left-5 lg:z-30 lg:mx-0 lg:w-auto lg:px-0 lg:[text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">
             <Link href={`/archive/${mode}`} className="text-text-soft hover:text-text">
               Wróć do archiwum
             </Link>
