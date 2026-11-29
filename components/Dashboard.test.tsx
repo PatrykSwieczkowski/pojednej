@@ -69,7 +69,7 @@ describe("DashboardSkeleton", () => {
 });
 
 describe("mini games", () => {
-  it("lists only the movie mini games that have a puzzle today next to higher or lower", () => {
+  it("always lists the movie mini games and marks the ones without a puzzle today as coming soon", () => {
     const date = warsawDate();
     saveGame("cast", date, { attempts: [{ kind: "correct", titleId: "a", label: "A" }], recorded: true });
     const { unmount } = render(<Dashboard />);
@@ -81,6 +81,8 @@ describe("mini games", () => {
     convex.available = ["movies", "games"];
     render(<Dashboard />);
     expect(screen.queryByRole("link", { name: /Obsada/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Obsada" })).toBeInTheDocument();
+    expect(screen.getAllByText("Nowa zagadka już wkrótce")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
   });
 });

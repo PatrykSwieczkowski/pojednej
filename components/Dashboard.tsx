@@ -165,12 +165,12 @@ const MINI_GAMES: Mini[] = [
   },
 ];
 
-function MiniCard({ game, date }: { game: Mini; date?: string }) {
+function MiniCard({ game, date, soon }: { game: Mini; date?: string; soon: boolean }) {
   const daily = game.key === "cast" || game.key === "plot";
   const state = daily && date ? playedState(game.key as Mode, date) : null;
   const cta = daily ? action(state) : "Graj";
   return (
-    <article data-mode={game.mode} className="dash-mini">
+    <article data-mode={game.mode} data-soon={soon ? "" : undefined} className="dash-mini">
       <Image
         src={game.art}
         alt=""
@@ -191,17 +191,20 @@ function MiniCard({ game, date }: { game: Mini; date?: string }) {
           </p>
         )}
       </div>
-      <Link href={game.href} aria-label={`${cta}: ${game.title}`} className="dash-mini-cta font-display">
-        {cta}
-      </Link>
+      {soon ? (
+        <p className="dash-mini-soon font-display">Nowa zagadka już wkrótce</p>
+      ) : (
+        <Link href={game.href} aria-label={`${cta}: ${game.title}`} className="dash-mini-cta font-display">
+          {cta}
+        </Link>
+      )}
     </article>
   );
 }
 
 function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
-  const games = MINI_GAMES.filter((game) =>
-    game.key === "duel" ? FEATURES.higherLower : available?.includes(game.key as Mode),
-  );
+  const games = MINI_GAMES.filter((game) => game.key !== "duel" || FEATURES.higherLower);
+  const soon = (game: Mini) => game.key !== "duel" && available !== undefined && !available.includes(game.key as Mode);
   if (games.length === 0) return null;
   return (
     <section aria-labelledby="mini-games" className="dash-minis">
@@ -210,7 +213,7 @@ function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
       </h2>
       <div className="dash-minis-grid">
         {games.map((game) => (
-          <MiniCard key={game.key} game={game} date={date} />
+          <MiniCard key={game.key} game={game} date={date} soon={soon(game)} />
         ))}
       </div>
     </section>
