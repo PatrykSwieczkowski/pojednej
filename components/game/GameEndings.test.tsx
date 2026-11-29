@@ -5,7 +5,6 @@ import type { EndingProps } from "./Ending";
 import { beatPercent } from "./Game";
 import { ArcadeEnding, RpgEnding, SaveEnding, gameEndingStyle } from "./GameEndings";
 
-
 const archive = vi.hoisted(() => ({ rows: undefined as { date: string; number: number }[] | undefined }));
 
 vi.mock("convex/react", () => ({ useQuery: () => archive.rows, useConvex: () => ({}), useMutation: () => vi.fn() }));
