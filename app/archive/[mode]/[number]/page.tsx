@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArchiveGamePage, GameSkeleton } from "@/components/AppShell";
+import { ArchiveGamePage } from "@/components/AppShell";
 import { isMode, isPuzzleNumber } from "@/lib/modes";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ async function ArchiveGameRoute({ params }: { params: PageProps<"/archive/[mode]
 
 export default function ArchiveGameRoutePage(props: PageProps<"/archive/[mode]/[number]">) {
   return (
-    <Suspense fallback={<GameSkeleton />}>
+    <Suspense fallback={<div aria-hidden="true" className="h-dvh" />}>
       <ArchiveGameRoute params={props.params} />
     </Suspense>
   );
