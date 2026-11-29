@@ -79,6 +79,7 @@ const finalResult = {
 };
 
 beforeEach(() => {
+  window.localStorage.clear();
   state.puzzle = undefined;
   state.result = finalResult;
   state.resultArgs = [];
@@ -100,7 +101,6 @@ describe("Game", () => {
     });
     render(<Game mode="movies" date="2026-11-28" />);
     expect(await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 })).toBeInTheDocument();
-    window.localStorage.clear();
   });
 
   it("unlocks hints one by one after the ad placeholder and keeps them", async () => {

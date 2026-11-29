@@ -101,6 +101,7 @@ export function Game({
   const [recordedAt, setRecordedAt] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
+  const [finishedNow, setFinishedNow] = useState(false);
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -121,6 +122,12 @@ export function Game({
       active = false;
     };
   }, [convex, mode, date, status, recordedAt]);
+
+  useEffect(() => {
+    if (!finishedNow) return;
+    const id = window.setTimeout(() => setEndOpen(true), 1400);
+    return () => window.clearTimeout(id);
+  }, [finishedNow]);
 
   const showSummaryAgain = useEffectEvent(() => {
     if (FEATURES.endScreen && statusOf(game) !== "playing") setEndOpen(true);
@@ -176,7 +183,7 @@ export function Game({
     if (nextStatus === "playing") setActive(nextRevealed - 1);
     else setActive(Math.min(next.attempts.length, 6) - 1);
     if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
-    if (nextStatus !== "playing" && FEATURES.endScreen) window.setTimeout(() => setEndOpen(true), 1400);
+    if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
     else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);

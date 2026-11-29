@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { warsawDate } from "@/lib/date";
 import { saveGame } from "@/lib/storage";
 import { EndScreen } from "./EndScreen";
 
@@ -15,10 +16,15 @@ const result = {
   poster: { url: "http://x/p.svg", svg: true },
 };
 
+const matchMedia = window.matchMedia;
+
 afterEach(() => {
   window.localStorage.clear();
   archive.rows = undefined;
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  window.matchMedia = matchMedia;
+  Reflect.deleteProperty(navigator, "share");
 });
 
 describe("EndScreen", () => {
@@ -71,6 +77,7 @@ describe("EndScreen", () => {
 
   it("after a loss in the archive leads straight to the next unplayed archive puzzle", async () => {
     archive.rows = [
+      { date: warsawDate(), number: 99 },
       { date: "2026-11-20", number: 20 },
       { date: "2026-11-19", number: 19 },
     ];
@@ -104,7 +111,6 @@ describe("EndScreen", () => {
       .mockRejectedValueOnce(new DOMException("x", "AbortError"))
       .mockRejectedValueOnce(new Error("nope"));
     Object.defineProperty(navigator, "share", { value: share, configurable: true });
-    const matchMedia = window.matchMedia;
     window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList);
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
     archive.rows = [{ date: "2026-11-29", number: 29 }];
@@ -127,9 +133,7 @@ describe("EndScreen", () => {
     await user.click(screen.getByRole("button", { name: "Udostępnij wynik" }));
     await user.click(screen.getByRole("button", { name: "Udostępnij wynik" }));
     expect(share).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "Udostępnij wynik" })).toBeInTheDocument();
-    window.matchMedia = matchMedia;
-    Reflect.deleteProperty(navigator, "share");
+    expect(await screen.findByRole("button", { name: "Nie udało się skopiować" })).toBeInTheDocument();
   });
 
   it("names larger archive backlogs correctly", () => {

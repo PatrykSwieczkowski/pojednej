@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/convex/_generated/api";
-import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
+import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber, warsawDate } from "@/lib/date";
+import { FEATURES } from "@/lib/features";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import { useNativeShare, useNow } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
@@ -75,13 +76,14 @@ export function EndScreen({
   onClose: () => void;
 }) {
   const copy = MODES[mode];
-  const native = useNativeShare();
-  const [copied, setCopied] = useState(false);
+  const native = useNativeShare() && FEATURES.nativeShare;
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLAnchorElement>(null);
   const titleId = useId();
   const past = useQuery(api.game.archive, { mode });
-  const waiting = (past ?? []).filter((row) => row.date !== date && !playedState(mode, row.date));
+  const today = warsawDate();
+  const waiting = (past ?? []).filter((row) => row.date !== date && row.date !== today && !playedState(mode, row.date));
   const nextArchive = waiting[0];
   const won = status === "won";
 
@@ -103,10 +105,11 @@ export function EndScreen({
     }
     try {
       await navigator.clipboard.writeText(share);
-      setCopied(true);
+      setCopied("done");
     } catch {
-      setCopied(false);
+      setCopied("failed");
     }
+    window.setTimeout(() => setCopied("idle"), 2400);
   };
 
   return (
@@ -175,6 +178,7 @@ export function EndScreen({
 
           <div className="mt-4 flex items-center gap-4 sm:mt-6">
             <p
+              role="img"
               aria-label={`Twój wynik: ${won ? `${attempts.length} z ${MAX_ATTEMPTS}` : "bez trafienia"}`}
               className="flex gap-1.5 sm:gap-2"
             >
@@ -232,7 +236,13 @@ export function EndScreen({
               onClick={sendResult}
               className="font-display text-lg font-bold underline decoration-2 underline-offset-4 sm:text-xl"
             >
-              {copied ? "Skopiowano" : native ? "Udostępnij wynik" : "Kopiuj wynik"}
+              {copied === "done"
+                ? "Skopiowano"
+                : copied === "failed"
+                  ? "Nie udało się skopiować"
+                  : native
+                    ? "Udostępnij wynik"
+                    : "Kopiuj wynik"}
             </button>
             {!archive && <Countdown />}
           </div>
