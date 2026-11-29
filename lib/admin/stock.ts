@@ -1,5 +1,7 @@
 export const STILL_LIMIT = 200;
 
+export const NOT_GAME = /soundtrack|\bost\b|\bdlc\b|demo|season pass|expansion|artbook|bundle|\bpack\b|playtest/i;
+
 export type StockImage = { thumb: string; full: string };
 
 export type StockMatch = {

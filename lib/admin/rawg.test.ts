@@ -75,6 +75,18 @@ describe("rawg", () => {
     expect(game?.stills).toHaveLength(2);
   });
 
+  it("skips soundtracks and expansions even without a year", async () => {
+    const fetcher = rawg(
+      [
+        { id: 1, name: "The Witcher 3: Wild Hunt Soundtrack" },
+        { id: 2, name: "The Witcher 3: Wild Hunt – Hearts of Stone" },
+        { id: 3, name: "Wiedźmin 3", released: "2015-05-18" },
+      ],
+      { 3: [shot("a")] },
+    );
+    expect((await findRawgGame("k", { title: "Wiedźmin 3" }, fetcher as never))?.title).toBe("Wiedźmin 3");
+  });
+
   it("falls back to the Polish title, skips distant years and explains errors", async () => {
     const fetcher = rawg([{ id: 7, name: "Wiedźmin", released: "2007-10-26" }], { 7: [shot("c")] });
     expect((await findRawgGame("k", { title: "Wiedźmin", originalTitle: "Witcher" }, fetcher as never))?.title).toBe(

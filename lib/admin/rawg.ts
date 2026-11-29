@@ -1,4 +1,4 @@
-import { STILL_LIMIT, simplify, type StockMatch, type StockQuery } from "./stock";
+import { NOT_GAME, STILL_LIMIT, simplify, type StockMatch, type StockQuery } from "./stock";
 
 const API = "https://api.rawg.io/api/games";
 const MEDIA = /^https:\/\/media\.rawg\.io\/media\/(.+)$/;
@@ -40,7 +40,7 @@ function rank(games: Game[], name: string) {
     return 2;
   };
   return games
-    .filter((game) => game.name)
+    .filter((game) => game.name && !NOT_GAME.test(game.name))
     .map((game, index) => ({ game, index, score: score(game) }))
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map(({ game }) => game);
