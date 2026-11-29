@@ -1158,7 +1158,10 @@ a {
 
 .ending-curtain-primary {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
+  gap: 0.15em;
+  line-height: 1.1;
   justify-content: center;
   border-radius: 999px;
   background: var(--accent);
@@ -1229,10 +1232,28 @@ a {
 
 .ending-curtain.is-movies .ending-curtain-left,
 .ending-curtain.is-movies .ending-curtain-right {
-  background:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 18%, transparent 78%, rgb(0 0 0 / 0.55)),
-    repeating-linear-gradient(90deg, #4a0a11 0 1.6cqw, #7c1520 1.6cqw 3cqw, #5c0e16 3cqw 4.6cqw);
-  box-shadow: inset 0 -1.4cqh 0 #a97a2b;
+  --curtain-width: max(100cqw, 114.3cqh);
+  background-color: #3a070d;
+  background-image:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.2) 30%, rgb(0 0 0 / 0.2) 70%, rgb(0 0 0 / 0.45)),
+    url("/cinema/curtain.png");
+  background-repeat: no-repeat;
+  background-size:
+    100% 100%,
+    var(--curtain-width) auto;
+  image-rendering: pixelated;
+}
+
+.ending-curtain.is-movies .ending-curtain-left {
+  background-position:
+    0 0,
+    calc(50cqw - var(--curtain-width) / 2) bottom;
+}
+
+.ending-curtain.is-movies .ending-curtain-right {
+  background-position:
+    0 0,
+    calc(1cqw - var(--curtain-width) / 2) bottom;
 }
 
 .ending-curtain.is-games .ending-curtain-left,
@@ -1323,6 +1344,233 @@ a {
 @keyframes ending-curtain-in {
   from {
     transform: translateX(var(--from));
+  }
+}
+
+.ge-arcade {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  container-type: size;
+  -webkit-font-smoothing: none;
+  line-height: 1.1;
+}
+
+.ge-arcade {
+  color: #f6f3ea;
+}
+
+.ge-pixels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+
+.ge-pixels span {
+  background: #07060f;
+  animation: ge-pixel-in 140ms steps(2) both;
+}
+
+.ge-arcade-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgb(7 6 15 / 0.82), rgb(7 6 15 / 0.45) 70%, rgb(7 6 15 / 0.2)),
+    url("/cinema/arcade.png") center bottom / cover no-repeat;
+  image-rendering: pixelated;
+  animation: ge-bg-in 700ms steps(7) 950ms both;
+}
+
+.ge-arcade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+.ge-arcade-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  max-width: 92cqw;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(15px, min(3.9cqh, 4.6cqw), 27px);
+  text-align: center;
+  text-shadow:
+    0 0.12em 0 #07060f,
+    0 0 0.8em rgb(7 6 15 / 0.9);
+  animation: ge-appear 1ms 1000ms both;
+}
+
+.ge-arcade-headline {
+  color: #ffd23f;
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0.08em 0.08em 0 #c0306b,
+    0.16em 0.16em 0 #3a1a5c;
+  text-transform: uppercase;
+  animation: ge-pulse 1.2s steps(2) 1100ms 3;
+}
+
+.ge-arcade-headline.is-over {
+  color: #ff5a5a;
+  text-shadow:
+    0.08em 0.08em 0 #6b0f2a,
+    0.16em 0.16em 0 #22071a;
+}
+
+.ge-arcade-title {
+  margin-top: 0.6em;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.ge-arcade-year {
+  color: #8be9fd;
+  font-size: 1.15em;
+}
+
+.ge-arcade-stats {
+  display: grid;
+  min-width: 16em;
+  margin: 0.6em 0 0.2em;
+  gap: 0.25em;
+  text-transform: uppercase;
+}
+
+.ge-arcade-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 2em;
+}
+
+.ge-arcade-stats dt {
+  color: #b9b4d6;
+}
+
+.ge-arcade-stats dd {
+  color: #ffd23f;
+}
+
+.ge-square {
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  opacity: 0.45;
+}
+
+.ge-square.is-correct {
+  border-color: #4be08b;
+  background: #4be08b;
+  opacity: 1;
+}
+
+.ge-square.is-wrong {
+  border-color: #ff5a5a;
+  background: #ff5a5a;
+  opacity: 1;
+}
+
+.ge-square.is-skip {
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.ge-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2em;
+  margin-top: 0.8em;
+  text-transform: uppercase;
+}
+
+.ge-option {
+  position: relative;
+  display: block;
+  border: 0;
+  background: none;
+  padding: 0.15em 0.6em 0.15em 1.6em;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  text-transform: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.ge-option::before {
+  content: "▶";
+  position: absolute;
+  left: 0.3em;
+  opacity: 0;
+}
+
+.ge-option:is(:hover, :focus)::before {
+  opacity: 1;
+  animation: ge-blink 0.9s steps(1) infinite;
+}
+
+.ge-arcade .ge-option:is(:hover, :focus) {
+  color: #ffd23f;
+}
+
+.ge-countdown {
+  margin-top: 0.8em;
+  color: #b9b4d6;
+  text-transform: uppercase;
+}
+
+.ge-countdown span {
+  color: #f6f3ea;
+}
+
+@media (min-width: 1024px) {
+  .ge-arcade-content {
+    margin-bottom: calc(var(--bar-reserve, 0px) - 3rem);
+  }
+}
+
+@keyframes ge-bg-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ge-pixel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ge-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes ge-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes ge-blink {
+  50% {
+    opacity: 0;
   }
 }
 

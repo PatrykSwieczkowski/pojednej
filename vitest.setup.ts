@@ -4,7 +4,7 @@ import { afterEach, vi } from "vitest";
 
 vi.mock("next/font/google", () => {
   const font = () => ({ className: "font-mock", variable: "--font-mock" });
-  return { Big_Shoulders: font, Atkinson_Hyperlegible_Next: font, Bricolage_Grotesque: font };
+  return { Big_Shoulders: font, Atkinson_Hyperlegible_Next: font, Bricolage_Grotesque: font, VT323: font };
 });
 
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

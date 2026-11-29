@@ -19,10 +19,11 @@ export type EndingProps = {
   result: PuzzleResult | null | undefined;
   streak: number;
   next?: { href: string; label: string };
+  beat?: number | null;
   onClose: () => void;
 };
 
-function days(count: number) {
+export function days(count: number) {
   return count === 1 ? "1 dzień" : `${count} dni`;
 }
 
@@ -34,7 +35,7 @@ function waitingLabel(count: number) {
   return `W archiwum czeka jeszcze ${count} zagadek`;
 }
 
-function useEnding({ mode, date, archive, status, attempts, onClose }: EndingProps) {
+export function useEnding({ mode, date, archive, status, attempts, onClose }: EndingProps) {
   const past = useQuery(api.game.archive, { mode });
   const today = warsawDate();
   const waiting = (past ?? []).filter((row) => row.date !== date && row.date !== today && !playedState(mode, row.date));
@@ -74,11 +75,13 @@ function useEnding({ mode, date, archive, status, attempts, onClose }: EndingPro
             ? waitingLabel(waiting.length)
             : "Wszystkie wcześniejsze zagadki masz za sobą",
       number: puzzleNumber(date),
+      slots: waiting.slice(0, 3),
+      waitingCount: past === undefined ? null : waiting.length,
     },
   };
 }
 
-function Squares({
+export function Squares({
   attempts,
   label,
   className,
