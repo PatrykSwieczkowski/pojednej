@@ -51,7 +51,7 @@ function Shell({
       <main className={fit ? "flex min-h-0 flex-1 flex-col" : fill ? "flex flex-1 flex-col" : undefined}>
         {children(setPanel)}
       </main>
-      <HowToPlay open={panel === "help"} onClose={close} />
+      <HowToPlay open={panel === "help"} onClose={close} mode={mode} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
       {panel === "stats" && <StatsModal mode={mode ?? "movies"} switchable={!mode} open onClose={close} />}
     </div>
