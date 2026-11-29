@@ -1,10 +1,9 @@
-import { bestByYear, simplify, type StockMatch, type StockQuery } from "./stock";
+import { STILL_LIMIT, bestByYear, simplify, type StockMatch, type StockQuery } from "./stock";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const API = "https://api.igdb.com/v4/games";
 const IMAGES = "https://images.igdb.com/igdb/image/upload/";
 const IMAGE_ID = /^[a-z0-9]+$/;
-const STILL_LIMIT = 18;
 
 type Fetcher = typeof fetch;
 

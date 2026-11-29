@@ -1,3 +1,5 @@
+export const STILL_LIMIT = 200;
+
 export type StockImage = { thumb: string; full: string };
 
 export type StockMatch = {
@@ -49,7 +51,11 @@ export function simplify(text: string) {
     .trim();
 }
 
-export function mergeStock(first: StockMatch | null, second: StockMatch | null, limit = 30): StockMatch | null {
+export function mergeStock(
+  first: StockMatch | null,
+  second: StockMatch | null,
+  limit = STILL_LIMIT * 2,
+): StockMatch | null {
   if (!first) return second;
   if (!second) return first;
   const stills = [...first.stills, ...second.stills].filter(
