@@ -127,7 +127,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, mode]);
 
   const takenDates = useMemo(
     () => (puzzles.data ?? []).filter((row) => row.id !== id).map((row) => row.date),
