@@ -11,8 +11,7 @@ const witcher = {
   name: "The Witcher 3: Wild Hunt",
   first_release_date: 1431993600,
   cover: { image_id: "co1wyy" },
-  screenshots: [{ image_id: "sc1" }, { image_id: "sc2" }, { image_id: "bad id" }],
-  artworks: [{ image_id: "ar1" }, { image_id: "sc1" }],
+  screenshots: [{ image_id: "sc1" }, { image_id: "sc2" }, { image_id: "bad id" }, { image_id: "sc1" }],
   genres: [{ name: "Role-playing (RPG)" }, { name: "Adventure" }, { name: "Shooter" }],
   involved_companies: [
     { developer: false, company: { name: "Bandai Namco" } },
@@ -23,14 +22,14 @@ const witcher = {
 beforeEach(() => resetIgdbToken());
 
 describe("igdb", () => {
-  it("turns a game into screenshots first, then artworks, with studio, genres and cover", () => {
+  it("turns a game into gameplay screenshots only, with studio, genres and cover", () => {
     expect(toStock(witcher)).toEqual({
       title: "The Witcher 3: Wild Hunt",
       year: 2015,
       details: ["CD Projekt RED", "Role-playing (RPG), Adventure"],
       clues: { studio: "CD Projekt RED", genre: "Role-playing (RPG), Adventure" },
       poster: igdbImage("co1wyy", "t_cover_big"),
-      stills: ["sc1", "sc2", "ar1"].map((id) => ({
+      stills: ["sc1", "sc2"].map((id) => ({
         thumb: igdbImage(id, "t_screenshot_med"),
         full: igdbImage(id, "t_1080p"),
       })),

@@ -16,7 +16,6 @@ type Game = {
   first_release_date?: number;
   cover?: Image;
   screenshots?: Image[];
-  artworks?: Image[];
   genres?: { name?: string }[];
   involved_companies?: { developer?: boolean; company?: { name?: string } }[];
 };
@@ -60,7 +59,7 @@ async function search(clientId: string, secret: string, name: string, fetcher: F
   const response = await fetcher(API, {
     method: "POST",
     headers: { "Client-ID": clientId, Authorization: `Bearer ${bearer}`, accept: "application/json" },
-    body: `search "${quote(name)}"; fields name,first_release_date,cover.image_id,screenshots.image_id,artworks.image_id,genres.name,involved_companies.developer,involved_companies.company.name; where version_parent = null; limit 10;`,
+    body: `search "${quote(name)}"; fields name,first_release_date,cover.image_id,screenshots.image_id,genres.name,involved_companies.developer,involved_companies.company.name; where version_parent = null; limit 10;`,
     cache: "no-store",
   });
   if (response.status === 401) {
@@ -84,7 +83,7 @@ export function toStock(game: Game): StockMatch & { year: number | null } {
     .slice(0, 2)
     .join(", ");
   const cover = ids(game.cover ? [game.cover] : [])[0];
-  const stills = [...new Set([...ids(game.screenshots), ...ids(game.artworks)])].slice(0, STILL_LIMIT);
+  const stills = [...new Set(ids(game.screenshots))].slice(0, STILL_LIMIT);
   const clues: Record<string, string> = {};
   if (studio) clues.studio = studio;
   if (genre) clues.genre = genre;

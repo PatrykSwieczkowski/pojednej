@@ -29,7 +29,7 @@ export const STOCK_SOURCES = {
     poster: "Użyj okładki z IGDB",
     missing: "IGDB nie zna tego tytułu. Wgraj zrzuty ręcznie.",
     empty: "IGDB nie ma zrzutów dla tej gry.",
-    order: "Najpierw zrzuty z gry, potem grafiki promocyjne.",
+    order: "To zrzuty z rozgrywki, bez grafik promocyjnych.",
     credit: "Dane i zrzuty ekranu pochodzą z IGDB.com.",
   },
 } as const;
