@@ -18,7 +18,6 @@ vi.mock("@/components/AppShell", () => ({
       zagadka {mode} {number}
     </p>
   ),
-  GameSkeleton: () => <p>ładowanie</p>,
 }));
 
 async function resolve(element: React.ReactElement) {
