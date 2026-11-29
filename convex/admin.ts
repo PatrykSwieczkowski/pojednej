@@ -4,7 +4,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { modeValidator, titleModeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 import { cleanClues } from "../lib/hints";
-import { ALL_MODES, MODES, titleMode } from "../lib/modes";
+import { ALL_MODES, MODES, lineCount, titleMode } from "../lib/modes";
 import type { TitleMode } from "../lib/search";
 
 const FRAME_COUNT = 6;
@@ -132,10 +132,10 @@ export const generateUploadUrl = mutation({
   },
 });
 
-function cleanLines(lines: string[] | undefined) {
+function cleanLines(lines: string[] | undefined, count: number) {
   const clean = (lines ?? []).map((line) => line.trim());
-  if (clean.length !== FRAME_COUNT || clean.some((line) => !line)) {
-    throw new ConvexError("Zagadka musi mieć dokładnie 6 linijek tekstu.");
+  if (clean.length !== count || clean.some((line) => !line)) {
+    throw new ConvexError(`Zagadka musi mieć dokładnie ${count} linijek tekstu.`);
   }
   if (clean.some((line) => line.length > LINE_LIMIT)) {
     throw new ConvexError(`Linijka może mieć najwyżej ${LINE_LIMIT} znaków.`);
@@ -165,7 +165,7 @@ export const savePuzzle = mutation({
     assertSecret(secret);
     const data = {
       ...input,
-      lines: MODES[input.mode].view === "lines" ? cleanLines(input.lines) : undefined,
+      lines: MODES[input.mode].view === "lines" ? cleanLines(input.lines, lineCount(input.mode)) : undefined,
       clues: cleanClues(input.mode, input.clues),
     };
     if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");

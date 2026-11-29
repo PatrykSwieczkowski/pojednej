@@ -427,9 +427,9 @@ describe("PuzzleEditor", () => {
     upload.uploadImage.mockResolvedValue("s-poster");
     const match = (lines: { cast: string[]; plot: string[] }, poster: string | null) =>
       ok({ title: "Matrix", year: 1999, details: [], clues: { studio: "Warner Bros." }, poster, stills: [], lines });
-    const six = ["E", "D", "C", "B", "A", "Keanu Reeves"];
+    const eight = ["G", "F", "E", "D", "C", "B", "A", "Keanu Reeves"];
     actions.findStock
-      .mockReturnValueOnce(match({ cast: six, plot: [] }, "https://img.test/p.jpg"))
+      .mockReturnValueOnce(match({ cast: eight, plot: [] }, "https://img.test/p.jpg"))
       .mockReturnValueOnce(match({ cast: ["Jedna", "Druga"], plot: [] }, null))
       .mockReturnValueOnce(ok(null))
       .mockReturnValueOnce(fail("Brak klucza TMDB."));
@@ -443,11 +443,13 @@ describe("PuzzleEditor", () => {
     await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
     await user.click(screen.getByRole("button", { name: /Matrix/ }));
     expect(await screen.findByText(/Wczytano z TMDB/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Aktor 6/)).toHaveValue("Keanu Reeves");
+    expect(screen.getByLabelText(/^Aktor 8/)).toHaveValue("Keanu Reeves");
+    expect(screen.getAllByText("(widać na starcie)")).toHaveLength(3);
+    expect(screen.getByText("(po 5. próbie)")).toBeInTheDocument();
     expect(screen.getByLabelText("Studio")).toHaveValue("Warner Bros.");
     await waitFor(() => expect(upload.uploadImage).toHaveBeenCalled());
     await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
-    expect(await screen.findByText(/TMDB dało tylko 2 z 6/)).toBeInTheDocument();
+    expect(await screen.findByText(/TMDB dało tylko 2 z 8/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Aktor 1/)).toHaveValue("Jedna");
     await user.clear(screen.getByLabelText(/^Aktor 1/));
     await user.type(screen.getByLabelText(/^Aktor 1/), "Własny");

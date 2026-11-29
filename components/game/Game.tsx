@@ -17,7 +17,7 @@ import {
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { typewriter } from "@/lib/fonts";
-import { MODES, RELEASED_MODES, titleMode } from "@/lib/modes";
+import { MODES, RELEASED_MODES, lineCount, shownLines, titleMode } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
@@ -329,7 +329,12 @@ export function Game({
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
           ) : mode === "cast" || mode === "plot" ? (
-            <Credits kind={mode} lines={lines} revealed={status === "playing" ? revealed : lines.length} />
+            <Credits
+              kind={mode}
+              lines={lines}
+              total={lineCount(mode)}
+              revealed={status === "playing" ? shownLines(mode, revealed) : lines.length}
+            />
           ) : (
             <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
           )

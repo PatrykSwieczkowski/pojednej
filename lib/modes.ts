@@ -122,6 +122,20 @@ export const MODES: Record<Mode, ModeCopy> = {
   },
 };
 
+export const ATTEMPTS = 6;
+
+export function lineCount(mode: Mode) {
+  return mode === "cast" ? 8 : ATTEMPTS;
+}
+
+export function startLines(mode: Mode) {
+  return mode === "cast" ? 3 : 1;
+}
+
+export function shownLines(mode: Mode, revealed: number) {
+  return Math.max(0, Math.min(lineCount(mode), revealed + startLines(mode) - 1));
+}
+
 export function titleMode(mode: Mode): TitleMode {
   return MODES[mode].titles;
 }

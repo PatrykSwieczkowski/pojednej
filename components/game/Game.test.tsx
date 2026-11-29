@@ -46,7 +46,7 @@ vi.mock("convex/react", () => ({
             sample: true,
             hints: ["Studio", "Rok premiery"],
             frames: Array.from({ length: revealed }, (_, i) => ({ url: `http://x/${i}`, svg: true })),
-            lines: Array.from({ length: revealed }, (_, i) => `linijka ${i + 1}`),
+            lines: Array.from({ length: Math.min(8, revealed + 2) }, (_, i) => `linijka ${i + 1}`),
           };
     }
     if (name.includes("result")) {
@@ -150,17 +150,20 @@ describe("Game", () => {
 
   it("rolls the cast on the cinema screen and guesses from movie titles", async () => {
     const user = userEvent.setup();
-    state.result = { ...finalResult, frames: [], lines: Array.from({ length: 6 }, (_, i) => `linijka ${i + 1}`) };
+    state.result = { ...finalResult, frames: [], lines: Array.from({ length: 8 }, (_, i) => `linijka ${i + 1}`) };
     render(<Game mode="cast" date="2026-11-28" />);
     expect(screen.getByRole("region", { name: "Sala kinowa" })).toBeInTheDocument();
     expect(screen.getByText("Przykładowa zagadka")).toBeInTheDocument();
     expect(document.querySelector(".credits-heading")).toHaveTextContent("Obsada");
-    expect(screen.getByText("linijka 1")).toBeInTheDocument();
-    expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
+    expect(screen.getByText("linijka 3")).toBeInTheDocument();
+    expect(screen.queryByText("linijka 4")).not.toBeInTheDocument();
+    expect(screen.getByText(/odsłonięte role: 3 z 8/)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Bilet: Obsada numer 28")).toBeInTheDocument();
-    for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
-    expect(screen.getByText("linijka 6")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
+    expect(screen.getByText("linijka 4")).toBeInTheDocument();
+    for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
+    expect(screen.getByText("linijka 8")).toBeInTheDocument();
     expect(screen.getByText("KONIEC NAPISÓW")).toBeInTheDocument();
   });
 

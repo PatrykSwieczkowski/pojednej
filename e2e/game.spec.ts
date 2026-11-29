@@ -152,20 +152,20 @@ test("music reveals one more lyric line after each skip and shows the song with 
   expect(overflow).toBe(0);
 });
 
-for (const [path, heading] of [
-  ["/movies/cast", "Obsada"],
-  ["/movies/plot", "Fabuła"],
+for (const [path, heading, start, total] of [
+  ["/movies/cast", "Obsada", 3, 8],
+  ["/movies/plot", "Fabuła", 1, 6],
 ] as const) {
   test(`${path} rolls one more clue on the cinema screen after each skip`, async ({ page }) => {
     await skipHelp(page);
     await page.goto(path);
     await expect(page.locator(".credits-heading")).toContainText(heading);
     const lines = page.locator(".credits li.credits-line");
-    await expect(lines).toHaveCount(1);
+    await expect(lines).toHaveCount(start);
     await skip(page, 2);
-    await expect(lines).toHaveCount(3);
+    await expect(lines).toHaveCount(start + 2);
     await skip(page, 4);
-    await expect(lines).toHaveCount(6);
+    await expect(lines).toHaveCount(total);
     await expect(page.getByRole("dialog", { name: "Tym razem nie wyszło" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     expect(overflow).toBe(0);

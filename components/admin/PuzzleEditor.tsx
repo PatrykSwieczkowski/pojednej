@@ -20,7 +20,7 @@ import { useLoader } from "@/lib/admin/useLoader";
 import { addDays, formatPolishDate, isIsoDate, puzzleNumber, warsawDate } from "@/lib/date";
 import { hasStock } from "@/lib/admin/stock";
 import { CLUE_LIMIT, HINTS, clueFields } from "@/lib/hints";
-import { MODES, titleMode } from "@/lib/modes";
+import { MODES, lineCount, startLines, titleMode } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "./AdminUi";
 import { ImageSlot, type StoredImage } from "./ImageSlot";
@@ -31,6 +31,12 @@ import { StockPicker, download } from "./StockPicker";
 const FRAMES = 6;
 const FRAME_HINTS = ["najtrudniejszy", "bardzo trudny", "trudny", "średni", "łatwy", "najłatwiejszy"];
 const LINE_HINTS = ["najtrudniejsza", "bardzo trudna", "trudna", "średnia", "łatwa", "najłatwiejsza"];
+
+function lineHint(mode: Mode, index: number) {
+  const start = startLines(mode);
+  if (start === 1) return LINE_HINTS[index];
+  return index < start ? "widać na starcie" : `po ${index - start + 1}. próbie`;
+}
 
 const LINE_COPY: Partial<Record<Mode, { section: string; item: string; description: string; header: string }>> = {
   music: {
@@ -80,7 +86,8 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [date, setDate] = useState(initialDate && isIsoDate(initialDate) ? initialDate : "");
   const [titleId, setTitleId] = useState<string | null>(null);
   const [frames, setFrames] = useState<Frames>(Array(FRAMES).fill(null));
-  const [lines, setLines] = useState<string[]>(Array(FRAMES).fill(""));
+  const lineTotal = lineCount(mode);
+  const [lines, setLines] = useState<string[]>(Array(lineCount(mode)).fill(""));
   const [clues, setClues] = useState<Record<string, string>>({});
   const music = mode === "music";
   const lineCopy = LINE_COPY[mode];
@@ -111,7 +118,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         setDate(puzzle.date);
         setTitleId(puzzle.titleId);
         setFrames(Array.from({ length: FRAMES }, (_, index) => puzzle.frames[index] ?? null));
-        setLines(Array.from({ length: FRAMES }, (_, index) => puzzle.lines[index] ?? ""));
+        setLines(Array.from({ length: lineCount(mode) }, (_, index) => puzzle.lines[index] ?? ""));
         setClues(puzzle.clues ?? {});
         setPoster(puzzle.poster);
       }
@@ -182,7 +189,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     dateTaken && "zmień datę, bo jest zajęta",
     lineMode
       ? lines.some((line) => !line.trim()) &&
-        `wpisz wszystkie linijki (${lines.filter((line) => line.trim()).length}/6)`
+        `wpisz wszystkie linijki (${lines.filter((line) => line.trim()).length}/${lineTotal})`
       : frames.some((frame) => !frame) && `wgraj wszystkie kadry (${frames.filter(Boolean).length}/6)`,
   ].filter(Boolean) as string[];
 
@@ -270,16 +277,16 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       return;
     }
     fillClues(found.clues);
-    const fresh = (found.lines?.[mode as "cast" | "plot"] ?? []).slice(0, FRAMES);
+    const fresh = (found.lines?.[mode as "cast" | "plot"] ?? []).slice(0, lineTotal);
     setLines((current) => {
       const keep = current.some((line, index) => line.trim() && line !== autoLines[index]);
       if (keep) return current;
-      return Array.from({ length: FRAMES }, (_, index) => fresh[index] ?? "");
+      return Array.from({ length: lineTotal }, (_, index) => fresh[index] ?? "");
     });
     setAutoLines(fresh);
     setLinesNote(
-      fresh.length < FRAMES
-        ? `TMDB dało tylko ${fresh.length} z 6 wskazówek. Uzupełnij resztę ręcznie.`
+      fresh.length < lineTotal
+        ? `TMDB dało tylko ${fresh.length} z ${lineTotal} wskazówek. Uzupełnij resztę ręcznie.`
         : "Wczytano z TMDB. Sprawdź i popraw przed zapisem.",
     );
     if (found.poster && !poster) {
@@ -460,7 +467,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
                 <li key={index} className="space-y-1.5">
                   <Label htmlFor={`line-${index}`}>
                     {lineCopy.item} {index + 1}{" "}
-                    <span className="font-normal text-muted-foreground">({LINE_HINTS[index]})</span>
+                    <span className="font-normal text-muted-foreground">({lineHint(mode, index)})</span>
                   </Label>
                   <Input
                     id={`line-${index}`}

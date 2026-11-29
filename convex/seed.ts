@@ -60,6 +60,8 @@ const SAMPLES = {
       year: 2010,
       clues: { studio: "Warner Bros.", director: "Christopher Nolan" },
       lines: [
+        "Lukas Haas jako Nash",
+        "Pete Postlethwaite jako Maurice Fischer",
         "Dileep Rao jako Yusuf",
         "Tom Berenger jako Browning",
         "Cillian Murphy jako Robert Fischer",
@@ -73,6 +75,8 @@ const SAMPLES = {
       year: 1999,
       clues: { studio: "Warner Bros.", director: "Lana i Lilly Wachowskie" },
       lines: [
+        "Marcus Chong jako Tank",
+        "Julian Arahanga jako Apoc",
         "Joe Pantoliano jako Cypher",
         "Gloria Foster jako Wyrocznia",
         "Hugo Weaving jako Agent Smith",

@@ -5,7 +5,7 @@ import { internalMutation, mutation, query, type QueryCtx } from "./_generated/s
 import { modeValidator, titleModeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 import { availableHints } from "../lib/hints";
-import { ALL_MODES } from "../lib/modes";
+import { ALL_MODES, shownLines } from "../lib/modes";
 
 const MAX_FRAMES = 6;
 const OUTCOMES = MAX_FRAMES + 1;
@@ -69,7 +69,7 @@ export const puzzle = query({
       number: puzzleNumber(found.date),
       sample: found.sample ?? false,
       frames: await frameUrls(ctx, found.frames.slice(0, count)),
-      lines: found.lines?.slice(0, count) ?? [],
+      lines: found.lines?.slice(0, shownLines(mode, count)) ?? [],
     };
   },
 });
