@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, type RefObject } from "react";
 import { api } from "@/convex/_generated/api";
 import { puzzleNumber, warsawDate } from "@/lib/date";
+import { MODES } from "@/lib/modes";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import type { Mode } from "@/lib/search";
 import { playedState } from "@/lib/storage";
@@ -151,7 +152,7 @@ export function CurtainEnding(props: EndingProps) {
   const { mode, result, attempts, streak, archive, next, onClose } = props;
 
   return (
-    <section role="dialog" aria-labelledby={ending.titleId} className={`ending-curtain is-${mode}`}>
+    <section role="dialog" aria-labelledby={ending.titleId} className={`ending-curtain is-${MODES[mode].group}`}>
       <div aria-hidden="true" className="ending-curtain-left" />
       <div aria-hidden="true" className="ending-curtain-right" />
       <div className="ending-curtain-content">

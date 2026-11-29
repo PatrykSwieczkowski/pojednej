@@ -1711,7 +1711,7 @@ dialog[open] {
 
 .duel {
   display: flex;
-  max-width: 34rem;
+  max-width: 72rem;
   margin: 0 auto;
   flex-direction: column;
   align-items: center;
@@ -1775,21 +1775,49 @@ dialog[open] {
   text-wrap: balance;
 }
 
-.duel-pair {
+.duel-stage {
   position: relative;
+  width: min(100%, 1150px, calc((100dvh - 250px) / 0.56));
+  aspect-ratio: 1 / 0.56;
+  overflow: hidden;
+  border-radius: 18px;
+  container-type: inline-size;
+}
+
+.duel-set {
+  position: absolute;
+  top: -9cqw;
+  left: 50%;
+  width: 125%;
+  aspect-ratio: 512 / 320;
+  translate: -50% 0;
+  background: url("/cinema/show.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.duel-screen {
+  position: absolute;
+  top: 25%;
+  left: 35.4%;
   display: grid;
-  width: 100%;
+  width: 34.2%;
+  height: 36%;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(1rem, 4vw, 2.5rem);
+  align-items: center;
+  justify-items: center;
+  gap: 6%;
+  padding: 3% 9%;
+  container-type: size;
 }
 
 .duel-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
   border: 0;
-  border-radius: 14px;
+  border-radius: 6px;
   background: none;
   padding: 0;
   color: inherit;
@@ -1802,15 +1830,14 @@ dialog[open] {
 }
 
 .duel-poster {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border-radius: 10px;
-  background: #2a1a20;
+  border-radius: 6px;
+  background: #2a1a30;
   box-shadow:
-    0 0 0 3px rgb(255 255 255 / 0.08),
-    0 14px 30px rgb(0 0 0 / 0.55);
+    0 0 0 2px rgb(255 255 255 / 0.12),
+    0 10px 24px rgb(0 0 0 / 0.6);
   transition:
     transform 180ms ease,
     box-shadow 180ms ease,
@@ -1822,10 +1849,10 @@ dialog[open] {
 }
 
 .duel-card:not([aria-disabled="true"]):is(:hover, :focus-visible) .duel-poster {
-  transform: translateY(-4px);
+  transform: translateY(-3px) scale(1.02);
   box-shadow:
     0 0 0 3px var(--accent),
-    0 18px 34px rgb(0 0 0 / 0.6);
+    0 14px 30px rgb(0 0 0 / 0.65);
 }
 
 .duel-card:focus-visible {
@@ -1835,43 +1862,34 @@ dialog[open] {
 .duel-card.is-right .duel-poster {
   box-shadow:
     0 0 0 4px #4be08b,
-    0 14px 30px rgb(0 0 0 / 0.55);
+    0 10px 24px rgb(0 0 0 / 0.6);
 }
 
 .duel-card.is-wrong .duel-poster {
   box-shadow:
     0 0 0 4px #ff5a5a,
-    0 14px 30px rgb(0 0 0 / 0.55);
+    0 10px 24px rgb(0 0 0 / 0.6);
 }
 
 .duel-card.is-other .duel-poster {
-  opacity: 0.75;
-}
-
-.duel-name {
-  text-shadow:
-    0 2px 0 rgb(0 0 0 / 0.6),
-    0 0 14px rgb(0 0 0 / 0.85);
-  display: -webkit-box;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 3.6vw, 1.3rem);
-  font-weight: 700;
-  line-height: 1.1;
-  min-height: 2.2em;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  opacity: 0.8;
 }
 
 .duel-value {
-  min-width: 4.5em;
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  min-width: 3.2em;
+  translate: -50% 0;
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.45);
-  padding: 0.15em 0.8em;
+  background: rgb(10 6 16 / 0.85);
+  padding: 0.12em 0.7em;
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: clamp(1.2rem, 4vw, 1.6rem);
+  font-size: clamp(12px, 7cqh, 26px);
   font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.15);
 }
 
 .duel-card.is-right .duel-value {
@@ -1882,30 +1900,75 @@ dialog[open] {
   color: #ff8a80;
 }
 
-.duel-vs {
+.duel-verdict {
   position: absolute;
-  top: 34%;
+  top: -1.6em;
   left: 50%;
-  translate: -50% -50%;
+  translate: -50% 0;
   border-radius: 999px;
-  background: var(--accent);
-  padding: 0.3em 0.75em;
-  color: var(--accent-ink);
+  background: #4be08b;
+  padding: 0.15em 0.8em;
+  color: #0d2a18;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: clamp(12px, 6cqh, 20px);
   font-weight: 900;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
-  pointer-events: none;
+  white-space: nowrap;
 }
 
-.duel-verdict {
-  color: #7fe0a2;
+.duel-names {
+  position: absolute;
+  top: 66%;
+  left: 31%;
+  display: grid;
+  width: 43%;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  text-align: center;
+}
+
+.duel-name {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(12px, 2cqw, 24px);
   font-weight: 700;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 0 rgb(0 0 0 / 0.7),
+    0 0 12px rgb(0 0 0 / 0.9);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 639px) {
+  .duel-stage {
+    width: calc(100% + 2rem);
+    height: 86vw;
+    margin: 0 -1rem;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+
+  .duel-set {
+    top: -28.75vw;
+    width: 230vw;
+  }
+
+  .duel-names {
+    top: 63%;
+    left: 34%;
+    width: 36%;
+  }
+
+  .duel-name {
+    font-size: 15px;
+  }
 }
 
 .duel-over {
   display: grid;
-  width: 100%;
+  width: min(100%, 30rem);
   justify-items: center;
   gap: 0.5rem;
   border-radius: 16px;
@@ -2594,4 +2657,18 @@ dialog[open] {
 .answer-bar[data-typewriter] .hint-chip {
   border-color: rgb(43 33 24 / 0.35);
   background: transparent;
+}
+
+@media (min-width: 640px) {
+  .duel-over {
+    width: auto;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .duel-actions {
+    margin-top: 0;
+  }
 }

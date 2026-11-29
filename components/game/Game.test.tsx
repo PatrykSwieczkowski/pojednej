@@ -139,9 +139,9 @@ describe("Game", () => {
     expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Stos książek: Utwór numer 28" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    await user.click(screen.getByRole("button", { name: "Pomiń linijkę" }));
     expect(screen.getByText("linijka 2")).toBeInTheDocument();
-    for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń linijkę" }));
     expect(screen.getByText("linijka 6")).toBeInTheDocument();
     expect(screen.getByText("Wachowscy, 1999, The Matrix")).toBeInTheDocument();
     expect(screen.getByText("KONIEC UTWORU")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("Game", () => {
     expect(screen.queryByText("linijka 2")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Odsłonięte kadry" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Bilet: Obsada numer 28")).toBeInTheDocument();
-    for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
+    for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
     expect(screen.getByText("linijka 6")).toBeInTheDocument();
     expect(screen.getByText("KONIEC NAPISÓW")).toBeInTheDocument();
   });

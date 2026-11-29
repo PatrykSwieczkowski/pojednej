@@ -12,6 +12,7 @@ export function GuessInput({
   shakeKey,
   onGuess,
   onSkip,
+  skipLabel = "Pomiń kadr",
 }: {
   titles: TitleEntry[] | undefined;
   placeholder: string;
@@ -20,6 +21,7 @@ export function GuessInput({
   shakeKey: number;
   onGuess: (entry: TitleEntry) => void;
   onSkip: () => void;
+  skipLabel?: string;
 }) {
   const index = useMemo(() => createIndex(titles ?? []), [titles]);
   const [query, setQuery] = useState("");
@@ -175,8 +177,8 @@ export function GuessInput({
             setHint("");
             onSkip();
           }}
-          aria-label="Pomiń kadr"
-          title="Pomiń kadr"
+          aria-label={skipLabel}
+          title={skipLabel}
           className="grid h-12 shrink-0 place-items-center gap-1 rounded-full border-2 border-line px-3.5 font-display text-lg font-bold text-text-soft transition-colors hover:border-text-soft hover:text-text disabled:opacity-60 sm:flex sm:px-4"
         >
           <span className="hidden sm:inline">Pomiń</span>

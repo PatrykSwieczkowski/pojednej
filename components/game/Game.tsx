@@ -89,6 +89,7 @@ export function Game({
   const copy = MODES[mode];
   const group = copy.group;
   const lineView = copy.view === "lines";
+  const unit = mode === "music" ? "linijkę" : lineView ? "wskazówkę" : "kadr";
   const convex = useConvex();
   const [game, setGame] = useState<GameState>(() => loadGame(mode, date, archive));
   const [active, setActive] = useState(() => Math.max(0, revealedCount(game) - 1));
@@ -196,7 +197,7 @@ export function Game({
     if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
-    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
+    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${nextRevealed}.`);
   };
 
   const guess = async (entry: TitleEntry) => {
@@ -372,6 +373,7 @@ export function Game({
             shakeKey={shakeKey}
             onGuess={guess}
             onSkip={() => commit({ kind: "skip" })}
+            skipLabel={`Pomiń ${unit}`}
           />
         ) : (
           <ResultPanel

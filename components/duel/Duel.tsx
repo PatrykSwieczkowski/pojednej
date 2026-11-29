@@ -91,34 +91,42 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
       <p className="duel-question" aria-live="polite">
         {QUESTIONS[question].text}
       </p>
-      <div className="duel-pair">
-        {pair.map((movie, index) => {
-          const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
-          return (
-            <button
-              key={movie.id}
-              type="button"
-              onClick={() => choose(index)}
-              aria-disabled={pick !== null}
-              className={`duel-card ${state}`}
-            >
-              <span className="duel-poster">
-                <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 1024px) 240px, 45vw" />
+      <div className="duel-stage">
+        <div className="duel-set">
+          <div className="duel-screen">
+            {pair.map((movie, index) => {
+              const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
+              return (
+                <button
+                  key={movie.id}
+                  type="button"
+                  onClick={() => choose(index)}
+                  aria-label={movie.title}
+                  aria-disabled={pick !== null}
+                  className={`duel-card ${state}`}
+                >
+                  <span className="duel-poster">
+                    <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 220px, 40vw" />
+                  </span>
+                  <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
+                </button>
+              );
+            })}
+            {pick?.correct && (
+              <p className="duel-verdict" role="status">
+                Dobrze! Kolejna para za chwilę
+              </p>
+            )}
+          </div>
+          <div className="duel-names" aria-hidden="true">
+            {pair.map((movie) => (
+              <span key={movie.id} className="duel-name">
+                {movie.title}
               </span>
-              <span className="duel-name">{movie.title}</span>
-              <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
-            </button>
-          );
-        })}
-        <span aria-hidden="true" className="duel-vs">
-          albo
-        </span>
+            ))}
+          </div>
+        </div>
       </div>
-      {pick?.correct && (
-        <p className="duel-verdict is-right" role="status">
-          Dobrze! Kolejna para za chwilę
-        </p>
-      )}
       {over && (
         <section className="duel-over" aria-labelledby="duel-over-title">
           <h2 id="duel-over-title" className="duel-over-title">
