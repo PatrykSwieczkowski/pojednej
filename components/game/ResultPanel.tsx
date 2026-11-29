@@ -1,9 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { FEATURES } from "@/lib/features";
 import type { GameStatus } from "@/lib/game";
-import { CopyIcon, RightIcon, StatsIcon } from "../icons";
+import { useNativeShare } from "@/lib/hooks";
+import { CopyIcon, RightIcon, ShareIcon, StatsIcon } from "../icons";
 import type { Frame } from "./FrameStage";
 import { OthersChart, type Distribution } from "./OthersChart";
 
@@ -24,6 +27,7 @@ export function ResultPanel({
   onStats,
   extra,
   others,
+  next,
 }: {
   result: PuzzleResult | null | undefined;
   status: GameStatus;
@@ -32,10 +36,21 @@ export function ResultPanel({
   onStats?: () => void;
   extra?: ReactNode;
   others?: Distribution | null;
+  next?: { href: string; label: string };
 }) {
   const [copied, setCopied] = useState(false);
 
+  const native = useNativeShare() && FEATURES.nativeShare;
+
   const copy = async () => {
+    if (native) {
+      try {
+        await navigator.share({ text: share });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(share);
       setCopied(true);
@@ -82,17 +97,27 @@ export function ResultPanel({
             </p>
           )}
           {extra && <div className="mt-0.5">{extra}</div>}
+          {next && (
+            <Link
+              href={next.href}
+              className="mt-0.5 inline-block text-xs font-bold text-accent underline-offset-2 hover:underline sm:text-sm"
+            >
+              Następna zagadka: {next.label}
+            </Link>
+          )}
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <button
             type="button"
             onClick={copy}
-            aria-label={copied ? "Skopiowano" : "Kopiuj wynik"}
+            aria-label={copied ? "Skopiowano" : native ? "Udostępnij wynik" : "Kopiuj wynik"}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-4 font-display text-lg font-bold text-accent-ink transition-[filter] hover:brightness-110"
           >
-            {copied ? <RightIcon size={18} /> : <CopyIcon size={18} />}
+            {copied ? <RightIcon size={18} /> : native ? <ShareIcon size={18} /> : <CopyIcon size={18} />}
             {copied ? (
               "Skopiowano"
+            ) : native ? (
+              "Udostępnij"
             ) : (
               <>
                 Kopiuj<span className="max-[419px]:sr-only"> wynik</span>

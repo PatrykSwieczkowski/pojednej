@@ -126,4 +126,29 @@ describe("ResultPanel", () => {
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
     expect(screen.getByRole("button", { name: "Kopiuj wynik" })).toBeInTheDocument();
   });
+
+  it("opens the phone share sheet and links to the next puzzle", async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new DOMException("x", "AbortError"));
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    const matchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList);
+    render(
+      <ResultPanel
+        result={result}
+        status="won"
+        attemptsUsed={1}
+        share="wynik"
+        next={{ href: "/music", label: "Muzyka" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Udostępnij wynik" }));
+    await user.click(screen.getByRole("button", { name: "Udostępnij wynik" }));
+    expect(share).toHaveBeenCalledWith({ text: "wynik" });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Następna zagadka: Muzyka" })).toHaveAttribute("href", "/music");
+    window.matchMedia = matchMedia;
+    Reflect.deleteProperty(navigator, "share");
+  });
 });
