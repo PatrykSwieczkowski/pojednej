@@ -1,8 +1,7 @@
-import type { StockMatch } from "./stock";
+import { STILL_LIMIT, type StockMatch } from "./stock";
 
 export const TMDB_IMAGES = "https://image.tmdb.org/t/p/";
 const API = "https://api.themoviedb.org/3";
-const STILL_LIMIT = 18;
 const IMAGE_PATH = /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 
 export type TmdbMovie = {

@@ -134,9 +134,13 @@ export function StockPicker({
       {match && match.stills.length > 0 && (
         <>
           <p className="text-sm text-muted-foreground">
-            Zaznacz {copy.stills} w kolejności od najtrudniejszego (wolne miejsca: {freeSlots}). {copy.order}
+            Zaznacz {copy.stills} w kolejności od najtrudniejszego (wolne miejsca: {freeSlots}). {copy.order}{" "}
+            Wszystkich: {match.stills.length}.
           </p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6" aria-label={`Obrazy z ${copy.name}`}>
+          <ul
+            className="grid max-h-[34rem] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 lg:grid-cols-6"
+            aria-label={`Obrazy z ${copy.name}`}
+          >
             {match.stills.map((still, index) => {
               const position = selected.indexOf(still.full);
               return (
@@ -151,7 +155,15 @@ export function StockPicker({
                       position >= 0 ? "border-primary" : "border-transparent hover:border-muted-foreground/40",
                     )}
                   >
-                    <Image src={still.thumb} alt="" fill unoptimized sizes="200px" className="object-cover" />
+                    <Image
+                      src={still.thumb}
+                      alt=""
+                      fill
+                      unoptimized
+                      loading="lazy"
+                      sizes="200px"
+                      className="object-cover"
+                    />
                     {position >= 0 && (
                       <span className="absolute top-1 left-1 grid size-6 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                         {position + 1}
