@@ -16,6 +16,7 @@ import {
 } from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
+import { typewriter } from "@/lib/fonts";
 import { MODES, RELEASED_MODES, titleMode } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
@@ -357,7 +358,10 @@ export function Game({
           />
         }
       />
-      <div className="answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)">
+      <div
+        data-typewriter={mode === "plot" && status === "playing" ? "" : undefined}
+        className={`${mode === "plot" ? typewriter.variable : ""} answer-bar fixed inset-x-0 bottom-(--kb,0px) z-20 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:inset-x-auto sm:bottom-[calc(var(--kb,0px)+1rem)] sm:left-1/2 sm:w-[min(40rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 sm:shadow-(--shadow)`}
+      >
         {showHints && <HintBoard labels={hintLabels} unlocked={unlocked} busy={hintBusy} onUnlock={unlockHint} />}
         {status === "playing" ? (
           <GuessInput

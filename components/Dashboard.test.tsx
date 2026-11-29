@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { puzzleNumber, warsawDate } from "@/lib/date";
 import { emptyStats } from "@/lib/game";
@@ -44,8 +44,6 @@ describe("Dashboard", () => {
     saveGame("games", date, { attempts: [{ kind: "skip" }], recorded: false });
     saveStats("games", { ...emptyStats(), currentStreak: 4, lastWonNumber: number - 1 });
     const { unmount } = render(<Dashboard />);
-    expect(screen.getByRole("tab", { name: "Obsada" })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "Kadry, trafione" }));
     expect(screen.getByText("Trafione w 2. próbie")).toBeInTheDocument();
     expect(screen.getByText("Seria: 1 dzień")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zobacz wynik: Filmy" })).toBeInTheDocument();
@@ -70,15 +68,20 @@ describe("DashboardSkeleton", () => {
   });
 });
 
-describe("Dashboard tabs", () => {
-  it("shows only the movie modes that have a puzzle today", () => {
-    convex.available = ["movies", "games"];
+describe("mini games", () => {
+  it("lists only the movie mini games that have a puzzle today next to higher or lower", () => {
+    const date = warsawDate();
+    saveGame("cast", date, { attempts: [{ kind: "correct", titleId: "a", label: "A" }], recorded: true });
     const { unmount } = render(<Dashboard />);
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    const minis = screen.getByRole("region", { name: "Więcej gier z filmami" });
+    expect(minis).toHaveTextContent("Trafione w 1. próbie");
+    expect(screen.getByRole("link", { name: "Zobacz wynik: Obsada" })).toHaveAttribute("href", "/movies/cast");
+    expect(screen.getByRole("link", { name: "Zagraj: Fabuła" })).toHaveAttribute("href", "/movies/plot");
     unmount();
-    convex.available = undefined;
+    convex.available = ["movies", "games"];
     render(<Dashboard />);
-    expect(screen.queryByRole("tab", { name: "Obsada" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Obsada/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
   });
 });
 

@@ -1,10 +1,8 @@
 "use client";
 
-import { Special_Elite } from "next/font/google";
 import { useEffect, useRef } from "react";
+import { typewriter } from "@/lib/fonts";
 import { MAX_ATTEMPTS } from "@/lib/game";
-
-const typewriter = Special_Elite({ subsets: ["latin", "latin-ext"], weight: "400", display: "swap" });
 
 const HEADING = { cast: "Obsada", plot: "Fabuła" } as const;
 const CAPTION = { cast: "Napisy końcowe, odsłonięte role", plot: "Wskazówki o fabule, odsłonięte" } as const;

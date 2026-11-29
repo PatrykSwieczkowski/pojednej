@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -9,7 +9,7 @@ import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber, wa
 import { dailyShareText, statusOf, visibleStreak, type GameState } from "@/lib/game";
 import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
-import { MODES, RELEASED_MODES, isReleased, modesInGroup } from "@/lib/modes";
+import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
 import type { Mode, TitleMode } from "@/lib/search";
 import { loadGame, loadStats, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
@@ -74,22 +74,9 @@ function SoonCard({ mode }: { mode: TitleMode }) {
   );
 }
 
-const TAB_MARK = { won: "✓", lost: "✗", playing: "…" } as const;
-const TAB_WORD = { won: "trafione", lost: "nietrafione", playing: "w trakcie" } as const;
-
-function firstOpen(modes: Mode[], date?: string) {
-  if (!date) return modes[0];
-  return modes.find((mode) => !playedState(mode, date) || playedState(mode, date)?.status === "playing") ?? modes[0];
-}
-
-function ModeCard({ group, date, available }: { group: TitleMode; date?: string; available?: Mode[] }) {
-  const modes = modesInGroup(group).filter(
-    (option) => isReleased(option) && (option === group || available?.includes(option)),
-  );
-  const [picked, setPicked] = useState<Mode | null>(null);
-  const tabsId = useId();
-  if (modes.length === 0) return <SoonCard mode={group} />;
-  const mode = picked && modes.includes(picked) ? picked : firstOpen(modes, date);
+function ModeCard({ group, date }: { group: TitleMode; date?: string }) {
+  if (!isReleased(group)) return <SoonCard mode={group} />;
+  const mode = group;
   const copy = MODES[mode];
   const number = date ? puzzleNumber(date) : null;
   const state = date ? playedState(mode, date) : null;
@@ -110,30 +97,7 @@ function ModeCard({ group, date, available }: { group: TitleMode; date?: string;
         className="dash-art"
         style={{ objectPosition: ART[group].focus }}
       />
-      <div className="dash-body" id={`${tabsId}-panel`} role={modes.length > 1 ? "tabpanel" : undefined}>
-        {modes.length > 1 && (
-          <div role="tablist" aria-label={`Tryby: ${MODES[group].label}`} className="dash-tabs">
-            {modes.map((option) => {
-              const played = date ? playedState(option, date) : null;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  role="tab"
-                  data-mode={option}
-                  aria-selected={option === mode}
-                  aria-controls={`${tabsId}-panel`}
-                  onClick={() => setPicked(option)}
-                  aria-label={played ? `${MODES[option].tab}, ${TAB_WORD[played.status]}` : undefined}
-                  className="dash-tab font-display"
-                >
-                  {MODES[option].tab}
-                  {played && <span aria-hidden="true"> {TAB_MARK[played.status]}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="dash-body">
         <p className="dash-meta tabular font-display text-base font-bold text-text-soft lg:text-xl">
           {date && (
             <>
@@ -143,7 +107,7 @@ function ModeCard({ group, date, available }: { group: TitleMode; date?: string;
           )}
         </p>
         <h2 className="dash-title font-display text-[2.75rem] leading-[0.85] font-black tracking-[-0.015em] lg:text-[5rem]">
-          {MODES[group].label}
+          {copy.label}
         </h2>
         <p className="dash-tagline text-text-soft">{copy.tagline}</p>
         <div className="dash-status flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -166,6 +130,90 @@ function ModeCard({ group, date, available }: { group: TitleMode; date?: string;
         </Link>
       </div>
     </article>
+  );
+}
+
+type Mini = { key: string; mode: string; title: string; text: string; href: string; art: string; focus: string };
+
+const MINI_GAMES: Mini[] = [
+  {
+    key: "cast",
+    mode: "cast",
+    title: "Obsada",
+    text: "Zgadnij film po napisach końcowych",
+    href: MODES.cast.path,
+    art: "/cinema/hall.png",
+    focus: "50% 22%",
+  },
+  {
+    key: "plot",
+    mode: "plot",
+    title: "Fabuła",
+    text: "Zgadnij film po opisie z maszyny do pisania",
+    href: MODES.plot.path,
+    art: "/cinema/desk.png",
+    focus: "62% 30%",
+  },
+  {
+    key: "duel",
+    mode: "duel",
+    title: "Wyżej czy niżej",
+    text: "Który film starszy, dłuższy, droższy? Bez limitu",
+    href: "/movies/higher-lower",
+    art: "/cinema/show.png",
+    focus: "50% 45%",
+  },
+];
+
+function MiniCard({ game, date }: { game: Mini; date?: string }) {
+  const daily = game.key === "cast" || game.key === "plot";
+  const state = daily && date ? playedState(game.key as Mode, date) : null;
+  const cta = daily ? action(state) : "Graj";
+  return (
+    <article data-mode={game.mode} className="dash-mini">
+      <Image
+        src={game.art}
+        alt=""
+        aria-hidden="true"
+        fill
+        unoptimized
+        draggable={false}
+        sizes="(min-width: 640px) 33vw, 100vw"
+        className="dash-mini-art"
+        style={{ objectPosition: game.focus }}
+      />
+      <div className="dash-mini-body">
+        <h3 className="dash-mini-title font-display">{game.title}</h3>
+        <p className="dash-mini-text">{game.text}</p>
+        {daily && state && (
+          <p className="dash-mini-status">
+            <Status state={state} />
+          </p>
+        )}
+      </div>
+      <Link href={game.href} aria-label={`${cta}: ${game.title}`} className="dash-mini-cta font-display">
+        {cta}
+      </Link>
+    </article>
+  );
+}
+
+function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
+  const games = MINI_GAMES.filter((game) =>
+    game.key === "duel" ? FEATURES.higherLower : available?.includes(game.key as Mode),
+  );
+  if (games.length === 0) return null;
+  return (
+    <section aria-labelledby="mini-games" className="dash-minis">
+      <h2 id="mini-games" className="dash-minis-heading font-display">
+        Więcej gier z filmami
+      </h2>
+      <div className="dash-minis-grid">
+        {games.map((game) => (
+          <MiniCard key={game.key} game={game} date={date} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -211,19 +259,11 @@ function Layout({ date, countdown, available }: { date?: string; countdown: stri
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pb-5 sm:px-6 lg:pb-8">
       <h1 className="sr-only">pojednej.com, dzisiejsze zagadki</h1>
       <div className="grid flex-1 auto-rows-fr gap-4 lg:grid-cols-3 lg:gap-5">
-        <ModeCard group="movies" date={date} available={available} />
-        <ModeCard group="games" date={date} available={available} />
-        <ModeCard group="music" date={date} available={available} />
+        <ModeCard group="movies" date={date} />
+        <ModeCard group="games" date={date} />
+        <ModeCard group="music" date={date} />
       </div>
-      {FEATURES.higherLower && (
-        <Link href="/movies/higher-lower" data-mode="movies" className="dash-duel">
-          <span className="dash-duel-text">
-            <span className="dash-duel-title font-display">Wyżej czy niżej</span>
-            <span className="text-text-soft">Który film jest starszy, a który lepiej oceniany? Graj bez limitu.</span>
-          </span>
-          <span className="dash-duel-cta font-display">Graj</span>
-        </Link>
-      )}
+      <MiniGames date={date} available={available} />
       {date && FEATURES.dailySummary && <DaySummary date={date} />}
       <p className="flex items-baseline justify-center gap-3 text-text-soft">
         Nowe zagadki za

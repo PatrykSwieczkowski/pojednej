@@ -119,8 +119,7 @@ test("the logo leads to a dashboard with both puzzles and today's result", async
   await expect(page.getByText("KONIEC SEANSU")).toBeVisible();
   await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("tab", { name: "Obsada" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Kadry, nietrafione" }).click();
+  await expect(page.getByRole("region", { name: "Więcej gier z filmami" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Zobacz wynik: Filmy" })).toBeVisible();
   await page.getByRole("link", { name: "Zagraj: Gry" }).click();
   await expect(page).toHaveURL(/\/games$/);
@@ -188,7 +187,6 @@ test("after the last attempt a summary points to the next puzzle and the archive
   await expect(summary).toBeHidden();
   await expect(page.getByRole("button", { name: /^(Kopiuj|Udostępnij) wynik$/ })).toBeVisible();
   await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
-  await page.getByRole("tab", { name: "Kadry, nietrafione" }).click();
   await page.getByRole("link", { name: "Zobacz wynik: Filmy" }).click();
   await expect(page.getByRole("dialog", { name: "Tym razem nie wyszło" })).toBeVisible();
 });
