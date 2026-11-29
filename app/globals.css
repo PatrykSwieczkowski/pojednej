@@ -603,9 +603,11 @@ a {
 
 .cinema-hint {
   border: 1px solid var(--accent);
+  font-size: inherit;
 }
 
 .hint-board {
+  font-size: 0.875rem;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -614,10 +616,11 @@ a {
 
 .hint-button {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 40px;
   align-items: center;
   gap: 6px;
   border: 1px dashed rgb(255 255 255 / 0.4);
+  font-size: inherit;
   padding-inline: 10px;
   font-weight: 700;
   cursor: pointer;
