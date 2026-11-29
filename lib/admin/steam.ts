@@ -1,10 +1,9 @@
-import { STILL_LIMIT, simplify, type StockMatch, type StockQuery } from "./stock";
+import { NOT_GAME, STILL_LIMIT, simplify, type StockMatch, type StockQuery } from "./stock";
 
 const SEARCH = "https://store.steampowered.com/api/storesearch/";
 const DETAILS = "https://store.steampowered.com/api/appdetails";
 const ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 const IMAGE_HOST = /^https:\/\/[a-z0-9.-]+\.(steamstatic|akamaihd)\.(com|net)\//;
-const NOT_GAME = /soundtrack|\bost\b|\bdlc\b|demo|season pass|expansion|artbook|bundle|\bpack\b|playtest/i;
 const CANDIDATES = 3;
 
 type Fetcher = typeof fetch;

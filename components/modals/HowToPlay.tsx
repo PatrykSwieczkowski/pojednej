@@ -31,7 +31,7 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
           {FRAMES.map((style, index) => (
             <li
               key={index}
-              className={`tabular grid aspect-[4/3] place-items-center rounded-md font-display text-lg font-bold ${style}`}
+              className={`tabular grid aspect-[4/3] place-items-center [@media(max-height:720px)]:aspect-[2/1] rounded-md font-display text-lg font-bold ${style}`}
             >
               {index + 1}
             </li>
@@ -72,8 +72,12 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
           Zaczynam
         </button>
         <p className="text-center text-[0.6875rem] leading-snug text-text-soft">
-          Część danych o filmach i kadrów pochodzi z TMDB. Ten produkt korzysta z TMDB i API TMDB, ale nie jest
-          wspierany, certyfikowany ani zatwierdzony przez TMDB.
+          Dane i kadry filmów: TMDB. Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez
+          TMDB. Część zrzutów z gier:{" "}
+          <a href="https://rawg.io" target="_blank" rel="noopener" className="underline underline-offset-2">
+            RAWG
+          </a>
+          .
         </p>
       </div>
     </Modal>

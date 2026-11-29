@@ -157,11 +157,54 @@ describe("data actions", () => {
   });
 });
 
+describe("findStock with RAWG", () => {
+  afterEach(() => {
+    delete process.env.RAWG_API_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("adds RAWG screenshots after Steam and passes RAWG errors through", async () => {
+    await signIn();
+    process.env.RAWG_API_KEY = "rawg";
+    const rawgShot = "https://media.rawg.io/media/screenshots/r.jpg";
+    const fetcher = vi.fn((url: string) => {
+      if (url.includes("storesearch")) return Promise.resolve(new Response(JSON.stringify({ items: [] })));
+      if (url.includes("api.rawg.io")) {
+        if (url.includes("/screenshots")) {
+          return Promise.resolve(new Response(JSON.stringify({ results: [{ image: rawgShot }] })));
+        }
+        if (url.includes("search=")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: [{ id: 9, name: "Hades", released: "2020-09-17" }] })),
+          );
+        }
+        return Promise.resolve(new Response(JSON.stringify({ developers: [{ name: "Supergiant Games" }] })));
+      }
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const { findStock } = await import("./actions");
+    const found = await findStock("games", { title: "Hades", year: 2020 });
+    expect(found).toMatchObject({ ok: true, data: { title: "Hades", clues: { studio: "Supergiant Games" } } });
+    expect(found.ok && found.data?.stills.map((still) => still.full)).toEqual([rawgShot]);
+    fetcher.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("storesearch") ? new Response(JSON.stringify({ items: [] })) : new Response("{}", { status: 401 }),
+      ),
+    );
+    expect(await findStock("games", { title: "Hades" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("RAWG_API_KEY"),
+    });
+  });
+});
+
 describe("findStock", () => {
   afterEach(() => {
     delete process.env.TMDB_API_KEY;
     delete process.env.IGDB_CLIENT_ID;
     delete process.env.IGDB_CLIENT_SECRET;
+    delete process.env.RAWG_API_KEY;
     vi.unstubAllGlobals();
   });
 
