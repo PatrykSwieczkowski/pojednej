@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadGame, loadStats } from "@/lib/storage";
@@ -164,6 +164,9 @@ describe("Game", () => {
     expect(screen.getByRole("heading", { name: "Matrix" })).toBeInTheDocument();
     expect(screen.getByText("WYGRANA")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Następna zagadka: Gry" })).toHaveAttribute("href", "/games");
+    const summary = await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 });
+    await userEvent.click(within(summary).getByRole("button", { name: "Wróć do zagadki" }));
+    expect(screen.queryByRole("dialog", { name: "Brawo!" })).not.toBeInTheDocument();
     expect(document.querySelector(".celebration")).toBeInTheDocument();
     expect(screen.getAllByRole("timer")).toHaveLength(2);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();

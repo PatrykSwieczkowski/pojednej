@@ -4,7 +4,16 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
-import { addAttempt, recordResult, revealedCount, shareText, statusOf, type Attempt, type GameState } from "@/lib/game";
+import {
+  addAttempt,
+  recordResult,
+  revealedCount,
+  shareText,
+  statusOf,
+  visibleStreak,
+  type Attempt,
+  type GameState,
+} from "@/lib/game";
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { MODES, RELEASED_MODES } from "@/lib/modes";
@@ -13,6 +22,7 @@ import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from 
 import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
+import { EndScreen } from "./EndScreen";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -90,6 +100,7 @@ export function Game({
   const [others, setOthers] = useState<Distribution | null>(null);
   const [recordedAt, setRecordedAt] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
+  const [endOpen, setEndOpen] = useState(false);
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -157,6 +168,7 @@ export function Game({
     if (nextStatus === "playing") setActive(nextRevealed - 1);
     else setActive(Math.min(next.attempts.length, 6) - 1);
     if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
+    if (nextStatus !== "playing" && FEATURES.endScreen) window.setTimeout(() => setEndOpen(true), 1400);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
     else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto kadr ${nextRevealed}.`);
@@ -332,6 +344,20 @@ export function Game({
       </div>
       {adOpen && nextHint && <AdPlaceholder label={nextHint} onReward={revealHint} onClose={() => setAdOpen(false)} />}
       {celebrate && <Celebration />}
+      {endOpen && status !== "playing" && (
+        <EndScreen
+          mode={mode}
+          date={date}
+          archive={archive}
+          status={status}
+          attempts={game.attempts}
+          result={result}
+          share={share}
+          streak={archive ? 0 : visibleStreak(loadStats(mode), number)}
+          next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
+          onClose={() => setEndOpen(false)}
+        />
+      )}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

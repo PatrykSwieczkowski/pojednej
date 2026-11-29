@@ -150,3 +150,19 @@ test("music reveals one more lyric line after each skip and shows the song with 
   const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
   expect(overflow).toBe(0);
 });
+
+test("after the last attempt a summary points to the next puzzle and the archive", async ({ page }) => {
+  await skipHelp(page);
+  await openGame(page, "/movies");
+  await skip(page, 6);
+  const summary = page.getByRole("dialog", { name: "Tym razem nie wyszło" });
+  await expect(summary).toBeVisible();
+  await expect(summary.getByRole("link", { name: "Zagraj teraz: Gry" })).toBeVisible();
+  await expect(summary.getByRole("link", { name: /Nadrób zaległe w archiwum/ })).toHaveAttribute(
+    "href",
+    "/archive/movies",
+  );
+  await summary.getByRole("button", { name: "Wróć do zagadki" }).click();
+  await expect(summary).toBeHidden();
+  await expect(page.getByRole("button", { name: /^(Kopiuj|Udostępnij) wynik$/ })).toBeVisible();
+});
