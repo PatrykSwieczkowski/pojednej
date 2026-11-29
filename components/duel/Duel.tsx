@@ -88,9 +88,29 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           </span>
         </p>
       </div>
-      <p className="duel-question" aria-live="polite">
-        {QUESTIONS[question].text}
-      </p>
+      {over ? (
+        <section className="duel-over" aria-labelledby="duel-over-title">
+          <h2 id="duel-over-title" className="duel-over-title">
+            Koniec gry
+          </h2>
+          <p>
+            Wynik: <b className="tabular">{score}</b>
+            {record && <span className="duel-record"> To nowy rekord!</span>}
+          </p>
+          <div className="duel-actions">
+            <button ref={again} type="button" onClick={restart} className="duel-again">
+              Zagraj jeszcze raz
+            </button>
+            <Link href="/" className="duel-link">
+              Wróć na pulpit
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <p className="duel-question" aria-live="polite">
+          {QUESTIONS[question].text}
+        </p>
+      )}
       <div className="duel-stage">
         <div className="duel-set">
           {pair.map((movie, index) => {
@@ -119,30 +139,11 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           ))}
           {pick?.correct && (
             <p className="duel-verdict" role="status">
-              Dobrze! Kolejna para za chwilę
+              Dobrze!<span className="sr-only"> Kolejna para za chwilę</span>
             </p>
           )}
         </div>
       </div>
-      {over && (
-        <section className="duel-over" aria-labelledby="duel-over-title">
-          <h2 id="duel-over-title" className="duel-over-title">
-            Koniec gry
-          </h2>
-          <p>
-            Wynik: <b className="tabular">{score}</b>
-            {record && <span className="duel-record"> To nowy rekord!</span>}
-          </p>
-          <div className="duel-actions">
-            <button ref={again} type="button" onClick={restart} className="duel-again">
-              Zagraj jeszcze raz
-            </button>
-            <Link href="/" className="duel-link">
-              Wróć na pulpit
-            </Link>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
