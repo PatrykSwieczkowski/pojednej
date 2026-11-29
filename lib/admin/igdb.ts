@@ -42,6 +42,15 @@ async function token(clientId: string, secret: string, fetcher: Fetcher) {
   return data.access_token;
 }
 
+function simplify(text: string) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 function quote(text: string) {
   return text.replace(/["\\]/g, " ").trim();
 }
@@ -100,7 +109,8 @@ export async function findGame(
   ];
   for (const name of names) {
     const games = (await search(clientId, secret, name, fetcher)).map(toStock);
-    const best = bestByYear(games, query.year);
+    const exact = games.filter((game) => simplify(game.title) === simplify(name));
+    const best = bestByYear(exact.length ? exact : games, query.year);
     if (best) return best;
   }
   return null;

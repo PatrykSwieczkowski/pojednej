@@ -54,6 +54,25 @@ describe("igdb", () => {
     expect(body).toContain('search "The Witcher 3:  Wild  Hunt";');
   });
 
+  it("prefers the game with the exact title over bundles and remakes when the year is unknown", async () => {
+    const fetcher = vi.fn((url: string) =>
+      url.includes("oauth2")
+        ? reply({ access_token: "tok", expires_in: 3600 })
+        : reply([
+            { id: 7, name: "The Witcher 3: Wild Hunt + Dark Souls III", first_release_date: 1514764800 },
+            witcher,
+            { id: 8, name: "The Witcher 3: Wild Hunt Remastered", first_release_date: 1767225600 },
+          ]),
+    );
+    const game = await findGame(
+      "id",
+      "secret",
+      { title: "Wiedźmin 3", originalTitle: "the witcher 3 wild hunt" },
+      fetcher as never,
+    );
+    expect(game?.title).toBe("The Witcher 3: Wild Hunt");
+  });
+
   it("falls back to the Polish title, returns nothing for unknown games and explains errors", async () => {
     const searches: string[] = [];
     const fetcher = vi.fn((url: string, init?: RequestInit) => {
