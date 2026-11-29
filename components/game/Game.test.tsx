@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadGame, loadStats } from "@/lib/storage";
+import { loadGame, loadStats, saveGame } from "@/lib/storage";
 import { Game } from "./Game";
 
 const state = vi.hoisted(() => ({
@@ -93,6 +93,16 @@ async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 describe("Game", () => {
+  it("shows the summary again when coming back to a finished puzzle", async () => {
+    saveGame("movies", "2026-11-28", {
+      attempts: [{ kind: "correct", titleId: "matrix", label: "Matrix (1999)" }],
+      recorded: true,
+    });
+    render(<Game mode="movies" date="2026-11-28" />);
+    expect(await screen.findByRole("dialog", { name: "Brawo!" }, { timeout: 3000 })).toBeInTheDocument();
+    window.localStorage.clear();
+  });
+
   it("unlocks hints one by one after the ad placeholder and keeps them", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
 import {
@@ -121,6 +121,14 @@ export function Game({
       active = false;
     };
   }, [convex, mode, date, status, recordedAt]);
+
+  const showSummaryAgain = useEffectEvent(() => {
+    if (FEATURES.endScreen && statusOf(game) !== "playing") setEndOpen(true);
+  });
+  useEffect(() => {
+    const id = window.setTimeout(() => showSummaryAgain(), 600);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const loading = puzzle === undefined;
   useEffect(() => {

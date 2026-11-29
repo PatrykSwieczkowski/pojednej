@@ -165,4 +165,7 @@ test("after the last attempt a summary points to the next puzzle and the archive
   await summary.getByRole("button", { name: "Wróć do zagadki" }).click();
   await expect(summary).toBeHidden();
   await expect(page.getByRole("button", { name: /^(Kopiuj|Udostępnij) wynik$/ })).toBeVisible();
+  await page.getByRole("link", { name: "pojednej.com, strona główna" }).click();
+  await page.getByRole("link", { name: "Zobacz wynik: Filmy" }).click();
+  await expect(page.getByRole("dialog", { name: "Tym razem nie wyszło" })).toBeVisible();
 });
