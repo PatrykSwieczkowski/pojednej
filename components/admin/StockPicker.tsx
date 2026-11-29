@@ -2,7 +2,7 @@
 
 import { Check, Clapperboard, ImageDown, LoaderCircle } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { cn } from "cn";
 import { findStock } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ async function download(url: string, name: string, source: string) {
 }
 
 export function StockPicker({
+  autoSearch = false,
   mode,
   query,
   freeSlots,
@@ -25,6 +26,7 @@ export function StockPicker({
   onPoster,
   onClues,
 }: {
+  autoSearch?: boolean;
   mode: StockMode;
   query: StockQuery | null;
   freeSlots: number;
@@ -71,6 +73,16 @@ export function StockPicker({
     const poster = result.data.poster;
     if (poster && !hasPoster) await add(async () => onPoster(await download(poster, "okladka.jpg", copy.name)));
   };
+
+  const searchOnStart = useEffectEvent(() => {
+    void search();
+  });
+
+  useEffect(() => {
+    if (!autoSearch) return;
+    const id = window.setTimeout(() => searchOnStart(), 0);
+    return () => window.clearTimeout(id);
+  }, [autoSearch]);
 
   const toggle = (url: string) =>
     setSelected((current) =>

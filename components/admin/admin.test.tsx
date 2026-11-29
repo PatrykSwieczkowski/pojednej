@@ -79,6 +79,8 @@ beforeEach(() => {
   nav.search = "";
   actions.listTitles.mockImplementation(() => ok(movieTitles));
   actions.listPuzzles.mockImplementation(() => ok(puzzleRows));
+  actions.findStock.mockReset();
+  actions.findStock.mockImplementation(() => ok(null));
   URL.createObjectURL = vi.fn(() => "blob:preview");
 });
 
@@ -229,7 +231,6 @@ describe("PuzzleEditor", () => {
     render(<PuzzleEditor mode="games" initialDate={addDays(today, 6)} />);
     await user.type(await screen.findByLabelText("Szukaj tytułu odpowiedzi"), "hades");
     await user.click(screen.getByRole("button", { name: /Hades/ }));
-    await user.click(screen.getByRole("button", { name: "Pobierz zrzuty z IGDB" }));
     expect(await screen.findByText("IGDB nie ma zrzutów dla tej gry.")).toBeInTheDocument();
     expect(actions.findStock).toHaveBeenCalledWith("games", { title: "Hades", originalTitle: undefined, year: 2020 });
     expect(screen.getByLabelText("Studio")).toHaveValue("Supergiant Games");
@@ -267,7 +268,6 @@ describe("PuzzleEditor", () => {
     expect(await screen.findByRole("button", { name: "Pobierz kadry z TMDB" })).toBeDisabled();
     await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
     await user.click(screen.getByRole("button", { name: /Matrix/ }));
-    await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
     expect(await screen.findByText(/TMDB nie zna tego tytułu/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pobierz kadry z TMDB" }));
     expect(await screen.findByText("Brak klucza TMDB.")).toBeInTheDocument();
@@ -300,6 +300,26 @@ describe("PuzzleEditor", () => {
     await user.click(screen.getByRole("button", { name: "Obraz z TMDB 1" }));
     await user.click(screen.getByRole("button", { name: "Dodaj zaznaczone (1)" }));
     expect(await screen.findByText("Nie udało się pobrać obrazu z TMDB.")).toBeInTheDocument();
+
+    fetchMock.mockResolvedValue({ ok: true, blob: async () => new Blob(["x"], { type: "image/jpeg" }) });
+    actions.findStock.mockReturnValue(
+      ok({
+        title: "Miś",
+        year: 1981,
+        details: ["Perspektywa"],
+        clues: { studio: "Perspektywa", director: "Stanisław Bareja" },
+        poster: "https://img.test/mis.jpg",
+        stills: [],
+      }),
+    );
+    actions.discardUploads.mockReturnValue(ok(null));
+    await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "mis");
+    await user.click(screen.getByRole("button", { name: /Miś/ }));
+    expect(await screen.findByText(/Znaleziono:/)).toHaveTextContent("Miś (1981), Perspektywa");
+    expect(screen.getByLabelText("Studio")).toHaveValue("Perspektywa");
+    expect(screen.getByLabelText("Reżyseria")).toHaveValue("Ktoś");
+    expect(actions.discardUploads).toHaveBeenCalledWith(["s3"]);
+    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith("https://img.test/mis.jpg"));
     vi.unstubAllGlobals();
   });
 

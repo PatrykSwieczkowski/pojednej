@@ -52,6 +52,9 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [clues, setClues] = useState<Record<string, string>>({});
   const music = mode === "music";
   const [poster, setPoster] = useState<StoredImage | null>(null);
+  const [stockRun, setStockRun] = useState(0);
+  const [autoClues, setAutoClues] = useState<Record<string, string>>({});
+  const [autoPoster, setAutoPoster] = useState<string | null>(null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -174,6 +177,39 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     );
   };
 
+  const chooseAnswer = (next: string | null) => {
+    if (next === titleId) return;
+    setTitleId(next);
+    setClues((current) => {
+      const kept = { ...current };
+      for (const [key, value] of Object.entries(autoClues)) if (kept[key] === value) kept[key] = "";
+      return kept;
+    });
+    setAutoClues({});
+    if (autoPoster && poster?.id === autoPoster) {
+      setPoster(null);
+      if (fresh.current.has(autoPoster)) {
+        fresh.current.delete(autoPoster);
+        void discardUploads([autoPoster]);
+      }
+    }
+    setAutoPoster(null);
+    setStockRun((run) => run + 1);
+  };
+
+  const fillClues = (found: Record<string, string>) => {
+    const next = { ...clues };
+    const applied: Record<string, string> = {};
+    for (const [key, value] of Object.entries(found)) {
+      if (!next[key]?.trim() || next[key] === autoClues[key]) {
+        next[key] = value;
+        applied[key] = value;
+      }
+    }
+    setClues(next);
+    setAutoClues(applied);
+  };
+
   const save = async (next = false) => {
     if (missing.length) {
       setMessage({ kind: "error", text: `Zanim zapiszesz: ${missing.join(", ")}.` });
@@ -253,9 +289,9 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
             mode={mode}
             titles={titleEntries}
             selectedId={titleId}
-            onSelect={setTitleId}
+            onSelect={chooseAnswer}
             onCreated={(newId) => {
-              setTitleId(newId);
+              chooseAnswer(newId);
               titles.reload();
             }}
           />
@@ -377,19 +413,20 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
           >
             {hasStock(mode) && (
               <StockPicker
+                key={stockRun}
+                autoSearch={stockRun > 0}
                 mode={mode}
                 query={answer ? { title: answer.title, originalTitle: answer.originalTitle, year: answer.year } : null}
                 freeSlots={frames.filter((frame) => !frame).length}
                 hasPoster={Boolean(poster)}
                 onFrames={uploadMany}
-                onPoster={(file) => upload("poster", file, setPoster)}
-                onClues={(found) =>
-                  setClues((current) => {
-                    const next = { ...current };
-                    for (const [key, value] of Object.entries(found)) if (!next[key]?.trim()) next[key] = value;
-                    return next;
+                onPoster={(file) =>
+                  upload("poster", file, (image) => {
+                    setPoster(image);
+                    setAutoPoster(image.id);
                   })
                 }
+                onClues={fillClues}
               />
             )}
             <div
