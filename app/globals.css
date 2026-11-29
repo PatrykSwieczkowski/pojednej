@@ -390,7 +390,8 @@ a {
   font-size: 2.75rem;
   line-height: 1;
   text-align: center;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   transform: translateY(-50%) rotate(-16deg);
   pointer-events: none;
 }
