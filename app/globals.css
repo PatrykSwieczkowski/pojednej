@@ -1189,6 +1189,36 @@ a {
   }
 }
 
+dialog.end-sheet {
+  width: min(100%, 26rem);
+  max-width: none;
+  max-height: 100dvh;
+  margin: auto auto 0;
+  overflow-y: auto;
+  border: 0;
+  background: transparent;
+  padding: 0 12px max(10px, env(safe-area-inset-bottom));
+  color: inherit;
+}
+
+dialog.end-sheet[open] {
+  animation: sheet-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@media (min-width: 640px) {
+  dialog.end-sheet {
+    margin: auto;
+    padding-bottom: 0;
+  }
+}
+
 dialog::backdrop {
   background: rgb(12 6 9 / 0.72);
   backdrop-filter: blur(3px);
