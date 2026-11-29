@@ -1326,9 +1326,7 @@ a {
   }
 }
 
-.ge-arcade,
-.ge-rpg,
-.ge-save {
+.ge-arcade {
   position: absolute;
   inset: 0;
   z-index: 25;
@@ -1357,6 +1355,16 @@ a {
   animation: ge-pixel-in 140ms steps(2) both;
 }
 
+.ge-arcade-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgb(7 6 15 / 0.82), rgb(7 6 15 / 0.45) 70%, rgb(7 6 15 / 0.2)),
+    url("/cinema/arcade.png") center bottom / cover no-repeat;
+  image-rendering: pixelated;
+  animation: ge-bg-in 700ms steps(7) 950ms both;
+}
+
 .ge-arcade::after {
   content: "";
   position: absolute;
@@ -1375,6 +1383,9 @@ a {
   gap: 0.45em;
   font-size: clamp(15px, min(3.9cqh, 4.6cqw), 27px);
   text-align: center;
+  text-shadow:
+    0 0.12em 0 #07060f,
+    0 0 0.8em rgb(7 6 15 / 0.9);
   animation: ge-appear 1ms 1000ms both;
 }
 
@@ -1506,194 +1517,15 @@ a {
   color: #f6f3ea;
 }
 
-.ge-rpg {
-  background: rgb(5 6 20 / 0.55);
-  color: #fff;
-  animation: ge-appear 1ms both;
-}
-
-.ge-rpg-stack {
-  display: grid;
-  width: min(92cqw, 34em);
-  gap: 0.8em;
-  font-size: clamp(15px, min(3.9cqh, 4.6cqw), 26px);
-  animation: ge-window-in 380ms steps(5) both;
-}
-
-.ge-window {
-  border: 0.22em solid #f4f4f4;
-  border-radius: 0.4em;
-  background: linear-gradient(to bottom, #2b3f9e, #121c55);
-  padding: 0.9em 1.1em;
-  box-shadow:
-    0 0 0 0.2em #0b0f2e,
-    0 0.5em 0 rgb(0 0 0 / 0.35);
-}
-
-.ge-rpg-heading {
-  margin-bottom: 0.4em;
-  color: #ffe76a;
-  font-size: 2em;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.ge-rpg-line {
-  margin-top: 0.3em;
-}
-
-.ge-rpg-line strong {
-  color: #ffe76a;
-}
-
-.ge-rpg-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin: 0.7em 0;
-}
-
-.ge-rpg-segments {
-  display: flex;
-  flex: 1;
-  gap: 0.2em;
-}
-
-.ge-rpg-segments i {
-  height: 0.8em;
-  flex: 1;
-  border: 2px solid #f4f4f4;
-  background: #0b0f2e;
-}
-
-.ge-rpg-segments i.is-full {
-  background: linear-gradient(to bottom, #7dffb1, #2bb673);
-}
-
-.ge-rpg .ge-squares,
-.ge-rpg [role="img"].flex {
-  justify-content: flex-start;
-}
-
-.ge-rpg-menu {
-  margin-top: 0;
-}
-
-.ge-rpg .ge-option:is(:hover, :focus) {
-  color: #ffe76a;
-}
-
-.ge-save {
-  background: linear-gradient(to bottom, #12131c, #08090e);
-  color: #e8e9f3;
-  animation: ge-appear 1ms both;
-}
-
-.ge-save-content {
-  display: flex;
-  width: min(92cqw, 32em);
-  flex-direction: column;
-  gap: 0.6em;
-  font-size: clamp(15px, min(3.7cqh, 4.6cqw), 25px);
-}
-
-.ge-save-headline {
-  font-size: 1.8em;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.ge-save-check {
-  color: #4be08b;
-  animation: ge-appear 1ms 900ms both;
-}
-
-.ge-save-progress {
-  height: 0.5em;
-  border: 2px solid #3b3f55;
-}
-
-.ge-save-progress span {
-  display: block;
-  height: 100%;
-  background: #4be08b;
-  animation: ge-save-fill 900ms steps(10) both;
-}
-
-.ge-slots {
-  display: grid;
-  gap: 0.5em;
-  margin-top: 0.4em;
-}
-
-.ge-slot {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.9em;
-  border: 2px solid #3b3f55;
-  background: #171925;
-  padding: 0.6em 0.8em;
-  color: inherit;
-  text-decoration: none;
-}
-
-.ge-slot.is-current {
-  border-color: #4be08b;
-  background: #142219;
-}
-
-.ge-slot.is-empty {
-  border-style: dashed;
-  color: #9a9db5;
-  transition: border-color 120ms steps(2);
-}
-
-.ge-slot.is-empty:is(:hover, :focus-visible) {
-  border-style: solid;
-  border-color: #e8e9f3;
-  color: #e8e9f3;
-}
-
-.ge-slot-number {
-  font-size: 1.3em;
-  font-weight: 700;
-}
-
-.ge-slot-body {
-  display: grid;
-  min-width: 0;
-}
-
-.ge-slot-title {
-  overflow: hidden;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ge-slot-meta {
-  font-size: 0.8em;
-  opacity: 0.7;
-}
-
-.ge-slot-play {
-  text-transform: uppercase;
-}
-
-.ge-save-menu {
-  margin-top: 0.4em;
-}
-
-.ge-save .ge-option:is(:hover, :focus) {
-  color: #4be08b;
-}
-
 @media (min-width: 1024px) {
-  .ge-arcade-content,
-  .ge-rpg-stack,
-  .ge-save-content {
+  .ge-arcade-content {
     margin-bottom: calc(var(--bar-reserve, 0px) - 3rem);
+  }
+}
+
+@keyframes ge-bg-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1718,19 +1550,6 @@ a {
 @keyframes ge-blink {
   50% {
     opacity: 0;
-  }
-}
-
-@keyframes ge-window-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-
-@keyframes ge-save-fill {
-  from {
-    width: 0;
   }
 }
 

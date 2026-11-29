@@ -23,7 +23,7 @@ import { showRewardedAd } from "@/lib/ads";
 import { BookStack } from "./BookStack";
 import { Celebration } from "./Celebration";
 import { CurtainEnding, type EndingProps } from "./Ending";
-import { ArcadeEnding, RpgEnding, SaveEnding, gameEndingStyle } from "./GameEndings";
+import { ArcadeEnding } from "./GameEndings";
 import { CinemaHall, type SceneName } from "./CinemaHall";
 import { FrameStage, type Frame } from "./FrameStage";
 import { FrameStrip } from "./FrameStrip";
@@ -109,7 +109,6 @@ export function Game({
   const [celebrate, setCelebrate] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [finishedNow, setFinishedNow] = useState(false);
-  const [gameEnding] = useState(() => gameEndingStyle(window.location.search));
   const [slow, setSlow] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
@@ -313,17 +312,7 @@ export function Game({
                 : "Przykładowa zagadka z kadrami zastępczymi"
               : undefined
         }
-        overlay={
-          !ending ? undefined : mode !== "games" ? (
-            <CurtainEnding {...ending} />
-          ) : gameEnding === "rpg" ? (
-            <RpgEnding {...ending} />
-          ) : gameEnding === "save" ? (
-            <SaveEnding {...ending} />
-          ) : (
-            <ArcadeEnding {...ending} />
-          )
-        }
+        overlay={!ending ? undefined : mode === "games" ? <ArcadeEnding {...ending} /> : <CurtainEnding {...ending} />}
         screen={
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />

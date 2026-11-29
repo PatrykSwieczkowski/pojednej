@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EndingProps } from "./Ending";
 import { beatPercent } from "./Game";
-import { ArcadeEnding, RpgEnding, SaveEnding, gameEndingStyle } from "./GameEndings";
+import { ArcadeEnding } from "./GameEndings";
 
 const archive = vi.hoisted(() => ({ rows: undefined as { date: string; number: number }[] | undefined }));
 
@@ -38,15 +38,6 @@ const lost: Partial<EndingProps> = {
 afterEach(() => {
   archive.rows = undefined;
   vi.useRealTimers();
-});
-
-describe("gameEndingStyle", () => {
-  it("lets the address pick a style and falls back to the arcade", () => {
-    expect(gameEndingStyle("?koniec=automat")).toBe("arcade");
-    expect(gameEndingStyle("?koniec=rpg")).toBe("rpg");
-    expect(gameEndingStyle("?koniec=zapis")).toBe("save");
-    expect(gameEndingStyle("?koniec=cokolwiek")).toBe("arcade");
-  });
 });
 
 describe("beatPercent", () => {
@@ -98,50 +89,5 @@ describe("ArcadeEnding", () => {
     expect(screen.queryByText("Seria")).not.toBeInTheDocument();
     expect(screen.queryByText(/graczy/)).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("link", { name: "Archiwum" })).toHaveFocus());
-  });
-});
-
-describe("RpgEnding", () => {
-  it("reports a victory with experience and the streak bar", () => {
-    render(<RpgEnding {...won} />);
-    expect(screen.getByRole("heading", { name: "Zwycięstwo!" })).toBeInTheDocument();
-    expect(screen.getByText("Wiedźmin 3: Dziki Gon")).toBeInTheDocument();
-    expect(screen.getByText(/zdobyte doświadczenie: 40 PD/)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Seria: 2 dni" })).toBeInTheDocument();
-  });
-
-  it("reports a defeat in the archive with the next archive puzzle", () => {
-    archive.rows = [
-      { date: "2026-11-20", number: 20 },
-      { date: "2026-11-19", number: 19 },
-    ];
-    render(<RpgEnding {...won} {...lost} archive date="2026-11-20" result={null} />);
-    expect(screen.getByRole("heading", { name: "Porażka..." })).toBeInTheDocument();
-    expect(screen.getByText("Próby: 6/6")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Następna z archiwum: #19" })).toHaveAttribute("href", "/archive/games/19");
-  });
-});
-
-describe("SaveEnding", () => {
-  it("saves today's slot and offers empty archive slots", () => {
-    archive.rows = [
-      { date: "2026-11-28", number: 28 },
-      { date: "2026-11-27", number: 27 },
-      { date: "2026-11-26", number: 26 },
-      { date: "2026-11-25", number: 25 },
-    ];
-    render(<SaveEnding {...won} />);
-    expect(screen.getByText("#29")).toBeInTheDocument();
-    expect(screen.getByText("2015, trafione w 3. próbie")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Pusty slot/ })).toHaveLength(3);
-    expect(screen.getByRole("link", { name: /#28/ })).toHaveAttribute("href", "/archive/games/28");
-    expect(screen.getByRole("link", { name: "Całe archiwum" })).toHaveAttribute("href", "/archive/games");
-  });
-
-  it("in the archive points to the next archive puzzle while the answer loads", () => {
-    archive.rows = [{ date: "2026-11-19", number: 19 }];
-    render(<SaveEnding {...won} {...lost} archive date="2026-11-20" result={undefined} />);
-    expect(screen.getByText("Wczytywanie")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Następna z archiwum: #19" })).toBeInTheDocument();
   });
 });
