@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { fetchDuelPool, type DuelMovie } from "./duel";
 
 export async function loadDuelPool(): Promise<DuelMovie[]> {
-  "use cache";
+  "use cache: remote";
   const key = process.env.TMDB_API_KEY?.trim();
   let pool: DuelMovie[] = [];
   if (key) {

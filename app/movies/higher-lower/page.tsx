@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { DuelRoute } from "@/components/duel/DuelRoute";
+import { DuelPage } from "@/components/AppShell";
 import { openGraphBase } from "@/lib/site";
 
 const title = "Wyżej czy niżej: filmy bez limitu";
 const description =
-  "Dwa filmy, jedno pytanie: który jest starszy, a który lepiej oceniany? Graj do pierwszej pomyłki i bij rekord.";
+  "Dwa filmy, jedno z 15 pytań: który starszy, dłuższy, droższy albo lepiej oceniany? Graj do pierwszej pomyłki i wpisz się do top 10.";
 
 export const metadata: Metadata = {
   title,
@@ -15,9 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function HigherLowerPage() {
-  return (
-    <Suspense>
-      <DuelRoute />
-    </Suspense>
-  );
+  return <DuelPage />;
 }

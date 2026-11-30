@@ -104,8 +104,7 @@ export function Game({
   const number = puzzleNumber(date);
 
   const titles = useQuery(api.game.titles, { mode: titleMode(mode) }) as TitleEntry[] | undefined;
-  const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
-  const lineTotal = puzzle?.lineTotal || lineCount(mode);
+  const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed) });
   const available = useQuery(api.game.available, archive ? "skip" : { date });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
@@ -119,6 +118,17 @@ export function Game({
   const [hintBusy, setHintBusy] = useState(false);
   const recordPlay = useMutation(api.game.recordPlay);
 
+  const [lastPuzzle, setLastPuzzle] = useState<typeof puzzle>(undefined);
+  if (
+    puzzle &&
+    (!lastPuzzle ||
+      puzzle.date !== lastPuzzle.date ||
+      puzzle.frames.length !== lastPuzzle.frames.length ||
+      puzzle.lines.length !== lastPuzzle.lines.length)
+  )
+    setLastPuzzle(puzzle);
+  const current = puzzle ?? lastPuzzle;
+  const lineTotal = current?.lineTotal || lineCount(mode);
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
 
   useEffect(() => {
@@ -222,7 +232,7 @@ export function Game({
   };
 
   const unlocked = game.hints ?? [];
-  const hintLabels = puzzle?.hints ?? [];
+  const hintLabels = current?.hints ?? [];
   const nextHint = hintLabels[unlocked.length];
   const showHints = FEATURES.adHints && status === "playing" && (hintLabels.length > 0 || unlocked.length > 0);
 
@@ -267,7 +277,7 @@ export function Game({
   }
 
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
-  const nextFrame = status === "playing" ? known[revealed] : undefined;
+  const shownFrame = frames[active] || frames.length === 0 ? active : frames.length - 1;
   const share = shareText(mode, number, game, archive);
   const nextMode =
     FEATURES.nextMode && !archive && status !== "playing"
@@ -299,7 +309,7 @@ export function Game({
   const AttemptsBoard =
     mode === "plot" ? StickyNote : group === "movies" ? Ticket : group === "music" ? BookStack : StickyNote;
   const music = mode === "music";
-  const lines = status === "playing" ? (puzzle?.lines ?? []) : (result?.lines ?? puzzle?.lines ?? []);
+  const lines = status === "playing" ? (current?.lines ?? []) : (result?.lines ?? current?.lines ?? []);
 
   return (
     <div
@@ -340,7 +350,7 @@ export function Game({
               revealed={status === "playing" ? shownLines(mode, revealed, lineTotal) : lines.length}
             />
           ) : (
-            <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />
+            <FrameStage frame={frames[shownFrame]} index={shownFrame} alt={copy.frameAlt} />
           )
         }
         strip={

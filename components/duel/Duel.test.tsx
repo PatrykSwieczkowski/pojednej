@@ -1,91 +1,136 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { QUESTIONS, isCorrect, type DuelMovie, type DuelQuestion } from "@/lib/duel";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadDuelBest, saveDuelBest } from "@/lib/storage";
 import { Duel, NEXT_ROUND_MS } from "./Duel";
 
-const movie = (id: number, year: number, rating: number, votes: number): DuelMovie => ({
-  id,
-  title: `Film ${id}`,
-  year,
-  rating,
-  votes,
-  poster: `https://image.tmdb.org/t/p/w300/${id}.jpg`,
+const actions = vi.hoisted(() => ({ startDuel: vi.fn(), answerDuel: vi.fn(), saveDuelName: vi.fn() }));
+const board = vi.hoisted(() => ({ rows: undefined as { id: string; name: string; score: number }[] | undefined }));
+
+vi.mock("@/app/movies/higher-lower/actions", () => actions);
+vi.mock("convex/react", () => ({ useQuery: () => board.rows }));
+vi.mock("@/convex/_generated/api", () => ({ api: { duel: { leaderboard: "duel:leaderboard" } } }));
+
+const movie = (id: number) => ({ id, title: `Film ${id}`, poster: `https://image.tmdb.org/t/p/w780/${id}.jpg` });
+const round = (a: number, b: number, question = "Który film jest starszy?") => ({
+  question,
+  pair: [movie(a), movie(b)],
 });
 
-const pool = [movie(1, 1980, 8, 900), movie(2, 2000, 6, 500), movie(3, 1990, 7, 700), movie(4, 2010, 9, 300)];
-
-function currentRound() {
-  const text = screen.getByText(/^Który film/).textContent;
-  const question = (Object.keys(QUESTIONS) as DuelQuestion[]).find((key) => QUESTIONS[key].text === text)!;
-  const names = screen
-    .getAllByRole("button", { name: /^Film \d/ })
-    .map((button) => button.getAttribute("aria-label") ?? "");
-  const shown = pool.filter((item) => names.some((name) => name.startsWith(item.title)));
-  const [a, b] = shown;
-  const right = isCorrect(question, a, b) ? a : b;
-  return { right, wrong: right === a ? b : a };
-}
+beforeEach(() => {
+  actions.startDuel.mockResolvedValue({ ok: true, data: { runId: "run1", round: round(1, 2) } });
+});
 
 afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
+  board.rows = undefined;
+  for (const action of Object.values(actions)) action.mockReset();
 });
 
 describe("Duel", () => {
-  it("scores a right answer and moves on to a fresh pair with another question", async () => {
+  it("asks the server, shows the values and moves on to the next pair", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<Duel pool={pool} />);
+    actions.answerDuel.mockResolvedValue({
+      ok: true,
+      data: {
+        correct: true,
+        values: ["1980", "1990"],
+        score: 1,
+        next: round(3, 4, "Który film trwa dłużej?"),
+        ranked: false,
+      },
+    });
+    render(<Duel />);
+    expect(screen.getByRole("status")).toHaveTextContent("Losuję filmy");
+    await screen.findByText("Który film jest starszy?");
     expect(screen.getAllByText("?")).toHaveLength(2);
-    const first = screen.getByText(/^Który film/).textContent;
-    const { right, wrong } = currentRound();
-    await user.click(screen.getByRole("button", { name: new RegExp(right.title) }));
+    for (const poster of document.querySelectorAll(".duel-poster img"))
+      expect(poster).toHaveAttribute("draggable", "false");
+    await user.click(screen.getByRole("button", { name: "Film 1" }));
+    expect(actions.answerDuel).toHaveBeenCalledWith("run1", 0);
+    expect(screen.getByText("1980")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Dobrze!");
     expect(screen.getByText("Wynik").querySelector("b")).toHaveTextContent("1");
-    await user.click(screen.getByRole("button", { name: new RegExp(wrong.title) }));
-    expect(screen.getByText("Wynik").querySelector("b")).toHaveTextContent("1");
+    await user.click(screen.getByRole("button", { name: "Film 2" }));
+    expect(actions.answerDuel).toHaveBeenCalledTimes(1);
     await act(async () => {
       vi.advanceTimersByTime(NEXT_ROUND_MS);
     });
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(screen.getAllByText("?")).toHaveLength(2);
-    expect(screen.getByText(/^Który film/).textContent).not.toBe(first);
+    expect(screen.getByText("Który film trwa dłużej?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Film 3" })).toBeInTheDocument();
   });
 
-  it("ends the game on a wrong answer, saves a record and starts again", async () => {
+  it("ends the game, saves the nick for a top 10 score and opens the ranking", async () => {
     saveDuelBest(0);
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<Duel pool={pool} />);
-    await user.click(screen.getByRole("button", { name: new RegExp(currentRound().right.title) }));
-    await act(async () => {
-      vi.advanceTimersByTime(NEXT_ROUND_MS);
+    board.rows = [{ id: "score1", name: "Ola", score: 3 }];
+    const user = userEvent.setup();
+    actions.answerDuel.mockResolvedValue({
+      ok: true,
+      data: { correct: false, values: ["2000", "1990"], score: 3, next: null, ranked: true },
     });
-    await user.click(screen.getByRole("button", { name: new RegExp(currentRound().wrong.title) }));
+    actions.saveDuelName
+      .mockResolvedValueOnce({ ok: false, error: "Wybierz inny nick." })
+      .mockResolvedValueOnce({ ok: true, data: "score1" });
+    render(<Duel />);
+    await user.click(await screen.findByRole("button", { name: "Film 1" }));
     expect(screen.getByRole("heading", { name: "Koniec gry" })).toBeInTheDocument();
     expect(screen.getByText(/To nowy rekord!/)).toBeInTheDocument();
-    expect(loadDuelBest()).toBe(1);
-    expect(screen.getByRole("button", { name: "Zagraj jeszcze raz" })).toHaveFocus();
+    expect(loadDuelBest()).toBe(3);
+    const input = screen.getByLabelText(/Jesteś w top 10/);
+    await user.type(input, "brzydko");
+    await user.click(screen.getByRole("button", { name: "Zapisz" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Wybierz inny nick.");
+    await user.clear(input);
+    await user.type(input, "Ola");
+    await user.click(screen.getByRole("button", { name: "Zapisz" }));
+    expect(actions.saveDuelName).toHaveBeenLastCalledWith("run1", "Ola");
+    expect(await screen.findByText("Twój nick jest w rankingu.")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Najlepsi gracze" });
+    expect(dialog.querySelector(".is-you")).toHaveTextContent("Ola");
     await user.click(screen.getByRole("button", { name: "Zagraj jeszcze raz" }));
-    expect(screen.queryByRole("heading", { name: "Koniec gry" })).not.toBeInTheDocument();
-    expect(screen.getByText("Rekord").querySelector("b")).toHaveTextContent("1");
+    await waitFor(() => expect(actions.startDuel).toHaveBeenCalledTimes(2));
   });
 
-  it("does not claim a record when the score is lower", async () => {
-    saveDuelBest(5);
+  it("shows the ranking from the header, including the empty and loading states", async () => {
     const user = userEvent.setup();
-    render(<Duel pool={pool} />);
-    await user.click(screen.getByRole("button", { name: new RegExp(currentRound().wrong.title) }));
-    expect(screen.getByRole("heading", { name: "Koniec gry" })).toBeInTheDocument();
-    expect(screen.queryByText(/nowy rekord/)).not.toBeInTheDocument();
-    expect(loadDuelBest()).toBe(5);
+    const view = render(<Duel />);
+    await screen.findByText("Który film jest starszy?");
+    await user.click(screen.getByRole("button", { name: "Ranking" }));
+    expect(screen.getByText("Wczytuję ranking")).toBeInTheDocument();
+    board.rows = [];
+    view.rerender(<Duel />);
+    expect(screen.getByText(/Ranking jest pusty/)).toBeInTheDocument();
   });
 
-  it("explains when there are no movies to compare", () => {
-    render(<Duel pool={[]} />);
-    expect(screen.getByText(/Nie udało się wczytać filmów/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Wróć na pulpit" })).toHaveAttribute("href", "/");
+  it("does not ask for a nick when the score stays outside the top 10", async () => {
+    saveDuelBest(9);
+    const user = userEvent.setup();
+    actions.answerDuel.mockResolvedValue({
+      ok: true,
+      data: { correct: false, values: ["2000", "1990"], score: 0, next: null, ranked: false },
+    });
+    render(<Duel />);
+    await user.click(await screen.findByRole("button", { name: "Film 2" }));
+    expect(screen.queryByLabelText(/Jesteś w top 10/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zagraj jeszcze raz" })).toHaveFocus();
+    expect(loadDuelBest()).toBe(9);
+  });
+
+  it("explains server errors and lets the player try again", async () => {
+    const user = userEvent.setup();
+    actions.startDuel
+      .mockResolvedValueOnce({ ok: false, error: "Nie udało się wczytać filmów." })
+      .mockResolvedValueOnce({ ok: true, data: { runId: "run2", round: round(1, 2) } });
+    actions.answerDuel.mockResolvedValue({ ok: false, error: "Ta gra już się skończyła. Zacznij nową." });
+    render(<Duel />);
+    expect(await screen.findByText("Nie udało się wczytać filmów.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+    await user.click(await screen.findByRole("button", { name: "Film 1" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Ta gra już się skończyła");
+    await user.click(screen.getByRole("button", { name: "Zacznij nową grę" }));
+    await waitFor(() => expect(actions.startDuel).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
