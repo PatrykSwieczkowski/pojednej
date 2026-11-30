@@ -12,6 +12,7 @@ const actions = vi.hoisted(() => ({
   discardUploads: vi.fn(),
   listTitles: vi.fn(),
   importTitles: vi.fn(),
+  importCatalog: vi.fn(),
   findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
@@ -193,6 +194,42 @@ describe("TitlesPage and TitleDialog", () => {
     await user.click(screen.getByRole("button", { name: "Usuń Miś" }));
     await user.click(await screen.findByRole("button", { name: "Usuń tytuł" }));
     expect(await screen.findByText("Usunięto „Miś”.")).toBeInTheDocument();
+  });
+
+  it("fills the base from TMDB step by step and reports the totals", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    let release: () => void = () => {};
+    actions.importCatalog.mockImplementation(
+      (_mode: string, step: number) =>
+        new Promise((resolve) => {
+          const data = { added: 10, skipped: 2, done: step === 1 };
+          if (step === 0) release = () => resolve({ ok: true, data });
+          else resolve({ ok: true, data });
+        }),
+    );
+    render(<TitlesPage mode="movies" />);
+    await user.click(await screen.findByRole("button", { name: "Uzupełnij z TMDB" }));
+    expect(screen.getByRole("button", { name: "Pobieram 0%" })).toBeDisabled();
+    release();
+    expect(await screen.findByText(/dodano 20, pominięto 4/)).toBeInTheDocument();
+    expect(actions.importCatalog).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops the catalog import on an error and hides it for music", async () => {
+    const user = userEvent.setup();
+    const { TitlesPage } = await import("./TitlesPage");
+    actions.importCatalog
+      .mockReturnValueOnce(ok({ added: 40, skipped: 0, done: false }))
+      .mockReturnValueOnce(fail("RAWG odpowiedział błędem 500."));
+    const { unmount } = render(<TitlesPage mode="games" />);
+    await user.click(await screen.findByRole("button", { name: "Uzupełnij z RAWG" }));
+    expect(await screen.findByText("RAWG odpowiedział błędem 500. Dodano dotąd 40 tytułów.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Uzupełnij z RAWG" })).toBeEnabled();
+    unmount();
+    render(<TitlesPage mode="music" />);
+    await screen.findByText("Matrix");
+    expect(screen.queryByRole("button", { name: /Uzupełnij z/ })).not.toBeInTheDocument();
   });
 
   it("closes the dialog with cancel and pages long lists", async () => {

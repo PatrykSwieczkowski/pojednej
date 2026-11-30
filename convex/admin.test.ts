@@ -283,6 +283,35 @@ describe("title import", () => {
   });
 });
 
+describe("title import from external lists", () => {
+  it("skips a movie that already exists under its original title", async () => {
+    const { t } = await setup();
+    await t.mutation(api.admin.importTitles, { secret, mode: "movies", titles: [{ title: "Inception", year: 2010 }] });
+    const result = await t.mutation(api.admin.importTitles, {
+      secret,
+      mode: "movies",
+      titles: [
+        { title: "Incepcja", originalTitle: "Inception", year: 2010 },
+        { title: "INCEPTION", year: 2010 },
+        { title: "Inception", year: 2011 },
+        { title: "Inception", year: 2013 },
+        { title: "Folie à deux", year: 2024 },
+        { title: "Folie à deux", year: 2024 },
+      ],
+    });
+    expect(result).toEqual({ added: 2, skipped: 4 });
+    const songs = await t.mutation(api.admin.importTitles, {
+      secret,
+      mode: "music",
+      titles: [
+        { title: "Echo Testowe", year: 2015, artist: "Pierwszy" },
+        { title: "Echo Testowe", year: 2015, artist: "Drugi" },
+      ],
+    });
+    expect(songs).toEqual({ added: 2, skipped: 0 });
+  });
+});
+
 describe("players per puzzle", () => {
   it("shows how many players finished a puzzle and how many solved it", async () => {
     const { t } = await setup();
