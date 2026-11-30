@@ -126,7 +126,14 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
                 className={`duel-card ${state}`}
               >
                 <span className="duel-poster">
-                  <Image src={movie.poster} alt="" fill unoptimized sizes="(min-width: 640px) 260px, 40vw" />
+                  <Image
+                    src={movie.poster}
+                    alt=""
+                    fill
+                    unoptimized
+                    draggable={false}
+                    sizes="(min-width: 640px) 260px, 40vw"
+                  />
                 </span>
                 <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
               </button>

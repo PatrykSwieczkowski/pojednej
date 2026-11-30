@@ -2754,6 +2754,18 @@ dialog[open] {
   }
 }
 
+.cinema img,
+.duel-stage img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.cinema-screen img,
+.duel-poster img {
+  pointer-events: none;
+}
+
 .dash-mini-soon {
   flex: none;
   max-width: 8.5rem;
