@@ -322,3 +322,50 @@ describe("findStock", () => {
     });
   });
 });
+
+describe("importCatalog", () => {
+  afterEach(() => {
+    delete process.env.TMDB_API_KEY;
+    delete process.env.RAWG_API_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("needs a session and a key, then saves one step of titles", async () => {
+    const { importCatalog } = await import("./actions");
+    expect(await importCatalog("movies", 0)).toEqual({ ok: false, error: expect.stringContaining("Sesja") });
+    await signIn();
+    expect(await importCatalog("movies", 0)).toEqual({ ok: false, error: "Brak klucza TMDB_API_KEY." });
+    expect(await importCatalog("games", 0)).toEqual({ ok: false, error: "Brak klucza RAWG_API_KEY." });
+    process.env.TMDB_API_KEY = "tmdb";
+    const movies = { results: [{ title: "Matrix", release_date: "1999-03-31" }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(movies)))),
+    );
+    mocks.mutation.mockResolvedValue({ added: 1, skipped: 9 });
+    expect(await importCatalog("movies", 7)).toEqual({ ok: true, data: { added: 1, skipped: 9, done: true } });
+    expect(mocks.mutation).toHaveBeenCalledWith(
+      "admin:importTitles",
+      expect.objectContaining({ mode: "movies", titles: expect.arrayContaining([{ title: "Matrix", year: 1999 }]) }),
+    );
+  });
+
+  it("passes source errors through and hides unknown ones", async () => {
+    await signIn();
+    process.env.RAWG_API_KEY = "rawg";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 401 }))),
+    );
+    const { importCatalog } = await import("./actions");
+    expect(await importCatalog("games", 0)).toEqual({ ok: false, error: expect.stringContaining("RAWG_API_KEY") });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("socket"))),
+    );
+    expect(await importCatalog("games", 0)).toEqual({
+      ok: false,
+      error: expect.stringContaining("Nie udało się pobrać"),
+    });
+  });
+});

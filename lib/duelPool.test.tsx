@@ -22,7 +22,9 @@ describe("loadDuelPool", () => {
     vi.stubEnv("TMDB_API_KEY", " key ");
     tmdb.fetch.mockResolvedValue([{ id: 1 }]);
     expect(await loadDuelPool()).toEqual([{ id: 1 }]);
-    expect(tmdb.fetch).toHaveBeenCalledWith("key");
+    expect(tmdb.fetch).toHaveBeenCalledWith("key", "live");
+    expect(await loadDuelPool("animated")).toEqual([{ id: 1 }]);
+    expect(tmdb.fetch).toHaveBeenLastCalledWith("key", "animated");
     expect(cache.life).toHaveBeenCalledWith("days");
   });
 

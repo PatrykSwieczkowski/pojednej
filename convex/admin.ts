@@ -322,13 +322,18 @@ export const importTitles = mutation({
       .query("titles")
       .withIndex("by_mode", (q) => q.eq("mode", mode))
       .collect();
-    const seen = new Set(existing.map((row) => `${row.title}|${row.year}`));
+    const names = (row: { title: string; originalTitle?: string; artist?: string }) =>
+      [row.title, row.originalTitle]
+        .filter(Boolean)
+        .map((name) => `${name!.normalize("NFC").trim().toLowerCase()}|${row.artist?.trim().toLowerCase() ?? ""}`);
+    const seen = new Set(existing.flatMap((row) => names(row).map((name) => `${name}|${row.year}`)));
     let added = 0;
     for (const fields of titles) {
       const clean = cleanTitle(fields);
-      const key = `${clean.title}|${clean.year}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const own = names(clean);
+      const near = [clean.year - 1, clean.year, clean.year + 1];
+      if (own.some((name) => near.some((year) => seen.has(`${name}|${year}`)))) continue;
+      own.forEach((name) => seen.add(`${name}|${clean.year}`));
       await ctx.db.insert("titles", { mode, ...clean });
       added++;
     }

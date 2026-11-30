@@ -82,8 +82,21 @@ export function farEnough(question: DuelQuestion, a: DuelMovie, b: DuelMovie) {
 
 export const DUEL_QUESTION_KEYS = Object.keys(QUESTIONS) as DuelQuestion[];
 
-export const DUEL_PAGES = 20;
-const DETAIL_BATCH = 10;
+export type DuelKind = "live" | "animated";
+
+export const DUEL_KINDS: Record<DuelKind, { label: string; size: number; filter: Record<string, string> }> = {
+  live: { label: "Aktorskie", size: 500, filter: { without_genres: "16" } },
+  animated: { label: "Animowane", size: 300, filter: { with_genres: "16" } },
+};
+
+export const DUEL_KIND_KEYS = Object.keys(DUEL_KINDS) as DuelKind[];
+
+export function isDuelKind(value: unknown): value is DuelKind {
+  return value === "live" || value === "animated";
+}
+
+const PAGE_SIZE = 20;
+const DETAIL_BATCH = 25;
 
 type DiscoverResult = {
   id?: number;
@@ -131,13 +144,19 @@ export function withDetails(movie: DuelMovie, details: DetailResult): DuelMovie 
   return { ...movie, ...extra };
 }
 
-export async function fetchDuelPool(key: string, fetcher: typeof fetch = fetch, pages = DUEL_PAGES) {
+export async function fetchDuelPool(
+  key: string,
+  kind: DuelKind = "live",
+  fetcher: typeof fetch = fetch,
+  pages = Math.ceil(DUEL_KINDS[kind].size / PAGE_SIZE),
+) {
   const seen = new Map<number, DuelMovie>();
   for (let page = 1; page <= pages; page++) {
     const found = await getJson<{ results?: DiscoverResult[] }>(fetcher, key, "/discover/movie", {
       language: "pl-PL",
       sort_by: "vote_count.desc",
       include_adult: "false",
+      ...DUEL_KINDS[kind].filter,
       page: String(page),
     });
     for (const result of found.results ?? []) {
@@ -145,7 +164,7 @@ export async function fetchDuelPool(key: string, fetcher: typeof fetch = fetch, 
       if (movie && !seen.has(movie.id)) seen.set(movie.id, movie);
     }
   }
-  const movies = [...seen.values()];
+  const movies = [...seen.values()].slice(0, DUEL_KINDS[kind].size);
   for (let start = 0; start < movies.length; start += DETAIL_BATCH) {
     const batch = movies.slice(start, start + DETAIL_BATCH);
     const details = await Promise.allSettled(

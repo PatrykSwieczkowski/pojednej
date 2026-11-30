@@ -3002,3 +3002,43 @@ dialog[open] {
     font-size: clamp(12px, min(4.6cqw, calc((100cqh - var(--bar-reserve, 0px) - 52px) / 19)), 27px);
   }
 }
+
+.duel-kinds {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgb(10 4 3 / 0.7);
+  padding: 3px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.duel-kinds button {
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 0.35rem 0.95rem;
+  color: var(--text-soft);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.duel-kinds button:hover:not([aria-checked="true"]):not(:disabled) {
+  color: var(--text);
+}
+
+.duel-kinds button[aria-checked="true"] {
+  background: var(--accent);
+  color: #1a0806;
+}
+
+.duel-kinds button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.duel-kinds button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
