@@ -111,7 +111,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           {QUESTIONS[question].text}
         </p>
       )}
-      <div className="duel-stage" onContextMenu={(event) => event.preventDefault()}>
+      <div className="duel-stage">
         <div className="duel-set">
           {pair.map((movie, index) => {
             const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";

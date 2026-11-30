@@ -39,15 +39,7 @@ export function CinemaHall({
 }) {
   const art = SCENES[scene];
   return (
-    <section
-      className="cinema"
-      data-scene={scene}
-      data-lights={lights}
-      aria-label={art.label}
-      onContextMenu={(event) => {
-        if ((event.target as HTMLElement).closest("img")) event.preventDefault();
-      }}
-    >
+    <section className="cinema" data-scene={scene} data-lights={lights} aria-label={art.label}>
       <div className="cinema-view">
         <div className="cinema-scene">
           <Image

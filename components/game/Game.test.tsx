@@ -1,4 +1,4 @@
-import { fireEvent, act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadGame, loadStats, saveGame } from "@/lib/storage";
@@ -225,15 +225,26 @@ describe("Game", () => {
     expect(loadGame("games", "2026-11-26", true).attempts).toHaveLength(6);
   });
 
-  it("asks only for the revealed frames and blocks the context menu on them", async () => {
+  it("asks only for the revealed frames and keeps the last frame while the next one loads", async () => {
     const user = userEvent.setup();
     const { container } = render(<Game mode="movies" date="2026-11-28" />);
     expect(Math.max(...state.puzzleArgs)).toBe(1);
     await user.click(screen.getByRole("button", { name: "Pomiń kadr" }));
     expect(Math.max(...state.puzzleArgs)).toBe(2);
-    const frame = screen.getByAltText("Kadr z filmu, kadr 2 z 6");
-    expect(fireEvent.contextMenu(frame)).toBe(false);
-    expect(fireEvent.contextMenu(container.querySelector(".cinema")!)).toBe(true);
+    expect(screen.getByAltText("Kadr z filmu, kadr 2 z 6")).toHaveAttribute("draggable", "false");
+    expect(container.querySelector(".cinema-screen [role=status]")).toBeNull();
+  });
+
+  it("keeps the clues and hints on screen while the next line loads", async () => {
+    const user = userEvent.setup();
+    const view = render(<Game mode="plot" date="2026-11-28" />);
+    expect(screen.getByText("linijka 1")).toBeInTheDocument();
+    state.puzzle = "loading";
+    view.rerender(<Game mode="plot" date="2026-11-28" />);
+    expect(screen.getByText("linijka 1")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Podpowiedzi" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Pomiń/ }));
+    expect(screen.getByText("linijka 1")).toBeInTheDocument();
   });
 
   it("moves between revealed frames with the arrow keys outside the answer field", async () => {

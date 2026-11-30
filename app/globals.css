@@ -2755,8 +2755,7 @@ dialog[open] {
 }
 
 .cinema img,
-.duel-stage img,
-.result-poster img {
+.duel-stage img {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
   user-select: none;

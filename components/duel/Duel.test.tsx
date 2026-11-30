@@ -39,6 +39,8 @@ describe("Duel", () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Duel pool={pool} />);
     expect(screen.getAllByText("?")).toHaveLength(2);
+    for (const poster of document.querySelectorAll(".duel-poster img"))
+      expect(poster).toHaveAttribute("draggable", "false");
     const first = screen.getByText(/^Który film/).textContent;
     const { right, wrong } = currentRound();
     await user.click(screen.getByRole("button", { name: new RegExp(right.title) }));
