@@ -165,12 +165,22 @@ const MINI_GAMES: Mini[] = [
   },
 ];
 
-function MiniCard({ game, date }: { game: Mini; date?: string }) {
+type MiniState = "ready" | "soon" | "loading";
+
+function MiniCard({ game, date, available }: { game: Mini; date?: string; available?: Mode[] }) {
   const daily = game.key === "cast" || game.key === "plot";
   const state = daily && date ? playedState(game.key as Mode, date) : null;
   const cta = daily ? action(state) : "Graj";
+  const status: MiniState =
+    !daily || state
+      ? "ready"
+      : available === undefined
+        ? "loading"
+        : available.includes(game.key as Mode)
+          ? "ready"
+          : "soon";
   return (
-    <article data-mode={game.mode} className="dash-mini">
+    <article data-mode={game.mode} data-soon={status === "soon" ? "" : undefined} className="dash-mini">
       <Image
         src={game.art}
         alt=""
@@ -191,18 +201,23 @@ function MiniCard({ game, date }: { game: Mini; date?: string }) {
           </p>
         )}
       </div>
-      <Link href={game.href} aria-label={`${cta}: ${game.title}`} className="dash-mini-cta font-display">
-        {cta}
-      </Link>
+      {status === "soon" ? (
+        <p className="dash-mini-soon font-display">Nowa zagadka już wkrótce</p>
+      ) : status === "loading" ? (
+        <span aria-hidden="true" className="dash-mini-cta is-loading font-display">
+          {cta}
+        </span>
+      ) : (
+        <Link href={game.href} aria-label={`${cta}: ${game.title}`} className="dash-mini-cta font-display">
+          {cta}
+        </Link>
+      )}
     </article>
   );
 }
 
 function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
-  const games = MINI_GAMES.filter((game) =>
-    game.key === "duel" ? FEATURES.higherLower : available?.includes(game.key as Mode),
-  );
-  if (games.length === 0) return null;
+  const games = MINI_GAMES.filter((game) => game.key !== "duel" || FEATURES.higherLower);
   return (
     <section aria-labelledby="mini-games" className="dash-minis">
       <h2 id="mini-games" className="dash-minis-heading font-display">
@@ -210,7 +225,7 @@ function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
       </h2>
       <div className="dash-minis-grid">
         {games.map((game) => (
-          <MiniCard key={game.key} game={game} date={date} />
+          <MiniCard key={game.key} game={game} date={date} available={available} />
         ))}
       </div>
     </section>
