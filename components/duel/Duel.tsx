@@ -241,7 +241,7 @@ export function Duel() {
           </button>
         </p>
       )}
-      <div className="duel-stage" onContextMenu={(event) => event.preventDefault()}>
+      <div className="duel-stage">
         <div className="duel-set">
           {round.pair.map((movie, index) => {
             const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";

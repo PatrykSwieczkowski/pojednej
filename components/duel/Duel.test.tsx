@@ -46,6 +46,8 @@ describe("Duel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Losuję filmy");
     await screen.findByText("Który film jest starszy?");
     expect(screen.getAllByText("?")).toHaveLength(2);
+    for (const poster of document.querySelectorAll(".duel-poster img"))
+      expect(poster).toHaveAttribute("draggable", "false");
     await user.click(screen.getByRole("button", { name: "Film 1" }));
     expect(actions.answerDuel).toHaveBeenCalledWith("run1", 0);
     expect(screen.getByText("1980")).toBeInTheDocument();
