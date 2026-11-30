@@ -5,6 +5,7 @@ import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { answer, begin, isQuestion, reveal, type PublicRound, type RunState, type Slot } from "@/lib/duelGame";
+import { isDuelKind, type DuelKind } from "@/lib/duel";
 import { cleanName, qualifies } from "@/lib/duelName";
 import { loadDuelPool } from "@/lib/duelPool";
 
@@ -52,14 +53,15 @@ function stateOf(run: { score: number; used: number[]; question: string; current
   return state;
 }
 
-export async function startDuel(): Promise<DuelResult<DuelStart>> {
+export async function startDuel(requested: DuelKind = "live"): Promise<DuelResult<DuelStart>> {
+  const kind = isDuelKind(requested) ? requested : "live";
   return guard(async () => {
-    const pool = await loadDuelPool();
+    const pool = await loadDuelPool(kind);
     const state = begin(pool);
     const round = state && reveal(state);
     if (!state || !round) return { ok: false, error: "Nie udało się wczytać filmów. Spróbuj ponownie za kilka minut." };
     const { client, secret } = connect();
-    const runId = await client.mutation(api.duel.createRun, { secret, ...state });
+    const runId = await client.mutation(api.duel.createRun, { secret, kind, ...state });
     return { ok: true, data: { runId, round } };
   });
 }
@@ -70,7 +72,8 @@ export async function answerDuel(runId: string, index: number): Promise<DuelResu
     const run = await client.query(api.duel.getRun, { secret, id: runId });
     const state = run && stateOf(run);
     if (!run || !state || state.over) return { ok: false, error: "Ta gra już się skończyła. Zacznij nową." };
-    const pool = await loadDuelPool();
+    const kind = run.kind ?? "live";
+    const pool = await loadDuelPool(kind);
     const result = answer(pool, state, index);
     if (!result) return { ok: false, error: "Ta gra już się skończyła. Zacznij nową." };
     const finished = result.state.over;
@@ -82,7 +85,7 @@ export async function answerDuel(runId: string, index: number): Promise<DuelResu
       expectedIds: state.current.map((item) => item.id),
       ...result.state,
     });
-    const board = finished ? await client.query(api.duel.leaderboard, {}) : [];
+    const board = finished ? await client.query(api.duel.leaderboard, { kind }) : [];
     return {
       ok: true,
       data: {

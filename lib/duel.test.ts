@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   QUESTIONS,
   farEnough,
+  DUEL_KINDS,
   fetchDuelPool,
+  isDuelKind,
   formatValue,
   isCorrect,
   nextRound,
@@ -82,16 +84,40 @@ describe("fetchDuelPool", () => {
         page === "1" ? [one, { id: 2, title: "B", release_date: "2001-01-01", vote_average: 6 }, three] : [one];
       return new Response(JSON.stringify({ results }), { status: 200 });
     });
-    const pool = await fetchDuelPool("key", fetcher as unknown as typeof fetch, 2);
+    const pool = await fetchDuelPool("key", "live", fetcher as unknown as typeof fetch, 2);
     expect(pool.map((item) => item.id)).toEqual([1, 3]);
     expect(pool[0]).toMatchObject({ runtime: 120, revenue: 5_000_000 });
     expect(pool[1].runtime).toBeUndefined();
     expect(String(fetcher.mock.calls[0][0])).toContain("sort_by=vote_count.desc");
+    expect(String(fetcher.mock.calls[0][0])).toContain("without_genres=16");
+  });
+
+  it("takes only animated movies for the animated game and stops at its size", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      const address = new URL(url);
+      if (address.pathname.startsWith("/3/movie/")) return new Response("{}", { status: 200 });
+      const page = Number(address.searchParams.get("page"));
+      const results = Array.from({ length: 20 }, (_, index) => ({
+        id: page * 100 + index,
+        title: `Film ${page}-${index}`,
+        release_date: "2010-01-01",
+        vote_average: 7,
+        poster_path: "/p.jpg",
+      }));
+      return new Response(JSON.stringify({ results }), { status: 200 });
+    });
+    const pool = await fetchDuelPool("key", "animated", fetcher as unknown as typeof fetch);
+    expect(pool).toHaveLength(DUEL_KINDS.animated.size);
+    const pages = fetcher.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("discover"));
+    expect(pages).toHaveLength(DUEL_KINDS.animated.size / 20);
+    expect(pages[0]).toContain("with_genres=16");
+    expect(isDuelKind("animated")).toBe(true);
+    expect(isDuelKind("horror")).toBe(false);
   });
 
   it("copes with a page without results", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
-    expect(await fetchDuelPool("key", fetcher as unknown as typeof fetch, 1)).toEqual([]);
+    expect(await fetchDuelPool("key", "live", fetcher as unknown as typeof fetch, 1)).toEqual([]);
   });
 });
 
