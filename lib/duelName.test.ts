@@ -17,6 +17,9 @@ describe("cleanName", () => {
     expect(cleanName("kurwa")).toEqual({ ok: false, error: "Wybierz inny nick." });
     expect(cleanName("K.U.R.W.4")).toEqual({ ok: false, error: "Wybierz inny nick." });
     expect(cleanName("Pojednej Admin")).toEqual({ ok: false, error: "Wybierz inny nick." });
+    expect(cleanName("кurwa")).toMatchObject({ ok: false, error: expect.stringContaining("litery") });
+    expect(cleanName("Principal")).toEqual({ ok: true, name: "Principal" });
+    expect(cleanName("Jebediah")).toEqual({ ok: true, name: "Jebediah" });
   });
 });
 

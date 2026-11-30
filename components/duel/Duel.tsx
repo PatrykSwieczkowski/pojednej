@@ -98,6 +98,7 @@ export function Duel() {
   const choose = async (index: number) => {
     if (pick || busy || !runId) return;
     setBusy(true);
+    setError(null);
     const result = await answerDuel(runId, index);
     setBusy(false);
     if (!result.ok) {
@@ -234,7 +235,10 @@ export function Duel() {
       )}
       {error && (
         <p role="alert" className="duel-error">
-          {error}
+          {error}{" "}
+          <button type="button" onClick={() => void start()} className="duel-error-restart">
+            Zacznij nową grę
+          </button>
         </p>
       )}
       <div className="duel-stage" onContextMenu={(event) => event.preventDefault()}>

@@ -4,7 +4,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { answer, begin, isQuestion, reveal, type PublicRound, type RunState } from "@/lib/duelGame";
+import { answer, begin, isQuestion, reveal, type PublicRound, type RunState, type Slot } from "@/lib/duelGame";
 import { cleanName, qualifies } from "@/lib/duelName";
 import { loadDuelPool } from "@/lib/duelPool";
 
@@ -33,18 +33,20 @@ async function guard<T>(work: () => Promise<DuelResult<T>>): Promise<DuelResult<
   try {
     return await work();
   } catch (error) {
-    if (error instanceof ConvexError) return { ok: false, error: String(error.data) };
+    if (error instanceof ConvexError && !String(error.data).includes("Brak dostępu")) {
+      return { ok: false, error: String(error.data) };
+    }
     return { ok: false, error: BROKEN };
   }
 }
 
-function stateOf(run: { score: number; used: number[]; question: string; pair: number[]; over: boolean }) {
-  if (!isQuestion(run.question) || run.pair.length !== 2) return null;
+function stateOf(run: { score: number; used: number[]; question: string; current: Slot[]; over: boolean }) {
+  if (!isQuestion(run.question) || run.current.length !== 2) return null;
   const state: RunState = {
     score: run.score,
     used: run.used,
     question: run.question,
-    pair: [run.pair[0], run.pair[1]],
+    current: [run.current[0], run.current[1]],
     over: run.over,
   };
   return state;
@@ -54,7 +56,7 @@ export async function startDuel(): Promise<DuelResult<DuelStart>> {
   return guard(async () => {
     const pool = await loadDuelPool();
     const state = begin(pool);
-    const round = state && reveal(pool, state);
+    const round = state && reveal(state);
     if (!state || !round) return { ok: false, error: "Nie udało się wczytać filmów. Spróbuj ponownie za kilka minut." };
     const { client, secret } = connect();
     const runId = await client.mutation(api.duel.createRun, { secret, ...state });
@@ -71,13 +73,14 @@ export async function answerDuel(runId: string, index: number): Promise<DuelResu
     const pool = await loadDuelPool();
     const result = answer(pool, state, index);
     if (!result) return { ok: false, error: "Ta gra już się skończyła. Zacznij nową." };
-    const next = result.state.over ? null : reveal(pool, result.state);
-    const finished = result.state.over || !next;
+    const finished = result.state.over;
+    const next = finished ? null : reveal(result.state);
     await client.mutation(api.duel.saveRun, {
       secret,
       id: run._id as Id<"duelRuns">,
+      expectedScore: state.score,
+      expectedIds: state.current.map((item) => item.id),
       ...result.state,
-      over: finished,
     });
     const board = finished ? await client.query(api.duel.leaderboard, {}) : [];
     return {
@@ -86,7 +89,7 @@ export async function answerDuel(runId: string, index: number): Promise<DuelResu
         correct: result.correct,
         values: result.values,
         score: result.state.score,
-        next: finished ? null : next,
+        next,
         ranked: finished && qualifies(result.state.score, board),
       },
     };

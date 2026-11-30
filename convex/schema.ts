@@ -3,6 +3,14 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const duelSlot = v.object({
+  id: v.number(),
+  title: v.string(),
+  poster: v.string(),
+  value: v.number(),
+  label: v.string(),
+});
+
 export const modeValidator = v.union(
   v.literal("movies"),
   v.literal("games"),
@@ -46,7 +54,7 @@ export default defineSchema({
     score: v.number(),
     used: v.array(v.number()),
     question: v.string(),
-    pair: v.array(v.number()),
+    current: v.array(duelSlot),
     over: v.boolean(),
     named: v.boolean(),
   }),

@@ -35,7 +35,7 @@ export type DuelQuestion =
 type QuestionSpec = { text: string; field: Numeric; pick: "higher" | "lower" };
 
 const relative = (share: number) => (a: number, b: number) =>
-  Math.abs(a - b) >= share * Math.max(Math.abs(a), Math.abs(b));
+  a !== b && Math.abs(a - b) >= share * Math.max(Math.abs(a), Math.abs(b));
 
 const GAP: Record<Numeric, (a: number, b: number) => boolean> = {
   year: (a, b) => a !== b,

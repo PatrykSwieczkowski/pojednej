@@ -36,7 +36,22 @@ const movie = (id: number, year: number): DuelMovie => ({
 });
 
 const movies = [movie(1, 1980), movie(2, 1990), movie(3, 2000), movie(4, 2010)];
-const run = { _id: "run1", score: 4, used: [1, 2], question: "older", pair: [1, 2], over: false, named: false };
+const slot = (id: number, value: number) => ({
+  id,
+  title: `Film ${id}`,
+  poster: `/${id}.jpg`,
+  value,
+  label: String(value),
+});
+const run = {
+  _id: "run1",
+  score: 4,
+  used: [1, 2],
+  question: "older",
+  current: [slot(1, 1980), slot(2, 1990)],
+  over: false,
+  named: false,
+};
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.convex.cloud");
@@ -84,7 +99,10 @@ describe("answerDuel", () => {
     });
     if (!result.ok) return;
     expect(result.data.next?.pair).toHaveLength(2);
-    expect(convex.mutation).toHaveBeenCalledWith("duel:saveRun", expect.objectContaining({ score: 5, over: false }));
+    expect(convex.mutation).toHaveBeenCalledWith(
+      "duel:saveRun",
+      expect.objectContaining({ score: 5, over: false, expectedScore: 4, expectedIds: [1, 2] }),
+    );
   });
 
   it("ends the run on a mistake and checks the top 10", async () => {
@@ -104,7 +122,12 @@ describe("answerDuel", () => {
     convex.query.mockResolvedValue(run);
     expect(await answerDuel("run1", 5)).toMatchObject({ ok: false });
     convex.query.mockRejectedValue(new ConvexError("Brak dostępu do panelu admina."));
-    expect(await answerDuel("run1", 0)).toEqual({ ok: false, error: "Brak dostępu do panelu admina." });
+    expect(await answerDuel("run1", 0)).toEqual({ ok: false, error: expect.stringContaining("połączyć") });
+    convex.query.mockResolvedValue({ ...run, current: [slot(1, 1980)] });
+    expect(await answerDuel("run1", 0)).toMatchObject({ ok: false });
+    convex.query.mockResolvedValue(run);
+    convex.mutation.mockRejectedValue(new ConvexError("Ta odpowiedź została już policzona."));
+    expect(await answerDuel("run1", 0)).toEqual({ ok: false, error: "Ta odpowiedź została już policzona." });
   });
 });
 

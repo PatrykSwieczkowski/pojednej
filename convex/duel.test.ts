@@ -13,7 +13,9 @@ const modules: Record<string, () => Promise<unknown>> = {
 };
 
 const secret = "admin-test-secret-long-enough";
-const state = { score: 0, used: [1, 2], question: "older", pair: [1, 2], over: false };
+const slot = (id: number) => ({ id, title: `Film ${id}`, poster: `/${id}.jpg`, value: id, label: String(id) });
+const state = { score: 0, used: [1, 2], question: "older", current: [slot(1), slot(2)], over: false };
+const expected = { expectedScore: 0, expectedIds: [1, 2] };
 
 beforeEach(() => {
   process.env.ADMIN_SECRET = secret;
@@ -26,7 +28,7 @@ afterEach(() => {
 
 async function finishedRun(t: ReturnType<typeof convexTest>, score: number) {
   const id = (await t.mutation(api.duel.createRun, { secret, ...state })) as Id<"duelRuns">;
-  await t.mutation(api.duel.saveRun, { secret, id, ...state, score, over: true });
+  await t.mutation(api.duel.saveRun, { secret, id, ...expected, ...state, score, over: true });
   return id;
 }
 
@@ -37,8 +39,11 @@ describe("duel runs", () => {
     expect(await t.query(api.duel.getRun, { secret, id })).toMatchObject({ score: 0, over: false, named: false });
     expect(await t.query(api.duel.getRun, { secret, id: "zly-numer" })).toBeNull();
     await expect(t.query(api.duel.getRun, { secret: "zle-haslo-do-panelu", id })).rejects.toThrow("Brak dostępu");
-    await t.mutation(api.duel.saveRun, { secret, id, ...state, score: 2, over: true });
-    await expect(t.mutation(api.duel.saveRun, { secret, id, ...state })).rejects.toThrow("skończyła");
+    await expect(
+      t.mutation(api.duel.saveRun, { secret, id, expectedScore: 1, expectedIds: [1, 2], ...state }),
+    ).rejects.toThrow("już policzona");
+    await t.mutation(api.duel.saveRun, { secret, id, ...expected, ...state, score: 2, over: true });
+    await expect(t.mutation(api.duel.saveRun, { secret, id, ...expected, ...state })).rejects.toThrow("skończyła");
   });
 
   it("saves a top 10 score once with a clean name and lists the best scores", async () => {
@@ -59,9 +64,20 @@ describe("duel runs", () => {
     const board = await t.query(api.duel.leaderboard, {});
     expect(board).toHaveLength(10);
     expect(board[0]).toMatchObject({ name: "Gracz 10", score: 10 });
+    expect(board.findIndex((row) => row.name === "Ola")).toBeLessThan(board.findIndex((row) => row.name === "Gracz 7"));
     expect(board.map((row) => row.name)).toContain("Ola");
     const late = await finishedRun(t, 1);
     await expect(t.mutation(api.duel.submitScore, { secret, runId: late, name: "Za późno" })).rejects.toThrow("top 10");
+  });
+
+  it("removes old runs in batches until none are left", async () => {
+    vi.useFakeTimers();
+    const t = convexTest(schema, modules);
+    for (let index = 0; index < 501; index++) await t.mutation(api.duel.createRun, { secret, ...state });
+    vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
+    expect(await t.mutation(internal.duel.cleanupRuns, {})).toBe(500);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await t.mutation(internal.duel.cleanupRuns, {})).toBe(0);
   });
 
   it("removes runs older than a day", async () => {

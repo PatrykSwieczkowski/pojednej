@@ -2,22 +2,26 @@ export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 export const LEADERBOARD_SIZE = 10;
 
-const ALLOWED = /^[\p{L}\p{N} _.-]+$/u;
+const ALLOWED = /^[\p{Script=Latin}\p{N} _.-]+$/u;
 const BLOCKED = [
   "kurw",
   "chuj",
   "huj",
   "pierdol",
-  "jeb",
+  "jeban",
+  "jebac",
+  "jebie",
+  "jebn",
+  "jebl",
   "pizd",
-  "cipa",
+  "cipk",
+  "cipsk",
   "fiut",
   "szmat",
   "dziwk",
   "pedal",
   "nigg",
   "fuck",
-  "shit",
   "bitch",
   "admin",
   "pojednej",

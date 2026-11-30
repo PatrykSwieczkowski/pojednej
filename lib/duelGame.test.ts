@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DuelMovie } from "./duel";
-import { USED_LIMIT, answer, begin, isQuestion, reveal, type RunState } from "./duelGame";
+import { USED_LIMIT, answer, begin, isQuestion, reveal, type RunState, type Slot } from "./duelGame";
 
 const movie = (id: number, year: number): DuelMovie => ({
   id,
@@ -13,11 +13,19 @@ const movie = (id: number, year: number): DuelMovie => ({
 
 const pool = [movie(1, 1980), movie(2, 1990), movie(3, 2000), movie(4, 2010)];
 
+const slot = (id: number, value: number): Slot => ({
+  id,
+  title: `Film ${id}`,
+  poster: `/${id}.jpg`,
+  value,
+  label: String(value),
+});
+
 const state = (overrides: Partial<RunState> = {}): RunState => ({
   score: 0,
   used: [1, 2],
   question: "older",
-  pair: [1, 2],
+  current: [slot(1, 1980), slot(2, 1990)],
   over: false,
   ...overrides,
 });
@@ -28,12 +36,13 @@ describe("duel game", () => {
     expect(isQuestion("toString")).toBe(false);
   });
 
-  it("starts a run without revealing any values", () => {
+  it("starts a run and shows only titles and posters", () => {
     const run = begin(pool)!;
     expect(run.score).toBe(0);
     expect(run.over).toBe(false);
-    expect(run.used).toEqual(run.pair);
-    const round = reveal(pool, run)!;
+    expect(run.used).toEqual(run.current.map((item) => item.id));
+    expect(run.current[0].label).not.toBe("");
+    const round = reveal(run);
     expect(round.pair.map((item) => Object.keys(item).sort())).toEqual([
       ["id", "poster", "title"],
       ["id", "poster", "title"],
@@ -42,14 +51,14 @@ describe("duel game", () => {
     expect(begin([])).toBeNull();
   });
 
-  it("adds a point and a new pair for a right answer", () => {
-    const result = answer(pool, state(), 0)!;
+  it("judges the stored pair even when the movie list has changed", () => {
+    const result = answer([movie(7, 1970), movie(8, 2020)], state(), 0)!;
     expect(result.correct).toBe(true);
     expect(result.values).toEqual(["1980", "1990"]);
     expect(result.state.score).toBe(1);
     expect(result.state.over).toBe(false);
     expect(result.state.question).not.toBe("older");
-    expect(result.state.used.length).toBe(4);
+    expect(result.state.current.map((item) => item.id).sort()).toEqual([7, 8]);
   });
 
   it("ends the run on a wrong answer and refuses further answers", () => {
@@ -60,12 +69,8 @@ describe("duel game", () => {
     expect(answer(pool, state(), 2)).toBeNull();
   });
 
-  it("finishes when no new pair can be found and when the movies left the pool", () => {
-    const twins = [1, 2].map((id) => ({ ...movie(id, 1990), rating: 7, votes: 10, popularity: id * 100 }));
-    const lonely = answer(twins, state({ question: "popularity" }), 1)!;
-    expect(lonely.state).toMatchObject({ score: 1, over: true });
-    expect(answer([movie(1, 1980)], state(), 0)).toBeNull();
-    expect(reveal([movie(1, 1980)], state())).toBeNull();
+  it("finishes when no new pair can be found", () => {
+    expect(answer([], state(), 0)!.state).toMatchObject({ score: 1, over: true });
   });
 
   it("keeps the list of used movies short", () => {

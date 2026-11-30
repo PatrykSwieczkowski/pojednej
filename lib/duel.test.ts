@@ -162,6 +162,7 @@ describe("farEnough", () => {
     expect(farEnough("votes", movie(10, 2000, 7), movie(11, 2000, 7))).toBe(false);
     expect(farEnough("revenue", movie(1, 2000, 7, { revenue: 100 }), movie(2, 2000, 7))).toBe(false);
     expect(farEnough("older", movie(1, 2000, 7), movie(2, 2001, 7))).toBe(true);
+    expect(farEnough("votes", movie(1, 2000, 7, { votes: 0 }), movie(2, 2000, 7, { votes: 0 }))).toBe(false);
   });
 });
 

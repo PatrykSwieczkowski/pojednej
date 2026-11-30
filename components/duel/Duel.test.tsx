@@ -127,5 +127,8 @@ describe("Duel", () => {
     await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
     await user.click(await screen.findByRole("button", { name: "Film 1" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Ta gra już się skończyła");
+    await user.click(screen.getByRole("button", { name: "Zacznij nową grę" }));
+    await waitFor(() => expect(actions.startDuel).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
