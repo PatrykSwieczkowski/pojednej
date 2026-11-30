@@ -69,7 +69,8 @@ export const puzzle = query({
       number: puzzleNumber(found.date),
       sample: found.sample ?? false,
       frames: await frameUrls(ctx, found.frames.slice(0, count)),
-      lines: found.lines?.slice(0, shownLines(mode, count)) ?? [],
+      lines: found.lines?.slice(0, shownLines(mode, count, found.lines.length)) ?? [],
+      lineTotal: found.lines?.length ?? 0,
     };
   },
 });

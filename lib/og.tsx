@@ -28,7 +28,7 @@ const COPY: Record<Preview, { accent: string; glow: string; show: string; headli
     glow: "rgba(255,181,71,0.55)",
     show: "Obsada",
     headline: "Zgadnij film po obsadzie",
-    line: "6 aktorów, 6 prób, nowe napisy o północy",
+    line: "8 aktorów, 3 na start, 6 prób, nowe napisy o północy",
   },
   plot: {
     accent: "#ffb547",

@@ -174,6 +174,7 @@ describe("cast and plot", () => {
     const day = today();
     const first = await t.query(api.game.puzzle, { mode: "cast", date: day, revealed: 2 });
     expect(first?.frames).toEqual([]);
+    expect(first?.lineTotal).toBe(8);
     expect(first?.lines).toEqual([
       "Marcus Chong jako Tank",
       "Julian Arahanga jako Apoc",

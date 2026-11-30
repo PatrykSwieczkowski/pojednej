@@ -105,6 +105,7 @@ export function Game({
 
   const titles = useQuery(api.game.titles, { mode: titleMode(mode) }) as TitleEntry[] | undefined;
   const puzzle = useQuery(api.game.puzzle, { mode, date, revealed: Math.min(6, revealed + 1) });
+  const lineTotal = puzzle?.lineTotal || lineCount(mode);
   const available = useQuery(api.game.available, archive ? "skip" : { date });
   const attemptIds = game.attempts.map((attempt) => (attempt.kind === "skip" ? null : attempt.titleId));
   const result = useQuery(api.game.result, status === "playing" ? "skip" : { mode, date, attempts: attemptIds });
@@ -197,7 +198,10 @@ export function Game({
     if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
-    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${nextRevealed}.`);
+    else
+      setAnnouncement(
+        `${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${lineView ? shownLines(mode, nextRevealed, lineTotal) : nextRevealed}.`,
+      );
   };
 
   const guess = async (entry: TitleEntry) => {
@@ -332,8 +336,8 @@ export function Game({
             <Credits
               kind={mode}
               lines={lines}
-              total={lineCount(mode)}
-              revealed={status === "playing" ? shownLines(mode, revealed) : lines.length}
+              total={lineTotal}
+              revealed={status === "playing" ? shownLines(mode, revealed, lineTotal) : lines.length}
             />
           ) : (
             <FrameStage frame={frames[active]} index={active} alt={copy.frameAlt} next={nextFrame} />

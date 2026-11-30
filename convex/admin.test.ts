@@ -239,6 +239,23 @@ describe("music", () => {
     const movie = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
     expect((await t.query(api.admin.getPuzzle, { secret, id: movie[0].id }))?.lines).toEqual([]);
   });
+
+  it("asks for eight actors in a cast puzzle", async () => {
+    const { t, byTitle } = await setup();
+    const actors = Array.from({ length: 8 }, (_, index) => `Aktor ${index + 1}`);
+    const base = {
+      secret,
+      mode: "cast" as const,
+      date: addDays(today(), 4),
+      titleId: byTitle("Seksmisja") as Id<"titles">,
+      frames: [],
+    };
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: actors.slice(0, 6) })).rejects.toThrow(
+      "dokładnie 8 linijek",
+    );
+    const id = await t.mutation(api.admin.savePuzzle, { ...base, lines: actors });
+    expect((await t.query(api.admin.getPuzzle, { secret, id }))?.lines).toEqual(actors);
+  });
 });
 
 describe("title import", () => {

@@ -52,6 +52,7 @@ export function Credits({
       ref={box}
       className={`credits is-${kind} ${kind === "plot" ? typewriter.className : ""}`}
       data-count={shown}
+      data-total={total}
     >
       <figcaption className="credits-heading">
         {HEADING[kind]}

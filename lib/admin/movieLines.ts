@@ -1,6 +1,7 @@
+import { CAST_COUNT } from "../modes";
+
 export const LINE_LIMIT = 160;
 const CAST_POOL = 14;
-export const CAST_COUNT = 8;
 
 export type CastMember = { name: string; character: string | null };
 

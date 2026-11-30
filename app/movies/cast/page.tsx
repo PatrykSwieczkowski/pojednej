@@ -3,7 +3,8 @@ import { DailyPage } from "@/components/AppShell";
 import { openGraphBase } from "@/lib/site";
 
 const title = "Obsada: zgadnij film po aktorach";
-const description = "Codzienna gra: zgadnij film po obsadzie. Sześć nazwisk, od epizodów do gwiazdy, sześć prób.";
+const description =
+  "Codzienna gra: zgadnij film po obsadzie. Osiem nazwisk od epizodów do gwiazdy, trzy na start, sześć prób.";
 
 export const metadata: Metadata = {
   title,

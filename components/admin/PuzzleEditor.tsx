@@ -51,7 +51,7 @@ const LINE_COPY: Partial<Record<Mode, { section: string; item: string; descripti
     item: "Aktor",
     header: "Wybierz film i datę. Obsadę wczytamy z TMDB, od epizodów do gwiazdy.",
     description:
-      "Aktora 1 widać na starcie, każdy kolejny jest bardziej znany. Po wybraniu filmu obsada wczyta się sama z TMDB, możesz ją poprawić albo wkleić własną listę.",
+      "Wpisz 8 aktorów od epizodów do gwiazdy. Pierwszych trzech widać na starcie, każda próba odsłania kolejnego. Po wybraniu filmu obsada wczyta się sama z TMDB, możesz ją poprawić albo wkleić własną listę.",
   },
   plot: {
     section: "Wskazówki o fabule",

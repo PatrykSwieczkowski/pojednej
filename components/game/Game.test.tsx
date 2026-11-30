@@ -162,6 +162,7 @@ describe("Game", () => {
     expect(screen.getByLabelText("Bilet: Obsada numer 28")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
     expect(screen.getByText("linijka 4")).toBeInTheDocument();
+    expect(screen.getByText("Pominięto. Odsłonięto wskazówkę 4.")).toBeInTheDocument();
     for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Pomiń wskazówkę" }));
     expect(screen.getByText("linijka 8")).toBeInTheDocument();
     expect(screen.getByText("KONIEC NAPISÓW")).toBeInTheDocument();

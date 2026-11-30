@@ -1,3 +1,4 @@
+import { MAX_ATTEMPTS } from "./game";
 import type { Mode, TitleMode } from "./search";
 
 export const ALL_MODES: Mode[] = ["movies", "cast", "plot", "games", "music"];
@@ -122,18 +123,19 @@ export const MODES: Record<Mode, ModeCopy> = {
   },
 };
 
-export const ATTEMPTS = 6;
+export const CAST_COUNT = 8;
+const CAST_START = 3;
 
 export function lineCount(mode: Mode) {
-  return mode === "cast" ? 8 : ATTEMPTS;
+  return mode === "cast" ? CAST_COUNT : MAX_ATTEMPTS;
 }
 
-export function startLines(mode: Mode) {
-  return mode === "cast" ? 3 : 1;
+export function startLines(mode: Mode, total = lineCount(mode)) {
+  return mode === "cast" && total >= CAST_COUNT ? CAST_START : 1;
 }
 
-export function shownLines(mode: Mode, revealed: number) {
-  return Math.max(0, Math.min(lineCount(mode), revealed + startLines(mode) - 1));
+export function shownLines(mode: Mode, revealed: number, total = lineCount(mode)) {
+  return Math.max(0, Math.min(total, revealed + startLines(mode, total) - 1));
 }
 
 export function titleMode(mode: Mode): TitleMode {
