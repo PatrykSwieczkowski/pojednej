@@ -521,6 +521,7 @@ describe("PuzzleEditor", () => {
         stills: [],
         lines: { cast: [], plot },
         source,
+        rewritten: true,
       }),
     );
     actions.savePuzzle.mockReturnValue(ok("p-new"));
@@ -532,6 +533,7 @@ describe("PuzzleEditor", () => {
     expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Zdanie 1");
     expect(screen.getAllByText("(widać na starcie)")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Wikipedia: Matrix" })).toHaveAttribute("href", source.url);
+    expect(screen.getByText(/fabułę prostym językiem przepisał Claude/)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Wskazówka 2/), " i więcej");
     await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
     await waitFor(() => expect(actions.findStock).toHaveBeenCalledTimes(2));

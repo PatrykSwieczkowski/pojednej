@@ -181,24 +181,27 @@ export type PlotSource = {
   tagline: string | null;
   overview: string | null;
   story?: string | null;
+  clues?: string[] | null;
 };
+
+export function heroNames(cast: CastMember[] = []) {
+  return [
+    ...new Set(
+      cast.map((member) => characterName(member.character)).filter((name): name is string => !!name && HERO.test(name)),
+    ),
+  ].slice(0, 3);
+}
 
 export function plotLines(movie: PlotSource) {
   const titles = [movie.title, movie.originalTitle ?? ""].filter(Boolean);
-  const heroes = [
-    ...new Set(
-      (movie.cast ?? [])
-        .map((member) => characterName(member.character))
-        .filter((name): name is string => !!name && HERO.test(name)),
-    ),
-  ].slice(0, 3);
+  const heroes = heroNames(movie.cast);
   const when = [movie.year ? decade(movie.year) : "", movie.countries.slice(0, 2).join(", ")].filter(Boolean);
   const facts = [movie.genres.length ? `Gatunek: ${movie.genres.slice(0, 3).join(", ")}.` : "", when.join(", ")].filter(
     Boolean,
   );
   const fromWiki = movie.story ? storyLines(movie.story, [...titles, ...heroes]) : [];
   const fromTmdb = movie.overview ? storyLines(movie.overview, [...titles, ...heroes]) : [];
-  const story = fromWiki.length >= fromTmdb.length ? fromWiki : fromTmdb;
+  const story = movie.clues?.length ? movie.clues : fromWiki.length >= fromTmdb.length ? fromWiki : fromTmdb;
   const lines = [
     facts.join(" "),
     ...story,

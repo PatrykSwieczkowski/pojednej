@@ -289,7 +289,9 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     setLinesNote(
       fresh.length < lineTotal
         ? `TMDB dało tylko ${fresh.length} z ${lineTotal} wskazówek. Uzupełnij resztę ręcznie.`
-        : "Wczytano z TMDB. Sprawdź i popraw przed zapisem.",
+        : found.rewritten
+          ? "Wczytano z TMDB, a fabułę prostym językiem przepisał Claude. Sprawdź i popraw przed zapisem."
+          : "Wczytano z TMDB. Sprawdź i popraw przed zapisem.",
     );
     if (found.poster && !poster) {
       const url = found.poster;

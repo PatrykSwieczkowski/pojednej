@@ -7,7 +7,9 @@ import { combineGameSources } from "@/lib/admin/games";
 import { findRawgGame } from "@/lib/admin/rawg";
 import type { StockMatch, StockQuery } from "@/lib/admin/stock";
 import { findSteamGame } from "@/lib/admin/steam";
-import { findMovie, movieToStock } from "@/lib/admin/tmdb";
+import { heroNames } from "@/lib/admin/movieLines";
+import { writePlotClues } from "@/lib/admin/plotWriter";
+import { findMovie, movieToStock, type TmdbMovie } from "@/lib/admin/tmdb";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { cookies } from "next/headers";
@@ -183,6 +185,22 @@ export async function importCatalog(mode: CatalogMode, step: number) {
   });
 }
 
+async function simplePlot(movie: TmdbMovie) {
+  const story = movie.story?.text ?? movie.overview;
+  if (!story || !process.env.ANTHROPIC_API_KEY?.trim()) return null;
+  try {
+    return await writePlotClues({
+      title: movie.title,
+      originalTitle: movie.originalTitle,
+      year: movie.year,
+      heroes: heroNames(movie.cast),
+      story,
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function findStock(mode: Mode, query: StockQuery): Promise<Result<StockMatch | null>> {
   try {
     await requireSecret();
@@ -200,7 +218,8 @@ export async function findStock(mode: Mode, query: StockQuery): Promise<Result<S
         };
       }
       const movie = await findMovie(key, query);
-      return { ok: true, data: movie && movieToStock(movie) };
+      if (!movie) return { ok: true, data: null };
+      return { ok: true, data: movieToStock(movie, await simplePlot(movie)) };
     }
     if (mode === "games") {
       const clientId = process.env.IGDB_CLIENT_ID?.trim();

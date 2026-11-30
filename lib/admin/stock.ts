@@ -13,6 +13,7 @@ export type StockMatch = {
   stills: StockImage[];
   lines?: { cast: string[]; plot: string[] };
   source?: { label: string; url: string };
+  rewritten?: boolean;
 };
 
 export type StockQuery = { title: string; originalTitle?: string; year?: number };

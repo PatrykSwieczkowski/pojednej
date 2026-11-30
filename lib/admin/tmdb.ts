@@ -141,7 +141,7 @@ export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher
   return { ...movie, story: await findWikiPlot(movie.wikidataId, fetcher) };
 }
 
-export function movieToStock(movie: TmdbMovie): StockMatch {
+export function movieToStock(movie: TmdbMovie, rewrite: string[] | null = null): StockMatch {
   const clues: Record<string, string> = {};
   if (movie.studio) clues.studio = movie.studio;
   if (movie.director) clues.director = movie.director;
@@ -152,7 +152,8 @@ export function movieToStock(movie: TmdbMovie): StockMatch {
     clues,
     poster: movie.poster ? imageUrl(movie.poster, "w1280") : null,
     stills: movie.stills.map((path) => ({ thumb: imageUrl(path, "w300"), full: imageUrl(path, "w1280") })),
-    lines: { cast: castLines(movie.cast), plot: plotLines({ ...movie, story: movie.story?.text }) },
+    lines: { cast: castLines(movie.cast), plot: plotLines({ ...movie, story: movie.story?.text, clues: rewrite }) },
+    rewritten: Boolean(rewrite?.length),
     source: movie.story?.source,
   };
 }
