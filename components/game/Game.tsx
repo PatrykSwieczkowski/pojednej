@@ -17,7 +17,7 @@ import {
 import { useKeyboardInset, useNow } from "@/lib/hooks";
 import { FEATURES } from "@/lib/features";
 import { typewriter } from "@/lib/fonts";
-import { MODES, RELEASED_MODES, titleMode } from "@/lib/modes";
+import { MODES, RELEASED_MODES, lineCount, shownLines, titleMode } from "@/lib/modes";
 import { formatTitle, type Mode, type TitleEntry } from "@/lib/search";
 import { loadGame, loadStats, playedState, playerId, saveGame, saveStats } from "@/lib/storage";
 import { showRewardedAd } from "@/lib/ads";
@@ -128,6 +128,7 @@ export function Game({
   )
     setLastPuzzle(puzzle);
   const current = puzzle ?? lastPuzzle;
+  const lineTotal = current?.lineTotal || lineCount(mode);
   if (puzzle?.frames && puzzle.frames.length > known.length) setKnown(puzzle.frames);
 
   useEffect(() => {
@@ -207,7 +208,10 @@ export function Game({
     if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
     if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
     else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
-    else setAnnouncement(`${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${nextRevealed}.`);
+    else
+      setAnnouncement(
+        `${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${lineView ? shownLines(mode, nextRevealed, lineTotal) : nextRevealed}.`,
+      );
   };
 
   const guess = async (entry: TitleEntry) => {
@@ -339,7 +343,12 @@ export function Game({
           music ? (
             <LyricsSheet lines={lines} revealed={status === "playing" ? revealed : lines.length} />
           ) : mode === "cast" || mode === "plot" ? (
-            <Credits kind={mode} lines={lines} revealed={status === "playing" ? revealed : lines.length} />
+            <Credits
+              kind={mode}
+              lines={lines}
+              total={lineTotal}
+              revealed={status === "playing" ? shownLines(mode, revealed, lineTotal) : lines.length}
+            />
           ) : (
             <FrameStage frame={frames[shownFrame]} index={shownFrame} alt={copy.frameAlt} />
           )

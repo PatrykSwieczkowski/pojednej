@@ -6,8 +6,9 @@ const names = (count: number) => Array.from({ length: count }, (_, index) => act
 
 describe("castLines", () => {
   it("goes from supporting roles to the lead", () => {
-    expect(castLines(names(20))).toEqual(["Aktor 12", "Aktor 10", "Aktor 8", "Aktor 5", "Aktor 3", "Aktor 1"]);
-    expect(castLines(names(7))).toEqual(["Aktor 7", "Aktor 6", "Aktor 5", "Aktor 3", "Aktor 2", "Aktor 1"]);
+    expect(castLines(names(20)).map((line) => Number(line.split(" ")[1]))).toEqual([14, 12, 10, 8, 7, 5, 3, 1]);
+    expect(castLines(names(9)).map((line) => Number(line.split(" ")[1]))).toEqual([9, 8, 7, 6, 4, 3, 2, 1]);
+    expect(castLines(names(7))).toHaveLength(7);
   });
 
   it("keeps a short cast in reverse order without duplicates", () => {

@@ -2754,6 +2754,23 @@ dialog[open] {
   }
 }
 
+.credits.is-cast[data-total="8"] {
+  gap: 2.4cqh;
+  padding: 4cqh 6cqw;
+}
+
+.credits.is-cast[data-total="8"] .credits-heading {
+  font-size: clamp(11px, min(5cqh, 4cqw), 28px);
+}
+
+.credits.is-cast[data-total="8"] ol {
+  gap: 1.5cqh;
+}
+
+.credits.is-cast[data-total="8"] li {
+  font-size: clamp(10px, min(6.2cqh, 4.2cqw), 28px);
+}
+
 .duel-score {
   align-items: baseline;
 }

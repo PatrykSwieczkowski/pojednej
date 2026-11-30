@@ -1,6 +1,7 @@
-export const LINE_COUNT = 6;
+import { CAST_COUNT } from "../modes";
+
 export const LINE_LIMIT = 160;
-const CAST_POOL = 12;
+const CAST_POOL = 14;
 
 export type CastMember = { name: string; character: string | null };
 
@@ -24,9 +25,9 @@ export function castLines(cast: CastMember[]) {
     .filter((member, index) => cast.findIndex((other) => other.name === member.name) === index)
     .slice(0, CAST_POOL)
     .map(castLine);
-  if (top.length <= LINE_COUNT) return [...top].reverse();
-  const picked = Array.from({ length: LINE_COUNT }, (_, index) =>
-    Math.round(((top.length - 1) * (LINE_COUNT - 1 - index)) / (LINE_COUNT - 1)),
+  if (top.length <= CAST_COUNT) return [...top].reverse();
+  const picked = Array.from({ length: CAST_COUNT }, (_, index) =>
+    Math.round(((top.length - 1) * (CAST_COUNT - 1 - index)) / (CAST_COUNT - 1)),
   );
   return picked.map((position) => top[position]);
 }
