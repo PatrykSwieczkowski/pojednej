@@ -7,7 +7,14 @@ import { SettingsModal } from "./modals/Settings";
 import { SiteHeader } from "./SiteHeader";
 
 vi.mock("convex/react", () => ({ useQuery: () => undefined }));
-vi.mock("@/convex/_generated/api", () => ({ api: { game: { available: "game:available" } } }));
+vi.mock("@/app/movies/higher-lower/actions", () => ({
+  startDuel: async () => ({ ok: false, error: "brak" }),
+  answerDuel: async () => ({ ok: false, error: "brak" }),
+  saveDuelName: async () => ({ ok: false, error: "brak" }),
+}));
+vi.mock("@/convex/_generated/api", () => ({
+  api: { game: { available: "game:available" }, duel: { leaderboard: "duel:leaderboard" } },
+}));
 
 vi.mock("./game/Game", () => ({
   Game: ({ mode, date, archive, onStats }: { mode: string; date: string; archive?: boolean; onStats?: () => void }) => (
@@ -114,7 +121,7 @@ describe("app shell", () => {
   it("renders the higher or lower game in a dark page", async () => {
     window.localStorage.setItem("pojednej:v1:help", JSON.stringify({ seen: true }));
     const { DuelPage } = await import("./AppShell");
-    const { container } = render(<DuelPage pool={[]} />);
+    const { container } = render(<DuelPage />);
     expect(container.firstElementChild).toHaveClass("duel-page");
     expect(screen.getByRole("heading", { name: "Wyżej czy niżej" })).toBeInTheDocument();
   });

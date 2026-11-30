@@ -18,7 +18,7 @@ function sameText(a: string, b: string) {
   return difference === 0;
 }
 
-function assertSecret(secret: string) {
+export function assertSecret(secret: string) {
   const expected = process.env.ADMIN_SECRET;
   if (!expected || expected.length < 16 || !sameText(secret, expected)) {
     throw new ConvexError("Brak dostępu do panelu admina.");

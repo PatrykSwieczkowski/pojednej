@@ -3,6 +3,14 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const duelSlot = v.object({
+  id: v.number(),
+  title: v.string(),
+  poster: v.string(),
+  value: v.number(),
+  label: v.string(),
+});
+
 export const modeValidator = v.union(
   v.literal("movies"),
   v.literal("games"),
@@ -41,6 +49,21 @@ export default defineSchema({
   })
     .index("by_puzzle_player", ["puzzleId", "player"])
     .index("by_counted", ["counted"]),
+
+  duelRuns: defineTable({
+    score: v.number(),
+    used: v.array(v.number()),
+    question: v.string(),
+    current: v.array(duelSlot),
+    over: v.boolean(),
+    named: v.boolean(),
+  }),
+
+  duelScores: defineTable({
+    name: v.string(),
+    score: v.number(),
+    runId: v.id("duelRuns"),
+  }).index("by_score", ["score"]),
 
   puzzleStats: defineTable({
     puzzleId: v.id("puzzles"),

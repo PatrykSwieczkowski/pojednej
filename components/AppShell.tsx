@@ -4,7 +4,6 @@ import { useCallback, useState, type ReactNode } from "react";
 import { dateForNumber, warsawDate } from "@/lib/date";
 import { useMounted } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
-import type { DuelMovie } from "@/lib/duel";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
@@ -97,11 +96,11 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
   );
 }
 
-export function DuelPage({ pool }: { pool: DuelMovie[] }) {
+export function DuelPage() {
   const mounted = useMounted();
   return (
     <Shell mode="movies" className="duel-page">
-      {() => (mounted ? <Duel pool={pool} /> : null)}
+      {() => (mounted ? <Duel /> : null)}
     </Shell>
   );
 }

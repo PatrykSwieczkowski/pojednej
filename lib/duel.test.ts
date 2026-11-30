@@ -129,6 +129,31 @@ describe("questions", () => {
   });
 });
 
+describe("money questions", () => {
+  it("compares profit, return on budget and popularity", () => {
+    const hit = movie(1, 2000, 7, { budget: 20_000_000, revenue: 200_000_000, popularity: 80 });
+    const flop = movie(2, 2000, 7, { budget: 100_000_000, revenue: 60_000_000, popularity: 12.4 });
+    expect(isCorrect("profit", hit, flop)).toBe(true);
+    expect(isCorrect("roi", hit, flop)).toBe(true);
+    expect(isCorrect("popularity", flop, hit)).toBe(false);
+    expect(formatValue("profit", flop)).toBe("-40 mln $");
+    expect(formatValue("roi", hit)).toBe("10,0× budżetu");
+    expect(formatValue("popularity", flop)).toBe("12 pkt");
+    expect(valueOf("profit", movie(3, 2000, 7))).toBeUndefined();
+    expect(farEnough("roi", hit, flop)).toBe(true);
+    expect(
+      toDuelMovie({
+        id: 5,
+        title: "P",
+        release_date: "2001-01-01",
+        vote_average: 6,
+        poster_path: "/p.jpg",
+        popularity: 33.33,
+      })?.popularity,
+    ).toBe(33.3);
+  });
+});
+
 describe("farEnough", () => {
   it("asks only about differences a player can tell", () => {
     expect(farEnough("longer", movie(1, 2000, 7, { runtime: 93 }), movie(2, 2000, 7, { runtime: 91 }))).toBe(false);
@@ -137,6 +162,7 @@ describe("farEnough", () => {
     expect(farEnough("votes", movie(10, 2000, 7), movie(11, 2000, 7))).toBe(false);
     expect(farEnough("revenue", movie(1, 2000, 7, { revenue: 100 }), movie(2, 2000, 7))).toBe(false);
     expect(farEnough("older", movie(1, 2000, 7), movie(2, 2001, 7))).toBe(true);
+    expect(farEnough("votes", movie(1, 2000, 7, { votes: 0 }), movie(2, 2000, 7, { votes: 0 }))).toBe(false);
   });
 });
 
@@ -162,7 +188,7 @@ describe("nextRound", () => {
       asked.add(round!.question);
       previous = round;
     }
-    expect(asked).toEqual(new Set(["older", "newer", "rating", "votes", "longer", "shorter"]));
+    expect(asked).toEqual(new Set(["older", "newer", "rating", "ratingLow", "votes", "votesLow", "longer", "shorter"]));
   });
 
   it("gives up when no pair can be told apart", () => {

@@ -7,43 +7,78 @@ export type DuelMovie = {
   rating: number;
   votes: number;
   poster: string;
+  popularity?: number;
   runtime?: number;
   budget?: number;
   revenue?: number;
 };
 
-type Numeric = "year" | "rating" | "votes" | "runtime" | "budget" | "revenue";
+type Numeric = "year" | "rating" | "votes" | "runtime" | "budget" | "revenue" | "profit" | "roi" | "popularity";
 
-export type DuelQuestion = "older" | "newer" | "rating" | "votes" | "longer" | "shorter" | "revenue" | "budget";
+export type DuelQuestion =
+  | "older"
+  | "newer"
+  | "rating"
+  | "ratingLow"
+  | "votes"
+  | "votesLow"
+  | "longer"
+  | "shorter"
+  | "revenue"
+  | "revenueLow"
+  | "budget"
+  | "budgetLow"
+  | "profit"
+  | "roi"
+  | "popularity";
 
 type QuestionSpec = { text: string; field: Numeric; pick: "higher" | "lower" };
+
+const relative = (share: number) => (a: number, b: number) =>
+  a !== b && Math.abs(a - b) >= share * Math.max(Math.abs(a), Math.abs(b));
 
 const GAP: Record<Numeric, (a: number, b: number) => boolean> = {
   year: (a, b) => a !== b,
   rating: (a, b) => Math.abs(a - b) >= 0.3,
-  votes: (a, b) => Math.abs(a - b) >= 0.15 * Math.max(a, b),
+  votes: relative(0.15),
   runtime: (a, b) => Math.abs(a - b) >= 5,
-  budget: (a, b) => Math.abs(a - b) >= 0.15 * Math.max(a, b),
-  revenue: (a, b) => Math.abs(a - b) >= 0.15 * Math.max(a, b),
+  budget: relative(0.15),
+  revenue: relative(0.15),
+  profit: relative(0.2),
+  roi: (a, b) => Math.abs(a - b) >= 0.5,
+  popularity: relative(0.25),
 };
-
-export function farEnough(question: DuelQuestion, a: DuelMovie, b: DuelMovie) {
-  const field = QUESTIONS[question].field;
-  const first = a[field];
-  const second = b[field];
-  return first !== undefined && second !== undefined && GAP[field](first, second);
-}
 
 export const QUESTIONS: Record<DuelQuestion, QuestionSpec> = {
   older: { text: "Który film jest starszy?", field: "year", pick: "lower" },
   newer: { text: "Który film jest nowszy?", field: "year", pick: "higher" },
   rating: { text: "Który film ma wyższą ocenę widzów?", field: "rating", pick: "higher" },
+  ratingLow: { text: "Który film ma niższą ocenę widzów?", field: "rating", pick: "lower" },
   votes: { text: "Który film oceniło więcej widzów?", field: "votes", pick: "higher" },
+  votesLow: { text: "Który film oceniło mniej widzów?", field: "votes", pick: "lower" },
   longer: { text: "Który film trwa dłużej?", field: "runtime", pick: "higher" },
   shorter: { text: "Który film jest krótszy?", field: "runtime", pick: "lower" },
   revenue: { text: "Który film zarobił więcej w kinach?", field: "revenue", pick: "higher" },
+  revenueLow: { text: "Który film zarobił mniej w kinach?", field: "revenue", pick: "lower" },
   budget: { text: "Który film miał większy budżet?", field: "budget", pick: "higher" },
+  budgetLow: { text: "Który film miał mniejszy budżet?", field: "budget", pick: "lower" },
+  profit: { text: "Który film przyniósł większy zysk?", field: "profit", pick: "higher" },
+  roi: { text: "Który film bardziej zwrócił swój budżet?", field: "roi", pick: "higher" },
+  popularity: { text: "Który film jest dziś popularniejszy?", field: "popularity", pick: "higher" },
 };
+
+function numeric(field: Numeric, movie: DuelMovie) {
+  if (field === "profit") return movie.revenue && movie.budget ? movie.revenue - movie.budget : undefined;
+  if (field === "roi") return movie.revenue && movie.budget ? movie.revenue / movie.budget : undefined;
+  return movie[field];
+}
+
+export function farEnough(question: DuelQuestion, a: DuelMovie, b: DuelMovie) {
+  const field = QUESTIONS[question].field;
+  const first = numeric(field, a);
+  const second = numeric(field, b);
+  return first !== undefined && second !== undefined && GAP[field](first, second);
+}
 
 export const DUEL_QUESTION_KEYS = Object.keys(QUESTIONS) as DuelQuestion[];
 
@@ -56,6 +91,7 @@ type DiscoverResult = {
   release_date?: string;
   vote_average?: number;
   vote_count?: number;
+  popularity?: number;
   poster_path?: string | null;
 };
 
@@ -74,6 +110,9 @@ export function toDuelMovie(result: DiscoverResult): DuelMovie | null {
     rating: Math.round(result.vote_average * 10) / 10,
     votes: Math.max(0, Math.round(result.vote_count ?? 0)),
     poster: imageUrl(result.poster_path, "w780"),
+    ...(typeof result.popularity === "number" && result.popularity > 0
+      ? { popularity: Math.round(result.popularity * 10) / 10 }
+      : {}),
   };
 }
 
@@ -120,21 +159,25 @@ export async function fetchDuelPool(key: string, fetcher: typeof fetch = fetch, 
 }
 
 export function valueOf(question: DuelQuestion, movie: DuelMovie) {
-  return movie[QUESTIONS[question].field];
+  return numeric(QUESTIONS[question].field, movie);
 }
 
 function money(value: number) {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2).replace(".", ",")} mld $`;
-  return `${Math.round(value / 1_000_000)} mln $`;
+  const sign = value < 0 ? "-" : "";
+  const size = Math.abs(value);
+  if (size >= 1_000_000_000) return `${sign}${(size / 1_000_000_000).toFixed(2).replace(".", ",")} mld $`;
+  return `${sign}${Math.round(size / 1_000_000)} mln $`;
 }
 
 export function formatValue(question: DuelQuestion, movie: DuelMovie) {
   const field = QUESTIONS[question].field;
-  const value = movie[field] ?? 0;
+  const value = numeric(field, movie) ?? 0;
   if (field === "year") return String(value);
   if (field === "rating") return `${value.toFixed(1).replace(".", ",")} / 10`;
   if (field === "votes") return `${new Intl.NumberFormat("pl-PL").format(value)} ocen`;
   if (field === "runtime") return `${Math.floor(value / 60)} h ${value % 60} min`;
+  if (field === "roi") return `${value.toFixed(1).replace(".", ",")}× budżetu`;
+  if (field === "popularity") return `${new Intl.NumberFormat("pl-PL").format(Math.round(value))} pkt`;
   return money(value);
 }
 

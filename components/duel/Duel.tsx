@@ -1,93 +1,190 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { QUESTIONS, formatValue, isCorrect, nextRound, type DuelMovie, type DuelRound } from "@/lib/duel";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { answerDuel, saveDuelName, startDuel } from "@/app/movies/higher-lower/actions";
+import { api } from "@/convex/_generated/api";
+import type { PublicRound } from "@/lib/duelGame";
+import { NAME_MAX } from "@/lib/duelName";
 import { loadDuelBest, saveDuelBest } from "@/lib/storage";
+import { Modal } from "../modals/Modal";
 
-type Pick = { index: number; correct: boolean };
+type Pick = { index: number; correct: boolean; values: [string, string] };
 
 export const NEXT_ROUND_MS = 1300;
 
-export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random?: () => number }) {
-  const [seen, setSeen] = useState<number[]>([]);
-  const [round, setRound] = useState<DuelRound | null>(() => nextRound(pool, new Set(), random));
+function Leaderboard({ highlight }: { highlight: string | null }) {
+  const rows = useQuery(api.duel.leaderboard, {});
+  if (rows === undefined) return <p className="duel-board-empty">Wczytuję ranking</p>;
+  if (rows.length === 0)
+    return <p className="duel-board-empty">Ranking jest pusty. Zdobądź punkt i wpisz się pierwszy.</p>;
+  return (
+    <ol className="duel-board">
+      {rows.map((row, index) => (
+        <li key={row.id} className={row.id === highlight ? "is-you" : undefined}>
+          <span className="duel-board-rank tabular">{index + 1}.</span>
+          <span className="duel-board-name">{row.name}</span>
+          <span className="duel-board-score tabular">{row.score}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Duel() {
+  const [runId, setRunId] = useState<string | null>(null);
+  const [round, setRound] = useState<PublicRound | null>(null);
+  const [next, setNext] = useState<PublicRound | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => loadDuelBest());
   const [record, setRecord] = useState(false);
+  const [over, setOver] = useState(false);
+  const [ranked, setRanked] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
   const again = useRef<HTMLButtonElement>(null);
 
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await startDuel();
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setRunId(result.data.runId);
+    setRound(result.data.round);
+    setNext(null);
+    setPick(null);
+    setScore(0);
+    setRecord(false);
+    setOver(false);
+    setRanked(false);
+    setSaved(null);
+    setName("");
+    setNameError(null);
+  };
+
+  const startOnMount = useEffectEvent(() => {
+    void start();
+  });
   useEffect(() => {
-    if (!pick?.correct || !round) return;
+    const id = window.setTimeout(() => startOnMount(), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    if (!pick?.correct || !next) return;
     const timer = setTimeout(() => {
-      const used = [...seen, round.pair[0].id, round.pair[1].id];
-      setSeen(used);
-      setRound(nextRound(pool, new Set(used), random, round.question));
+      setRound(next);
+      setNext(null);
       setPick(null);
     }, NEXT_ROUND_MS);
     return () => clearTimeout(timer);
-  }, [pick, round, seen, pool, random]);
+  }, [pick, next]);
 
   useEffect(() => {
-    if (pick && !pick.correct) again.current?.focus();
-  }, [pick]);
+    if (over && !ranked) again.current?.focus();
+  }, [over, ranked]);
+
+  const choose = async (index: number) => {
+    if (pick || busy || !runId) return;
+    setBusy(true);
+    setError(null);
+    const result = await answerDuel(runId, index);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const { correct, values, score: total, next: upcoming, ranked: inTop } = result.data;
+    setPick({ index, correct, values });
+    setScore(total);
+    if (upcoming) {
+      setNext(upcoming);
+      return;
+    }
+    setOver(true);
+    setRanked(inTop);
+    if (total > best) {
+      setBest(total);
+      setRecord(true);
+      saveDuelBest(total);
+    }
+  };
+
+  const submitName = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!runId || busy) return;
+    setBusy(true);
+    setNameError(null);
+    const result = await saveDuelName(runId, name);
+    setBusy(false);
+    if (!result.ok) {
+      setNameError(result.error);
+      return;
+    }
+    setSaved(result.data);
+    setBoardOpen(true);
+  };
+
+  const head = (
+    <div className="duel-head">
+      <h1 className="duel-title">Wyżej czy niżej</h1>
+      <p className="duel-score">
+        <span>
+          Wynik <b className="tabular">{score}</b>
+        </span>
+        <span>
+          Rekord <b className="tabular">{Math.max(best, score)}</b>
+        </span>
+        <button type="button" onClick={() => setBoardOpen(true)} className="duel-board-open">
+          Ranking
+        </button>
+      </p>
+    </div>
+  );
+
+  const board = (
+    <Modal open={boardOpen} title="Najlepsi gracze" onClose={() => setBoardOpen(false)}>
+      <Leaderboard highlight={saved} />
+    </Modal>
+  );
 
   if (!round) {
     return (
       <div className="duel">
         <div aria-hidden="true" className="duel-scene" />
-        <h1 className="duel-title">Wyżej czy niżej</h1>
-        <p className="duel-empty">Nie udało się wczytać filmów. Spróbuj ponownie za kilka minut.</p>
-        <Link href="/" className="duel-link">
-          Wróć na pulpit
-        </Link>
+        {head}
+        {error ? (
+          <>
+            <p className="duel-empty">{error}</p>
+            <button type="button" onClick={() => void start()} className="duel-again">
+              Spróbuj ponownie
+            </button>
+          </>
+        ) : (
+          <p className="duel-empty" role="status">
+            Losuję filmy
+          </p>
+        )}
+        {board}
       </div>
     );
   }
 
-  const { question, pair } = round;
-
-  const choose = (index: number) => {
-    if (pick) return;
-    const correct = isCorrect(question, pair[index], pair[1 - index]);
-    setPick({ index, correct });
-    if (correct) {
-      setScore(score + 1);
-      return;
-    }
-    if (score > best) {
-      setBest(score);
-      setRecord(true);
-      saveDuelBest(score);
-    }
-  };
-
-  const restart = () => {
-    setSeen([]);
-    setRound(nextRound(pool, new Set(), random));
-    setPick(null);
-    setScore(0);
-    setRecord(false);
-  };
-
-  const over = pick !== null && !pick.correct;
-
   return (
     <div className="duel">
       <div aria-hidden="true" className="duel-scene" />
-      <div className="duel-head">
-        <h1 className="duel-title">Wyżej czy niżej</h1>
-        <p className="duel-score">
-          <span>
-            Wynik <b className="tabular">{score}</b>
-          </span>
-          <span>
-            Rekord <b className="tabular">{Math.max(best, score)}</b>
-          </span>
-        </p>
-      </div>
+      {head}
       {over ? (
         <section className="duel-over" aria-labelledby="duel-over-title">
           <h2 id="duel-over-title" className="duel-over-title">
@@ -97,8 +194,33 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
             Wynik: <b className="tabular">{score}</b>
             {record && <span className="duel-record"> To nowy rekord!</span>}
           </p>
+          {ranked && !saved && (
+            <form onSubmit={submitName} className="duel-name-form">
+              <label htmlFor="duel-name" className="duel-name-label">
+                Jesteś w top 10! Wpisz nick do rankingu
+              </label>
+              <input
+                id="duel-name"
+                value={name}
+                maxLength={NAME_MAX}
+                autoComplete="nickname"
+                autoFocus
+                onChange={(event) => setName(event.target.value)}
+                className="duel-name-input"
+              />
+              <button type="submit" disabled={busy} className="duel-again">
+                Zapisz
+              </button>
+              {nameError && (
+                <p role="alert" className="duel-name-error">
+                  {nameError}
+                </p>
+              )}
+            </form>
+          )}
+          {saved && <p className="duel-record">Twój nick jest w rankingu.</p>}
           <div className="duel-actions">
-            <button ref={again} type="button" onClick={restart} className="duel-again">
+            <button ref={again} type="button" disabled={busy} onClick={() => void start()} className="duel-again">
               Zagraj jeszcze raz
             </button>
             <Link href="/" className="duel-link">
@@ -108,21 +230,29 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
         </section>
       ) : (
         <p className="duel-question" aria-live="polite">
-          {QUESTIONS[question].text}
+          {round.question}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="duel-error">
+          {error}{" "}
+          <button type="button" onClick={() => void start()} className="duel-error-restart">
+            Zacznij nową grę
+          </button>
         </p>
       )}
       <div className="duel-stage">
         <div className="duel-set">
-          {pair.map((movie, index) => {
+          {round.pair.map((movie, index) => {
             const state = !pick ? "" : index === pick.index ? (pick.correct ? "is-right" : "is-wrong") : "is-other";
             return (
               <button
                 key={movie.id}
                 type="button"
                 data-slot={index}
-                onClick={() => choose(index)}
+                onClick={() => void choose(index)}
                 aria-label={movie.title}
-                aria-disabled={pick !== null}
+                aria-disabled={pick !== null || busy}
                 className={`duel-card ${state}`}
               >
                 <span className="duel-poster">
@@ -135,11 +265,11 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
                     sizes="(min-width: 640px) 260px, 40vw"
                   />
                 </span>
-                <span className="duel-value tabular">{pick ? formatValue(question, movie) : "?"}</span>
+                <span className="duel-value tabular">{pick ? pick.values[index] : "?"}</span>
               </button>
             );
           })}
-          {pair.map((movie, index) => (
+          {round.pair.map((movie, index) => (
             <span key={movie.id} aria-hidden="true" data-slot={index} className="duel-name">
               {movie.title}
             </span>
@@ -151,6 +281,7 @@ export function Duel({ pool, random = Math.random }: { pool: DuelMovie[]; random
           )}
         </div>
       </div>
+      {board}
     </div>
   );
 }
