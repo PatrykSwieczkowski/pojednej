@@ -79,11 +79,18 @@ describe("mini games", () => {
     expect(screen.getByRole("link", { name: "Zagraj: Fabuła" })).toHaveAttribute("href", "/movies/plot");
     unmount();
     convex.available = ["movies", "games"];
-    render(<Dashboard />);
-    expect(screen.queryByRole("link", { name: /Obsada/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Obsada" })).toBeInTheDocument();
-    expect(screen.getAllByText("Nowa zagadka już wkrótce")).toHaveLength(2);
+    const second = render(<Dashboard />);
+    expect(screen.getByRole("link", { name: "Zobacz wynik: Obsada" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Fabuła/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Nowa zagadka już wkrótce")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
+    second.unmount();
+    window.localStorage.clear();
+    convex.available = undefined;
+    render(<Dashboard />);
+    expect(screen.queryByRole("link", { name: /Obsada|Fabuła/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Nowa zagadka już wkrótce")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fabuła" })).toBeInTheDocument();
   });
 });
 

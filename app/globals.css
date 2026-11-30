@@ -2771,3 +2771,12 @@ dialog[open] {
 .dash-mini[data-soon] .dash-mini-art {
   filter: grayscale(0.5) brightness(0.8);
 }
+
+.dash-mini[data-soon]:hover .dash-mini-art,
+.dash-mini[data-soon]:focus-within .dash-mini-art {
+  scale: 1;
+}
+
+.dash-mini-cta.is-loading {
+  opacity: 0.45;
+}
