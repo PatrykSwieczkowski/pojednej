@@ -2942,6 +2942,67 @@ dialog[open] {
   opacity: 0.45;
 }
 
+@media (min-width: 1024px) and (max-height: 760px) {
+  .cinema {
+    --top-gap: 48px;
+    --fit-top: var(--screen-top-ratio);
+    --fit-abs: var(--strip-abs);
+    --fit-reserve: var(--bar-reserve);
+  }
+
+  .cinema[data-scene="room"] {
+    --top-gap: 24px;
+    --fit-top: 0.2868;
+    --fit-reserve: calc(var(--bar-reserve) - 36px);
+  }
+
+  .cinema[data-scene="desk"] {
+    --top-gap: 24px;
+    --fit-top: 0.305;
+    --fit-abs: 0.5;
+    --fit-reserve: calc(var(--bar-reserve) - 38px);
+  }
+
+  .cinema-scene,
+  .cinema[data-scene="room"] .cinema-scene,
+  .cinema[data-scene="room"] .cinema-ticket {
+    --scene-fit: calc((100cqh - var(--top-gap) - var(--fit-reserve)) / (var(--fit-abs) - var(--fit-top)));
+    --scene-w: min(max(var(--desktop-scene-min), calc(100cqh * 512 / 448), 100cqw), max(var(--scene-fit), 64cqw));
+    --scene-y: max(
+      calc(100cqh - var(--scene-w) * 0.875),
+      min(
+        calc(var(--top-gap) - var(--scene-w) * var(--fit-top)),
+        calc(100cqh - var(--fit-reserve) - var(--scene-w) * var(--fit-abs))
+      )
+    );
+  }
+
+  .cinema[data-scene="room"] ~ .answer-bar {
+    --room-reserve: 152px;
+    --room-w: min(
+      max(100vw, calc(100dvh * 512 / 448)),
+      max(calc((100dvh - 24px - var(--room-reserve)) / 0.3135), 64vw)
+    );
+    --room-x: clamp(
+      min(0px, calc(100vw - var(--room-w))),
+      calc(50vw - var(--room-w) * 0.5645),
+      max(0px, calc(100vw - var(--room-w)))
+    );
+  }
+
+  .game-hints .cinema[data-scene="room"] ~ .answer-bar {
+    --room-reserve: 196px;
+  }
+
+  .ending-curtain-content {
+    font-size: clamp(11px, min(3.4cqw, calc((100cqh - var(--bar-reserve, 0px) - 52px) / 20)), 21px);
+  }
+
+  .ge-arcade-content {
+    font-size: clamp(12px, min(4.6cqw, calc((100cqh - var(--bar-reserve, 0px) - 52px) / 19)), 27px);
+  }
+}
+
 .duel-kinds {
   display: inline-flex;
   border-radius: 999px;
