@@ -5,10 +5,10 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 
 describe("title catalog", () => {
   it("splits each source into steps that cover the target", () => {
-    expect(catalogSteps("movies")).toBe(25);
-    expect(catalogSteps("games")).toBe(15);
-    expect(CATALOG.movies.target).toBe(5000);
-    expect(CATALOG.games.target).toBe(3000);
+    expect(catalogSteps("movies")).toBe(8);
+    expect(catalogSteps("games")).toBe(8);
+    expect(CATALOG.movies.target).toBe(1500);
+    expect(CATALOG.games.target).toBe(1500);
   });
 
   it("turns a TMDB movie into a title and keeps the original only when it differs", () => {
@@ -51,7 +51,7 @@ describe("title catalog", () => {
     expect(first.titles.map((item) => item.title)).toEqual(Array.from({ length: 10 }, (_, i) => `Film ${i + 1}`));
     expect(first.done).toBe(false);
     expect(fetcher.mock.calls[0][0]).toContain("sort_by=vote_count.desc");
-    expect((await catalogStep("movies", "key", 24, fetcher as unknown as typeof fetch)).done).toBe(true);
+    expect((await catalogStep("movies", "key", 7, fetcher as unknown as typeof fetch)).done).toBe(true);
     expect(await catalogStep("movies", "key", 30, fetcher as unknown as typeof fetch)).toEqual({
       titles: [],
       done: true,
@@ -63,9 +63,9 @@ describe("title catalog", () => {
       url ? json({ results: [{ name: "Portal 2", released: "2011-04-18" }] }) : json({}),
     );
     const load = fetcher as unknown as typeof fetch;
-    const step = await catalogStep("games", "key", 14, load);
+    const step = await catalogStep("games", "key", 7, load);
     expect(step).toMatchObject({ done: true });
-    expect(step.titles).toHaveLength(5);
+    expect(step.titles).toHaveLength(3);
     expect(fetcher.mock.calls[0][0]).toContain("ordering=-added");
     fetcher.mockImplementation(() => json({}));
     expect((await catalogStep("games", "key", 0, load)).titles).toEqual([]);

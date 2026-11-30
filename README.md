@@ -108,7 +108,7 @@ Wskazówki do kadrów:
 
 Podpowiedzi edytujesz w panelu w „Tytuły filmów” i „Tytuły gier”. Tytułu użytego w zagadce nie da się usunąć. Startowa baza jest w `data/*.json` w formacie wierszy `[tytuł polski, tytuł oryginalny, rok, platforma]` (pusty tytuł oryginalny oznacza, że jest taki sam jak polski).
 
-Przycisk „Uzupełnij z TMDB” w „Tytuły filmów” dodaje 5000 najczęściej ocenianych filmów z TMDB (polski i oryginalny tytuł, rok), a „Uzupełnij z RAWG” w „Tytuły gier” 3000 najpopularniejszych gier z RAWG (rok i do trzech platform, bez dodatków i soundtracków). Import idzie porcjami po około 200 tytułów i trwa około pół minuty. Wymaga `TMDB_API_KEY` albo `RAWG_API_KEY`. Tytuł, który już jest w bazie pod polską lub oryginalną nazwą z rokiem różniącym się najwyżej o 1, zostaje pominięty, więc przycisk można bezpiecznie kliknąć ponownie, np. raz na kilka miesięcy, żeby dociągnąć tytuły, które w międzyczasie weszły do czołówki.
+Przycisk „Uzupełnij z TMDB” w „Tytuły filmów” dodaje 1500 najczęściej ocenianych filmów z TMDB (polski i oryginalny tytuł, rok), a „Uzupełnij z RAWG” w „Tytuły gier” 1500 najpopularniejszych gier z RAWG (rok i do trzech platform, bez dodatków i soundtracków). Import idzie porcjami po około 200 tytułów i trwa kilka sekund. Wymaga `TMDB_API_KEY` albo `RAWG_API_KEY`. Tytuł, który już jest w bazie pod polską lub oryginalną nazwą z rokiem różniącym się najwyżej o 1, zostaje pominięty, więc przycisk można bezpiecznie kliknąć ponownie, np. raz na kilka miesięcy, żeby dociągnąć tytuły, które w międzyczasie weszły do czołówki.
 
 ## Polecenia
 

@@ -343,7 +343,7 @@ describe("importCatalog", () => {
       vi.fn(() => Promise.resolve(new Response(JSON.stringify(movies)))),
     );
     mocks.mutation.mockResolvedValue({ added: 1, skipped: 9 });
-    expect(await importCatalog("movies", 24)).toEqual({ ok: true, data: { added: 1, skipped: 9, done: true } });
+    expect(await importCatalog("movies", 7)).toEqual({ ok: true, data: { added: 1, skipped: 9, done: true } });
     expect(mocks.mutation).toHaveBeenCalledWith(
       "admin:importTitles",
       expect.objectContaining({ mode: "movies", titles: expect.arrayContaining([{ title: "Matrix", year: 1999 }]) }),

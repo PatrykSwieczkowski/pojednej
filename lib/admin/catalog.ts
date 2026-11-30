@@ -5,8 +5,8 @@ import type { ImportedTitle } from "./titleList";
 export type CatalogMode = "movies" | "games";
 
 export const CATALOG = {
-  movies: { source: "TMDB", target: 5000, perPage: 20, pagesPerStep: 10 },
-  games: { source: "RAWG", target: 3000, perPage: 40, pagesPerStep: 5 },
+  movies: { source: "TMDB", target: 1500, perPage: 20, pagesPerStep: 10 },
+  games: { source: "RAWG", target: 1500, perPage: 40, pagesPerStep: 5 },
 } as const;
 
 export function catalogSteps(mode: CatalogMode) {
