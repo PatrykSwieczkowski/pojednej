@@ -501,19 +501,45 @@ describe("PuzzleEditor", () => {
   it("keeps edited plot clues when TMDB is asked again", async () => {
     const user = userEvent.setup();
     const { PuzzleEditor } = await import("./PuzzleEditor");
-    const plot = ["Gatunek: akcja", "Lata 90.", "Słowa kluczowe: a", "Słowa kluczowe: b", "Hasło: c", "Opis: d"];
+    const plot = [
+      "Gatunek: akcja. Lata 90.",
+      "Zdanie 1",
+      "Zdanie 2",
+      "Zdanie 3",
+      "Zdanie 4",
+      "Bohaterowie: Neo",
+      "Reżyseria: X",
+    ];
+    const source = { label: "Wikipedia: Matrix", url: "https://pl.wikipedia.org/wiki/Matrix" };
     actions.findStock.mockReturnValue(
-      ok({ title: "Matrix", year: 1999, details: [], clues: {}, poster: null, stills: [], lines: { cast: [], plot } }),
+      ok({
+        title: "Matrix",
+        year: 1999,
+        details: [],
+        clues: {},
+        poster: null,
+        stills: [],
+        lines: { cast: [], plot },
+        source,
+      }),
     );
+    actions.savePuzzle.mockReturnValue(ok("p-new"));
     render(<PuzzleEditor mode="plot" initialDate={addDays(today, 12)} />);
-    expect(await screen.findByText(/Słowa kluczowe przychodzą z TMDB po angielsku/)).toBeInTheDocument();
+    expect(await screen.findByText(/Fabułę bierzemy z polskiej Wikipedii/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Szukaj tytułu odpowiedzi"), "matrix");
     await user.click(screen.getByRole("button", { name: /Matrix/ }));
-    expect(await screen.findByLabelText(/^Wskazówka 6/)).toHaveValue("Opis: d");
+    expect(await screen.findByLabelText(/^Wskazówka 7/)).toHaveValue("Reżyseria: X");
+    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Zdanie 1");
+    expect(screen.getAllByText("(widać na starcie)")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Wikipedia: Matrix" })).toHaveAttribute("href", source.url);
     await user.type(screen.getByLabelText(/^Wskazówka 2/), " i więcej");
     await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
     await waitFor(() => expect(actions.findStock).toHaveBeenCalledTimes(2));
-    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Lata 90. i więcej");
+    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Zdanie 1 i więcej");
+    await user.click(screen.getAllByRole("button", { name: /^Zapisz/ })[0]);
+    await waitFor(() =>
+      expect(actions.savePuzzle).toHaveBeenCalledWith(expect.objectContaining({ mode: "plot", source })),
+    );
   });
 
   it("imports a pasted list of titles", async () => {

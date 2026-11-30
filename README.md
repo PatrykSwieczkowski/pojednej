@@ -13,7 +13,7 @@ Codzienna gra w zgadywanie filmu po jednym kadrze i gry wideo po zrzucie ekranu.
 
 Strona główna (`/`) to pulpit z dzisiejszymi zagadkami wszystkich trybów. Tryby: Filmy (`/movies`), Obsada (`/movies/cast`), Fabuła (`/movies/plot`), Gry (`/games`) i Muzyka (`/music`). Archiwum każdego trybu jest pod `/archive/<tryb>`, np. `/archive/cast`. Panel admina: `/admin`.
 
-Obsada i Fabuła zgadują tytuł z tej samej bazy filmów co Filmy. W Obsadzie na ekranie kina przewijają się napisy końcowe: rola po lewej, aktor po prawej, od epizodów do gwiazdy (linijka w formacie „Aktor jako Postać”). Zagadka ma 8 aktorów: na start widać trzech, każda próba odsłania kolejnego. Fabuła ma własną scenę z biurkiem scenarzysty (`public/cinema/desk.png`, PixelLab): wskazówki od ogółu do szczegółu pojawiają się na kartce w maszynie do pisania, a próby na pikselowej fiszce (`public/cinema/card.png`). Każdy tryb ma własny kolor akcentu (Kadry bursztynowy, Obsada koralowy, Fabuła miętowy). Na pulpicie są osobnymi kartami w sekcji „Więcej gier z filmami” (obok „Wyżej czy niżej”) i są widoczne zawsze; gdy na dany dzień nie ma zagadki, karta pokazuje „Nowa zagadka już wkrótce” zamiast przycisku. W Fabule pole odpowiedzi wygląda jak kartka z maszyny do pisania z okrągłymi klawiszami.
+Obsada i Fabuła zgadują tytuł z tej samej bazy filmów co Filmy. W Obsadzie na ekranie kina przewijają się napisy końcowe: rola po lewej, aktor po prawej, od epizodów do gwiazdy (linijka w formacie „Aktor jako Postać”). Zagadka ma 8 aktorów: na start widać trzech, każda próba odsłania kolejnego. Fabuła ma 7 wskazówek, z czego dwie widać od startu: metryczkę (gatunek, dekada, kraj), cztery fragmenty streszczenia z polskiej Wikipedii (sekcja „Fabuła” artykułu znalezionego przez Wikidata z TMDB, a gdy go brak, opis z TMDB), bohaterów i reżysera. Tytuł, imiona i nazwy własne w streszczeniu są zakryte jako ___, a po grze panel wyniku podaje źródło i licencję CC BY-SA (pole `source` zagadki). Starsze zagadki z 6 wskazówkami działają po staremu. Fabuła ma własną scenę z biurkiem scenarzysty (`public/cinema/desk.png`, PixelLab): wskazówki od ogółu do szczegółu pojawiają się na kartce w maszynie do pisania, a próby na pikselowej fiszce (`public/cinema/card.png`). Każdy tryb ma własny kolor akcentu (Kadry bursztynowy, Obsada koralowy, Fabuła miętowy). Na pulpicie są osobnymi kartami w sekcji „Więcej gier z filmami” (obok „Wyżej czy niżej”) i są widoczne zawsze; gdy na dany dzień nie ma zagadki, karta pokazuje „Nowa zagadka już wkrótce” zamiast przycisku. W Fabule pole odpowiedzi wygląda jak kartka z maszyny do pisania z okrągłymi klawiszami.
 
 ## Stack
 
@@ -94,7 +94,7 @@ Panel jest pod `/admin` i chroni go hasło `ADMIN_PASSWORD`. Po zalogowaniu prze
 5. Opcjonalnie dodaj plakat albo okładkę, którą gracze zobaczą po zakończeniu gry.
 6. Zapisz. Zagadka pojawi się o północy czasu polskiego w wybranym dniu.
 
-W Obsadzie i Fabule zamiast kadrów wpisujesz 6 linijek. Po wybraniu filmu panel sam wczytuje je z TMDB (razem z plakatem i podpowiedziami), a przycisk „Wczytaj z TMDB” robi to ponownie bez nadpisywania Twoich poprawek. Słowa kluczowe przychodzą po angielsku, więc przetłumacz je przed zapisem.
+W Obsadzie wpisujesz 8 linijek, a w Fabule 7. Po wybraniu filmu panel sam wczytuje je z TMDB i Wikipedii (razem z plakatem i podpowiedziami), a przycisk „Wczytaj z TMDB” robi to ponownie bez nadpisywania Twoich poprawek. Sprawdź, czy zdania streszczenia są zrozumiałe i nie zdradzają tytułu.
 
 Wskazówki do kadrów:
 

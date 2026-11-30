@@ -124,14 +124,20 @@ export const MODES: Record<Mode, ModeCopy> = {
 };
 
 export const CAST_COUNT = 8;
-const CAST_START = 3;
+export const PLOT_COUNT = 7;
+
+const LINE_SETUP: Partial<Record<Mode, { count: number; start: number }>> = {
+  cast: { count: CAST_COUNT, start: 3 },
+  plot: { count: PLOT_COUNT, start: 2 },
+};
 
 export function lineCount(mode: Mode) {
-  return mode === "cast" ? CAST_COUNT : MAX_ATTEMPTS;
+  return LINE_SETUP[mode]?.count ?? MAX_ATTEMPTS;
 }
 
 export function startLines(mode: Mode, total = lineCount(mode)) {
-  return mode === "cast" && total >= CAST_COUNT ? CAST_START : 1;
+  const setup = LINE_SETUP[mode];
+  return setup && total >= setup.count ? setup.start : 1;
 }
 
 export function shownLines(mode: Mode, revealed: number, total = lineCount(mode)) {

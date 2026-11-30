@@ -102,6 +102,17 @@ describe("ResultPanel", () => {
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
     expect(writeText).toHaveBeenCalledWith("pojednej.com 🎮 #3");
     expect(screen.getByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "CC BY-SA" })).not.toBeInTheDocument();
+  });
+
+  it("credits Wikipedia for a plot summary", () => {
+    const source = { label: "Wikipedia: Matrix", url: "https://pl.wikipedia.org/wiki/Matrix" };
+    render(<ResultPanel result={{ ...result, source }} status="lost" attemptsUsed={6} share="x" others={null} />);
+    expect(screen.getByRole("link", { name: "Wikipedia: Matrix" })).toHaveAttribute("href", source.url);
+    expect(screen.getByRole("link", { name: "CC BY-SA" })).toHaveAttribute(
+      "href",
+      "https://creativecommons.org/licenses/by-sa/4.0/deed.pl",
+    );
   });
 
   it("keeps working when the clipboard is blocked and while the answer loads", async () => {

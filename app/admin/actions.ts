@@ -109,6 +109,7 @@ export type PuzzleInput = {
   lines?: string[];
   clues?: Record<string, string>;
   poster?: string;
+  source?: { label: string; url: string };
 };
 
 export async function savePuzzle(input: PuzzleInput) {
@@ -123,6 +124,7 @@ export async function savePuzzle(input: PuzzleInput) {
       lines: input.lines,
       clues: input.clues,
       poster: input.poster as Id<"_storage"> | undefined,
+      source: input.source,
     }),
   );
 }

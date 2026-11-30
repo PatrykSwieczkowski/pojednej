@@ -35,7 +35,7 @@ const COPY: Record<Preview, { accent: string; glow: string; show: string; headli
     glow: "rgba(255,181,71,0.55)",
     show: "Fabuła",
     headline: "Zgadnij film po fabule",
-    line: "6 wskazówek od ogółu do szczegółu, nowa fabuła o północy",
+    line: "7 wskazówek od ogółu do szczegółu, nowa fabuła o północy",
   },
   games: {
     accent: "#4fd6de",

@@ -2413,7 +2413,8 @@ dialog[open] {
 }
 
 .credits.is-plot[data-count="5"] li,
-.credits.is-plot[data-count="6"] li {
+.credits.is-plot[data-count="6"] li,
+.credits.is-plot[data-count="7"] li {
   font-size: clamp(11px, min(4.6cqh, 4.4cqw), 19px);
 }
 

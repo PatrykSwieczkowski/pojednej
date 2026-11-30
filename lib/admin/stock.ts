@@ -12,6 +12,7 @@ export type StockMatch = {
   poster: string | null;
   stills: StockImage[];
   lines?: { cast: string[]; plot: string[] };
+  source?: { label: string; url: string };
 };
 
 export type StockQuery = { title: string; originalTitle?: string; year?: number };

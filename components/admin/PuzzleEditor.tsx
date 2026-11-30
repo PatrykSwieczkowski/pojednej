@@ -58,7 +58,7 @@ const LINE_COPY: Partial<Record<Mode, { section: string; item: string; descripti
     item: "Wskazówka",
     header: "Wybierz film i datę. Wskazówki o fabule ułożymy z TMDB, od ogółu do szczegółu.",
     description:
-      "Od ogółu do szczegółu: gatunek, dekada, słowa kluczowe, hasło i opis. Słowa kluczowe przychodzą z TMDB po angielsku, przetłumacz je przed zapisem. Tytuł w opisie zastępujemy znakami ___.",
+      "7 wskazówek od ogółu do szczegółu. Na starcie widać gatunek z dekadą i pierwszy fragment fabuły, każda próba odsłania kolejną. Fabułę bierzemy z polskiej Wikipedii (albo z opisu TMDB, gdy jej brak), a tytuł, imiona i nazwy własne zastępujemy znakami ___. Sprawdź, czy zdania są zrozumiałe i nie zdradzają za dużo.",
   },
 };
 
@@ -95,6 +95,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const movieLines = mode === "cast" || mode === "plot";
   const [poster, setPoster] = useState<StoredImage | null>(null);
   const [autoLines, setAutoLines] = useState<string[]>([]);
+  const [source, setSource] = useState<{ label: string; url: string } | null>(null);
   const [linesState, setLinesState] = useState<"idle" | "loading">("idle");
   const [linesNote, setLinesNote] = useState<string | null>(null);
   const [stockRun, setStockRun] = useState(0);
@@ -121,6 +122,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
         setLines(Array.from({ length: lineCount(mode) }, (_, index) => puzzle.lines[index] ?? ""));
         setClues(puzzle.clues ?? {});
         setPoster(puzzle.poster);
+        setSource(puzzle.source);
       }
       setLoaded(true);
     });
@@ -278,11 +280,11 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     }
     fillClues(found.clues);
     const fresh = (found.lines?.[mode as "cast" | "plot"] ?? []).slice(0, lineTotal);
-    setLines((current) => {
-      const keep = current.some((line, index) => line.trim() && line !== autoLines[index]);
-      if (keep) return current;
-      return Array.from({ length: lineTotal }, (_, index) => fresh[index] ?? "");
-    });
+    const keep = lines.some((line, index) => line.trim() && line !== autoLines[index]);
+    if (!keep) {
+      setLines(Array.from({ length: lineTotal }, (_, index) => fresh[index] ?? ""));
+      setSource(found.source ?? null);
+    }
     setAutoLines(fresh);
     setLinesNote(
       fresh.length < lineTotal
@@ -313,6 +315,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       lines: lineMode ? lines.map((line) => line.trim()) : undefined,
       clues,
       poster: poster?.id,
+      source: mode === "plot" && source ? source : undefined,
     });
     setSaving(false);
     if (!result.ok) {
@@ -462,6 +465,15 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
             }
           >
             {linesNote && <p className="mb-3 text-sm text-muted-foreground">{linesNote}</p>}
+            {mode === "plot" && source && (
+              <p className="mb-3 text-sm text-muted-foreground">
+                Źródło fabuły:{" "}
+                <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                  {source.label}
+                </a>{" "}
+                (podpis pokaże się graczom po zakończeniu gry)
+              </p>
+            )}
             <ol className="space-y-3">
               {lines.map((line, index) => (
                 <li key={index} className="space-y-1.5">
