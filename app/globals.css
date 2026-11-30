@@ -2765,3 +2765,30 @@ dialog[open] {
 .duel-poster img {
   pointer-events: none;
 }
+
+.dash-mini-soon {
+  flex: none;
+  max-width: 8.5rem;
+  border-radius: 12px;
+  background: rgb(10 5 8 / 0.7);
+  padding: 0.4rem 0.75rem;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.dash-mini[data-soon] .dash-mini-art {
+  filter: grayscale(0.5) brightness(0.8);
+}
+
+.dash-mini[data-soon]:hover .dash-mini-art,
+.dash-mini[data-soon]:focus-within .dash-mini-art {
+  scale: 1;
+}
+
+.dash-mini-cta.is-loading {
+  opacity: 0.45;
+}
