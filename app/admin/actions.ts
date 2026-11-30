@@ -1,5 +1,6 @@
 "use server";
 
+import { catalogStep, type CatalogMode } from "@/lib/admin/catalog";
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
 import { combineGameSources } from "@/lib/admin/games";
@@ -162,6 +163,22 @@ export async function deleteTitle(id: string) {
 
 export async function importTitles(mode: TitleMode, titles: ImportedTitle[]) {
   return run((secret, client) => client.mutation(api.admin.importTitles, { secret, mode, titles }));
+}
+
+export async function importCatalog(mode: CatalogMode, step: number) {
+  return run(async (secret, client) => {
+    const key = (mode === "movies" ? process.env.TMDB_API_KEY : process.env.RAWG_API_KEY)?.trim();
+    if (!key) throw new ConvexError(mode === "movies" ? "Brak klucza TMDB_API_KEY." : "Brak klucza RAWG_API_KEY.");
+    let found: Awaited<ReturnType<typeof catalogStep>>;
+    try {
+      found = await catalogStep(mode, key, step);
+    } catch (error) {
+      const message = error instanceof Error && /^(TMDB|RAWG)/.test(error.message) ? error.message : null;
+      throw new ConvexError(message ?? "Nie udało się pobrać listy z zewnętrznej bazy. Spróbuj ponownie.");
+    }
+    const saved = await client.mutation(api.admin.importTitles, { secret, mode, titles: found.titles });
+    return { ...saved, done: found.done };
+  });
 }
 
 export async function findStock(mode: Mode, query: StockQuery): Promise<Result<StockMatch | null>> {

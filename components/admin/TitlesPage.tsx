@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useLoader } from "@/lib/admin/useLoader";
 import { normalize, type TitleMode } from "@/lib/search";
 import { ConfirmAction, EmptyState, LoadingRows, PageHeader, StatusMessage } from "./AdminUi";
+import { CatalogImport } from "./CatalogImport";
 import { ImportDialog } from "./ImportDialog";
 import { TitleDialog } from "./TitleDialog";
 
@@ -41,6 +42,19 @@ export function TitlesPage({ mode }: { mode: TitleMode }) {
         description="Baza podpowiedzi dla graczy. Każda zagadka musi wskazywać tytuł z tej listy."
         actions={
           <div className="flex flex-wrap gap-2">
+            {mode !== "music" && (
+              <CatalogImport
+                mode={mode}
+                onDone={(text) => {
+                  setMessage({ kind: "success", text });
+                  reload();
+                }}
+                onError={(text) => {
+                  setMessage({ kind: "error", text });
+                  reload();
+                }}
+              />
+            )}
             <ImportDialog
               mode={mode}
               onImported={(text) => {
