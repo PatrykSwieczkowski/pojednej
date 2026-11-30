@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { PLOT_MODEL, STORY_COUNT, cleanClues, writePlotClues } from "./plotWriter";
+import { STORY_COUNT } from "./plotPrompt";
+import { PLOT_MODEL, writePlotClues } from "./plotWriter";
 
 const draft = {
   title: "Matrix",
@@ -21,20 +22,6 @@ const clues = [
   "Okazuje się, że ludzie żyją w świecie stworzonym przez maszyny.",
   "Bohater uczy się zatrzymywać kule w locie.",
 ];
-
-describe("cleanClues", () => {
-  it("trims the text, drops broken clues and covers names that slipped through", () => {
-    expect(
-      cleanClues(
-        ["  Morfeusz   spotyka Neo w hotelu.  ", "Za krótko", "Haker z Matrixa ucieka agentom."],
-        ["Matrix", "Morpheus", "Neo"],
-      ),
-    ).toEqual(["Morfeusz spotyka Neo w hotelu.", "Haker z ___ ucieka agentom."]);
-    expect(cleanClues(["Bohater Morpheusa i Morpheus walczą razem z resztą."], ["Morpheus"])).toEqual([
-      "Bohater ___ i ___ walczą razem z resztą.",
-    ]);
-  });
-});
 
 describe("writePlotClues", () => {
   it("asks Claude for simple clues with structured output and a refusal fallback", async () => {

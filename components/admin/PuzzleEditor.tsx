@@ -20,9 +20,11 @@ import { useLoader } from "@/lib/admin/useLoader";
 import { addDays, formatPolishDate, isIsoDate, puzzleNumber, warsawDate } from "@/lib/date";
 import { hasStock } from "@/lib/admin/stock";
 import { CLUE_LIMIT, HINTS, clueFields } from "@/lib/hints";
-import { MODES, lineCount, startLines, titleMode } from "@/lib/modes";
+import { MODES, PLOT_COUNT, lineCount, startLines, titleMode } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
+import type { PlotDraft } from "@/lib/admin/plotPrompt";
 import { ConfirmAction, LoadingRows, PageHeader, Section, StatusMessage } from "./AdminUi";
+import { ClaudeClues } from "./ClaudeClues";
 import { ImageSlot, type StoredImage } from "./ImageSlot";
 import { PuzzleStatus } from "./PuzzleList";
 import { TitlePicker } from "./TitlePicker";
@@ -96,6 +98,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
   const [poster, setPoster] = useState<StoredImage | null>(null);
   const [autoLines, setAutoLines] = useState<string[]>([]);
   const [source, setSource] = useState<{ label: string; url: string } | null>(null);
+  const [draft, setDraft] = useState<PlotDraft | null>(null);
   const [linesState, setLinesState] = useState<"idle" | "loading">("idle");
   const [linesNote, setLinesNote] = useState<string | null>(null);
   const [stockRun, setStockRun] = useState(0);
@@ -279,6 +282,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
       return;
     }
     fillClues(found.clues);
+    setDraft(found.plot ?? null);
     const fresh = (found.lines?.[mode as "cast" | "plot"] ?? []).slice(0, lineTotal);
     const keep = lines.some((line, index) => line.trim() && line !== autoLines[index]);
     if (!keep) {
@@ -475,6 +479,16 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
                 </a>{" "}
                 (podpis pokaże się graczom po zakończeniu gry)
               </p>
+            )}
+            {mode === "plot" && draft && lineTotal >= PLOT_COUNT && (
+              <ClaudeClues
+                draft={draft}
+                onInsert={(clues) =>
+                  setLines((current) =>
+                    current.map((line, index) => (index >= 1 && index <= clues.length ? clues[index - 1] : line)),
+                  )
+                }
+              />
             )}
             <ol className="space-y-3">
               {lines.map((line, index) => (

@@ -66,7 +66,7 @@ export function hideTitle(text: string, titles: string[]) {
 
 const ABBREVIATION =
   /(?:^|[\s(„"])(?:\p{Lu}|m\.in|np|dr|św|tzw|ok|gen|prof|ks|mjr|płk|kpt|por|sierż|hr|im|ur|zm|tj|wg)\.$/iu;
-const EDITORIAL = /^(źródło|opis|fabuła|streszczenie)\b/i;
+const EDITORIAL = /^(?:źródło|opis|fabuła|streszczenie|film (?:został|powstał|jest adaptacją|oparty))(?=[\s,.:;]|$)/iu;
 const WORD = /\p{L}[\p{L}\p{M}’'-]*/gu;
 const STORY_LINES = 4;
 const STORY_SPAN = 0.8;

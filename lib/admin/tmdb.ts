@@ -1,4 +1,5 @@
-import { castLines, plotLines, type CastMember } from "./movieLines";
+import { castLines, heroNames, plotLines, type CastMember } from "./movieLines";
+import type { PlotDraft } from "./plotPrompt";
 import { STILL_LIMIT, type StockMatch } from "./stock";
 import { findWikiPlot, type WikiPlot } from "./wikipedia";
 
@@ -141,6 +142,18 @@ export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher
   return { ...movie, story: await findWikiPlot(movie.wikidataId, fetcher) };
 }
 
+export function plotDraft(movie: TmdbMovie): PlotDraft | null {
+  const story = movie.story?.text ?? movie.overview;
+  if (!story) return null;
+  return {
+    title: movie.title,
+    originalTitle: movie.originalTitle,
+    year: movie.year,
+    heroes: heroNames(movie.cast),
+    story,
+  };
+}
+
 export function movieToStock(movie: TmdbMovie, rewrite: string[] | null = null): StockMatch {
   const clues: Record<string, string> = {};
   if (movie.studio) clues.studio = movie.studio;
@@ -154,6 +167,7 @@ export function movieToStock(movie: TmdbMovie, rewrite: string[] | null = null):
     stills: movie.stills.map((path) => ({ thumb: imageUrl(path, "w300"), full: imageUrl(path, "w1280") })),
     lines: { cast: castLines(movie.cast), plot: plotLines({ ...movie, story: movie.story?.text, clues: rewrite }) },
     rewritten: Boolean(rewrite?.length),
+    plot: plotDraft(movie) ?? undefined,
     source: movie.story?.source,
   };
 }

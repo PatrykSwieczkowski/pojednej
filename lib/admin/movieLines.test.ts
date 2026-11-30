@@ -71,7 +71,7 @@ describe("story from a plot summary", () => {
   it("splits sentences without breaking abbreviations, initials and editor notes", () => {
     expect(
       sentences(
-        "Źródło na podstawie scenariusza. Thomas A. Anderson (Keanu Reeves) jest m.in. hakerem[1]. Spotyka dr. Smitha. Koniec!",
+        "Źródło na podstawie scenariusza. Film został zrealizowany na podstawie powieści. Thomas A. Anderson (Keanu Reeves) jest m.in. hakerem[1]. Spotyka dr. Smitha. Koniec!",
       ),
     ).toEqual(["Thomas A. Anderson jest m.in. hakerem.", "Spotyka dr. Smitha.", "Koniec!"]);
   });

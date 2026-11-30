@@ -522,6 +522,7 @@ describe("PuzzleEditor", () => {
         lines: { cast: [], plot },
         source,
         rewritten: true,
+        plot: { title: "Matrix", originalTitle: null, year: 1999, heroes: ["Neo"], story: "Haker odkrywa prawdę." },
       }),
     );
     actions.savePuzzle.mockReturnValue(ok("p-new"));
@@ -534,10 +535,19 @@ describe("PuzzleEditor", () => {
     expect(screen.getAllByText("(widać na starcie)")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Wikipedia: Matrix" })).toHaveAttribute("href", source.url);
     expect(screen.getByText(/fabułę prostym językiem przepisał Claude/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kopiuj polecenie dla Claude" })).toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText("Odpowiedź Claude"),
+      "Pierwsza prosta wskazówka.{enter}Druga prosta wskazówka.{enter}Trzecia prosta wskazówka.{enter}Czwarta prosta wskazówka.",
+    );
+    await user.click(screen.getByRole("button", { name: "Wstaw wskazówki" }));
+    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Pierwsza prosta wskazówka.");
+    expect(screen.getByLabelText(/^Wskazówka 5/)).toHaveValue("Czwarta prosta wskazówka.");
+    expect(screen.getByLabelText(/^Wskazówka 6/)).toHaveValue("Bohaterowie: Neo");
     await user.type(screen.getByLabelText(/^Wskazówka 2/), " i więcej");
     await user.click(screen.getByRole("button", { name: "Wczytaj z TMDB" }));
     await waitFor(() => expect(actions.findStock).toHaveBeenCalledTimes(2));
-    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Zdanie 1 i więcej");
+    expect(screen.getByLabelText(/^Wskazówka 2/)).toHaveValue("Pierwsza prosta wskazówka. i więcej");
     await user.click(screen.getAllByRole("button", { name: /^Zapisz/ })[0]);
     await waitFor(() =>
       expect(actions.savePuzzle).toHaveBeenCalledWith(expect.objectContaining({ mode: "plot", source })),
