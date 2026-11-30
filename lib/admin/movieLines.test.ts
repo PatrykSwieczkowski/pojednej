@@ -11,6 +11,7 @@ import {
   properNames,
   sentences,
   shorten,
+  simplify,
   storyLines,
 } from "./movieLines";
 
@@ -104,6 +105,18 @@ describe("story from a plot summary", () => {
     expect(storyLines("Pierwsze dość długie zdanie o bohaterze, który ratuje świat.", [])).toEqual([
       "Pierwsze dość długie zdanie o bohaterze, który ratuje świat.",
     ]);
+  });
+});
+
+describe("simplify", () => {
+  it("keeps short sentences and cuts long ones before a side clause", () => {
+    expect(simplify("Haker odkrywa prawdę o świecie.")).toBe("Haker odkrywa prawdę o świecie.");
+    const long =
+      "Programista prowadzi podwójne życie i nocami włamuje się do sieci jako haker, który szuka odpowiedzi na pytanie o naturę rzeczywistości.";
+    expect(simplify(long)).toBe("Programista prowadzi podwójne życie i nocami włamuje się do sieci jako haker.");
+    const flat = `${"słowo ".repeat(30)}koniec`;
+    expect(simplify(flat).endsWith("...")).toBe(true);
+    expect(simplify(flat).length).toBeLessThanOrEqual(110);
   });
 });
 

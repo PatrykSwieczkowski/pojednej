@@ -72,6 +72,10 @@ const STORY_LINES = 4;
 const STORY_SPAN = 0.8;
 const STORY_MIN = 40;
 const STORY_REACH = 2;
+const STORY_LIMIT = 110;
+const HARD_WORD = 12;
+const CLAUSE =
+  /,\s(?=(?:który|która|które|którego|której|których|którym|którzy|a|ale|lecz|gdzie|gdy|kiedy|ponieważ|gdyż|aby|by|co|natomiast|jednak|przez co|dzięki czemu|w wyniku)\s)|\s[–—-]\s|;\s/giu;
 const LOOSE_START = /^(on|ona|ono|oni|one|ich|jego|jej|tam|ten|ta|to|tego|jednak|wtedy|potem|następnie|w końcu)\b/iu;
 const HERO = /^\p{Lu}[^']*$/u;
 
@@ -122,29 +126,40 @@ export function blanks(text: string) {
   return text.match(/___/g)?.length ?? 0;
 }
 
+export function simplify(sentence: string) {
+  if (sentence.length <= STORY_LIMIT) return sentence;
+  let cut = -1;
+  for (const match of sentence.matchAll(CLAUSE)) {
+    if (match.index >= STORY_MIN && match.index < STORY_LIMIT) cut = match.index;
+  }
+  if (cut < 0) return shorten(sentence, STORY_LIMIT);
+  return `${sentence.slice(0, cut).replace(/[\s,;:–—-]+$/u, "")}.`;
+}
+
 function cost(sentence: string) {
-  const words = sentence.split(/\s+/).length;
+  const words = sentence.split(/\s+/);
   const hidden = blanks(sentence);
-  const tooLong = Math.max(0, sentence.length - LINE_LIMIT) / 20;
   const loose = LOOSE_START.test(sentence) ? 1.5 : 0;
-  const crowded = hidden > 3 || hidden * 5 > words ? 2 * hidden : hidden / 2;
-  const content = Math.min(sentence.length, LINE_LIMIT) / 60;
-  return crowded + tooLong + loose - content;
+  const crowded = hidden > 3 || hidden * 5 > words.length ? 2 * hidden : hidden / 2;
+  const hard = words.filter((word) => word.replace(/[^\p{L}]/gu, "").length > HARD_WORD).length * 0.6;
+  const cut = sentence.endsWith("...") ? 1.5 : 0;
+  const content = Math.min(sentence.length, STORY_LIMIT) / 70;
+  return crowded + loose + hard + cut - content;
 }
 
 export function storyLines(text: string, hide: string[], count = STORY_LINES) {
   const list = sentences(text);
   const stems = properNames(list, hide);
   const usable = list
-    .map((sentence) => hideTitle(hideNames(sentence, stems), hide))
+    .map((sentence) => simplify(hideTitle(hideNames(sentence, stems), hide)))
     .filter((sentence) => sentence.replace(/___/g, "").trim().length >= STORY_MIN);
-  if (usable.length <= count) return usable.map((sentence) => shorten(sentence));
+  if (usable.length <= count) return usable;
   const span = Math.max(count, Math.round(usable.length * STORY_SPAN));
   const targets = Array.from({ length: count }, (_, index) => Math.round(((span - 1) * index) / (count - 1)));
   const picked: number[] = [];
   targets.forEach((target, index) => {
     const low = Math.max(index === 0 ? 0 : target - STORY_REACH, (picked.at(-1) ?? -1) + 1);
-    const reach = index === 0 && blanks(usable[0]) <= 3 ? 0 : STORY_REACH;
+    const reach = index === 0 && blanks(usable[0]) <= 3 ? (usable[0].endsWith("...") ? 1 : 0) : STORY_REACH;
     const high = Math.min(usable.length - (count - index), target + reach);
     let best = low;
     for (let candidate = low; candidate <= high; candidate++) {
@@ -152,7 +167,7 @@ export function storyLines(text: string, hide: string[], count = STORY_LINES) {
     }
     picked.push(best);
   });
-  return picked.map((position) => shorten(usable[position]));
+  return picked.map((position) => usable[position]);
 }
 
 export type PlotSource = {

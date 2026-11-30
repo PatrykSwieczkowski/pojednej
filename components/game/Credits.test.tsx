@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Credits } from "./Credits";
 
 describe("Credits", () => {
@@ -35,5 +35,67 @@ describe("Credits", () => {
     expect(container.querySelector("figure")!.scrollTop).toBe(500);
     delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
     delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+  });
+});
+
+describe("Credits fitting", () => {
+  function fakeLayout(height: (fit: number) => number, client = 300) {
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return height(Number(this.style.getPropertyValue("--fit") || 1));
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => client });
+  }
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+    delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+    vi.unstubAllGlobals();
+  });
+
+  it("shrinks the text until every clue fits on the page", () => {
+    fakeLayout((fit) => Math.round(400 * fit));
+    const { container } = render(<Credits kind="plot" lines={["A", "B", "C"]} revealed={3} total={7} />);
+    const figure = container.querySelector("figure")!;
+    expect(figure.style.getPropertyValue("--fit")).toBe("0.75");
+    expect(figure.scrollTop).toBe(0);
+  });
+
+  it("stops shrinking when it does not help and fits again on resize", async () => {
+    let callback: () => void = () => {};
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(next: () => void) {
+          callback = next;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    let height = () => 500;
+    fakeLayout((fit) => height() * (fit > 0 ? 1 : 1));
+    const { container, unmount } = render(<Credits kind="plot" lines={["A"]} revealed={1} total={7} />);
+    const figure = container.querySelector("figure")!;
+    expect(figure.style.getPropertyValue("--fit")).toBe("1");
+    expect(observe).toHaveBeenCalledTimes(1);
+    height = () => 200;
+    callback();
+    expect(figure.style.getPropertyValue("--fit")).toBe("1");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    unmount();
+    callback();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("works without ResizeObserver and font loading", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    fakeLayout(() => 100);
+    const { unmount } = render(<Credits kind="cast" lines={["A"]} revealed={1} />);
+    unmount();
   });
 });
