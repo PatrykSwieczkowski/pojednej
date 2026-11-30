@@ -26,8 +26,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function finishedRun(t: ReturnType<typeof convexTest>, score: number) {
-  const id = (await t.mutation(api.duel.createRun, { secret, ...state })) as Id<"duelRuns">;
+async function finishedRun(t: ReturnType<typeof convexTest>, score: number, kind: "live" | "animated" = "live") {
+  const id = (await t.mutation(api.duel.createRun, { secret, kind, ...state })) as Id<"duelRuns">;
   await t.mutation(api.duel.saveRun, { secret, id, ...expected, ...state, score, over: true });
   return id;
 }
@@ -35,7 +35,7 @@ async function finishedRun(t: ReturnType<typeof convexTest>, score: number) {
 describe("duel runs", () => {
   it("keeps the run on the server behind the secret", async () => {
     const t = convexTest(schema, modules);
-    const id = (await t.mutation(api.duel.createRun, { secret, ...state })) as Id<"duelRuns">;
+    const id = (await t.mutation(api.duel.createRun, { secret, kind: "live", ...state })) as Id<"duelRuns">;
     expect(await t.query(api.duel.getRun, { secret, id })).toMatchObject({ score: 0, over: false, named: false });
     expect(await t.query(api.duel.getRun, { secret, id: "zly-numer" })).toBeNull();
     await expect(t.query(api.duel.getRun, { secret: "zle-haslo-do-panelu", id })).rejects.toThrow("Brak dostępu");
@@ -48,7 +48,7 @@ describe("duel runs", () => {
 
   it("saves a top 10 score once with a clean name and lists the best scores", async () => {
     const t = convexTest(schema, modules);
-    const playing = (await t.mutation(api.duel.createRun, { secret, ...state })) as Id<"duelRuns">;
+    const playing = (await t.mutation(api.duel.createRun, { secret, kind: "live", ...state })) as Id<"duelRuns">;
     await expect(t.mutation(api.duel.submitScore, { secret, runId: playing, name: "Ola" })).rejects.toThrow("dokończ");
     const zero = await finishedRun(t, 0);
     await expect(t.mutation(api.duel.submitScore, { secret, runId: zero, name: "Ola" })).rejects.toThrow("top 10");
@@ -70,10 +70,23 @@ describe("duel runs", () => {
     await expect(t.mutation(api.duel.submitScore, { secret, runId: late, name: "Za późno" })).rejects.toThrow("top 10");
   });
 
+  it("keeps separate rankings for animated and live action movies", async () => {
+    const t = convexTest(schema, modules);
+    const old = await finishedRun(t, 4);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("duelScores", { name: "Stary", score: 9, runId: old });
+    });
+    await t.mutation(api.duel.submitScore, { secret, runId: await finishedRun(t, 3, "animated"), name: "Kreska" });
+    await t.mutation(api.duel.submitScore, { secret, runId: await finishedRun(t, 5), name: "Aktor" });
+    expect((await t.query(api.duel.leaderboard, {})).map((row) => row.name)).toEqual(["Stary", "Aktor"]);
+    expect((await t.query(api.duel.leaderboard, { kind: "live" })).map((row) => row.name)).toEqual(["Stary", "Aktor"]);
+    expect((await t.query(api.duel.leaderboard, { kind: "animated" })).map((row) => row.name)).toEqual(["Kreska"]);
+  });
+
   it("removes old runs in batches until none are left", async () => {
     vi.useFakeTimers();
     const t = convexTest(schema, modules);
-    for (let index = 0; index < 501; index++) await t.mutation(api.duel.createRun, { secret, ...state });
+    for (let index = 0; index < 501; index++) await t.mutation(api.duel.createRun, { secret, kind: "live", ...state });
     vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
     expect(await t.mutation(internal.duel.cleanupRuns, {})).toBe(500);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -83,7 +96,7 @@ describe("duel runs", () => {
   it("removes runs older than a day", async () => {
     vi.useFakeTimers();
     const t = convexTest(schema, modules);
-    await t.mutation(api.duel.createRun, { secret, ...state });
+    await t.mutation(api.duel.createRun, { secret, kind: "live", ...state });
     expect(await t.mutation(internal.duel.cleanupRuns, {})).toBe(0);
     vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
     expect(await t.mutation(internal.duel.cleanupRuns, {})).toBe(1);

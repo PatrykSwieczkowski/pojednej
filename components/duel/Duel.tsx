@@ -6,17 +6,18 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { answerDuel, saveDuelName, startDuel } from "@/app/movies/higher-lower/actions";
 import { api } from "@/convex/_generated/api";
+import { DUEL_KINDS, DUEL_KIND_KEYS, type DuelKind } from "@/lib/duel";
 import type { PublicRound } from "@/lib/duelGame";
 import { NAME_MAX } from "@/lib/duelName";
-import { loadDuelBest, saveDuelBest } from "@/lib/storage";
+import { loadDuelBest, loadDuelKind, saveDuelBest, saveDuelKind } from "@/lib/storage";
 import { Modal } from "../modals/Modal";
 
 type Pick = { index: number; correct: boolean; values: [string, string] };
 
 export const NEXT_ROUND_MS = 1300;
 
-function Leaderboard({ highlight }: { highlight: string | null }) {
-  const rows = useQuery(api.duel.leaderboard, {});
+function Leaderboard({ kind, highlight }: { kind: DuelKind; highlight: string | null }) {
+  const rows = useQuery(api.duel.leaderboard, { kind });
   if (rows === undefined) return <p className="duel-board-empty">Wczytuję ranking</p>;
   if (rows.length === 0)
     return <p className="duel-board-empty">Ranking jest pusty. Zdobądź punkt i wpisz się pierwszy.</p>;
@@ -34,12 +35,13 @@ function Leaderboard({ highlight }: { highlight: string | null }) {
 }
 
 export function Duel() {
+  const [kind, setKind] = useState<DuelKind>(() => loadDuelKind());
   const [runId, setRunId] = useState<string | null>(null);
   const [round, setRound] = useState<PublicRound | null>(null);
   const [next, setNext] = useState<PublicRound | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState(() => loadDuelBest());
+  const [best, setBest] = useState(() => loadDuelBest(kind));
   const [record, setRecord] = useState(false);
   const [over, setOver] = useState(false);
   const [ranked, setRanked] = useState(false);
@@ -51,10 +53,11 @@ export function Duel() {
   const [boardOpen, setBoardOpen] = useState(false);
   const again = useRef<HTMLButtonElement>(null);
 
-  const start = async () => {
+  const start = async (chosen: DuelKind = kind) => {
     setBusy(true);
     setError(null);
-    const result = await startDuel();
+    setRound(null);
+    const result = await startDuel(chosen);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -95,6 +98,14 @@ export function Duel() {
     if (over && !ranked) again.current?.focus();
   }, [over, ranked]);
 
+  const switchKind = (chosen: DuelKind) => {
+    if (chosen === kind || busy) return;
+    setKind(chosen);
+    saveDuelKind(chosen);
+    setBest(loadDuelBest(chosen));
+    void start(chosen);
+  };
+
   const choose = async (index: number) => {
     if (pick || busy || !runId) return;
     setBusy(true);
@@ -117,7 +128,7 @@ export function Duel() {
     if (total > best) {
       setBest(total);
       setRecord(true);
-      saveDuelBest(total);
+      saveDuelBest(total, kind);
     }
   };
 
@@ -139,6 +150,20 @@ export function Duel() {
   const head = (
     <div className="duel-head">
       <h1 className="duel-title">Wyżej czy niżej</h1>
+      <div className="duel-kinds" role="radiogroup" aria-label="Rodzaj filmów">
+        {DUEL_KIND_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={key === kind}
+            disabled={busy && key !== kind}
+            onClick={() => switchKind(key)}
+          >
+            {DUEL_KINDS[key].label}
+          </button>
+        ))}
+      </div>
       <p className="duel-score">
         <span>
           Wynik <b className="tabular">{score}</b>
@@ -154,8 +179,12 @@ export function Duel() {
   );
 
   const board = (
-    <Modal open={boardOpen} title="Najlepsi gracze" onClose={() => setBoardOpen(false)}>
-      <Leaderboard highlight={saved} />
+    <Modal
+      open={boardOpen}
+      title={`Najlepsi gracze: ${DUEL_KINDS[kind].label.toLowerCase()}`}
+      onClose={() => setBoardOpen(false)}
+    >
+      <Leaderboard kind={kind} highlight={saved} />
     </Modal>
   );
 

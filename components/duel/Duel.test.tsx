@@ -62,6 +62,33 @@ describe("Duel", () => {
     expect(screen.getByRole("button", { name: "Film 3" })).toBeInTheDocument();
   });
 
+  it("switches between live action and animated movies with their own records", async () => {
+    const user = userEvent.setup();
+    saveDuelBest(7);
+    saveDuelBest(2, "animated");
+    render(<Duel />);
+    await screen.findByText("Który film jest starszy?");
+    expect(actions.startDuel).toHaveBeenLastCalledWith("live");
+    expect(screen.getByRole("radio", { name: "Aktorskie" })).toBeChecked();
+    expect(screen.getByText("Rekord").querySelector("b")).toHaveTextContent("7");
+    await user.click(screen.getByRole("radio", { name: "Animowane" }));
+    await waitFor(() => expect(actions.startDuel).toHaveBeenLastCalledWith("animated"));
+    expect(screen.getByRole("radio", { name: "Animowane" })).toBeChecked();
+    expect(await screen.findByText("Który film jest starszy?")).toBeInTheDocument();
+    expect(screen.getByText("Rekord").querySelector("b")).toHaveTextContent("2");
+    await user.click(screen.getByRole("radio", { name: "Animowane" }));
+    expect(actions.startDuel).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole("button", { name: "Ranking" }));
+    expect(screen.getByRole("dialog", { name: "Najlepsi gracze: animowane" })).toBeInTheDocument();
+  });
+
+  it("remembers the chosen kind for the next visit", async () => {
+    localStorage.setItem("pojednej:v1:duel-kind", JSON.stringify({ kind: "animated" }));
+    render(<Duel />);
+    await screen.findByText("Który film jest starszy?");
+    expect(actions.startDuel).toHaveBeenLastCalledWith("animated");
+  });
+
   it("ends the game, saves the nick for a top 10 score and opens the ranking", async () => {
     saveDuelBest(0);
     board.rows = [{ id: "score1", name: "Ola", score: 3 }];
@@ -87,7 +114,7 @@ describe("Duel", () => {
     await user.click(screen.getByRole("button", { name: "Zapisz" }));
     expect(actions.saveDuelName).toHaveBeenLastCalledWith("run1", "Ola");
     expect(await screen.findByText("Twój nick jest w rankingu.")).toBeInTheDocument();
-    const dialog = screen.getByRole("dialog", { name: "Najlepsi gracze" });
+    const dialog = screen.getByRole("dialog", { name: "Najlepsi gracze: aktorskie" });
     expect(dialog.querySelector(".is-you")).toHaveTextContent("Ola");
     await user.click(screen.getByRole("button", { name: "Zagraj jeszcze raz" }));
     await waitFor(() => expect(actions.startDuel).toHaveBeenCalledTimes(2));

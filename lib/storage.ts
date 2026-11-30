@@ -98,10 +98,22 @@ export function playerId() {
   }
 }
 
-export function loadDuelBest() {
-  return read<{ best: number }>("duel", () => ({ best: 0 })).best;
+function duelKey(kind: "live" | "animated") {
+  return kind === "live" ? "duel" : `duel-${kind}`;
 }
 
-export function saveDuelBest(best: number) {
-  write("duel", { best });
+export function loadDuelBest(kind: "live" | "animated" = "live") {
+  return read<{ best: number }>(duelKey(kind), () => ({ best: 0 })).best;
+}
+
+export function saveDuelBest(best: number, kind: "live" | "animated" = "live") {
+  write(duelKey(kind), { best });
+}
+
+export function loadDuelKind(): "live" | "animated" {
+  return read<{ kind: string }>("duel-kind", () => ({ kind: "live" })).kind === "animated" ? "animated" : "live";
+}
+
+export function saveDuelKind(kind: "live" | "animated") {
+  write("duel-kind", { kind });
 }

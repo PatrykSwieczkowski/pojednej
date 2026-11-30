@@ -3,7 +3,8 @@ import { internal } from "./_generated/api";
 import type { QueryCtx } from "./_generated/server";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { assertSecret } from "./admin";
-import { duelSlot } from "./schema";
+import { duelKind, duelSlot } from "./schema";
+import type { DuelKind } from "../lib/duel";
 import { LEADERBOARD_SIZE, cleanName, qualifies } from "../lib/duelName";
 
 const RUN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -18,13 +19,19 @@ const stateFields = {
   over: v.boolean(),
 };
 
-async function board(ctx: QueryCtx) {
-  const rows = await ctx.db.query("duelScores").withIndex("by_score").order("desc").take(BOARD_SCAN);
+async function board(ctx: QueryCtx, kind: DuelKind) {
+  const scan = (value: DuelKind | undefined) =>
+    ctx.db
+      .query("duelScores")
+      .withIndex("by_kind_score", (q) => q.eq("kind", value))
+      .order("desc")
+      .take(BOARD_SCAN);
+  const rows = [...(await scan(kind)), ...(kind === "live" ? await scan(undefined) : [])];
   return rows.sort((a, b) => b.score - a.score || a._creationTime - b._creationTime).slice(0, LEADERBOARD_SIZE);
 }
 
 export const createRun = mutation({
-  args: { secret: v.string(), ...stateFields },
+  args: { secret: v.string(), kind: duelKind, ...stateFields },
   handler: async (ctx, { secret, ...state }) => {
     assertSecret(secret);
     return await ctx.db.insert("duelRuns", { ...state, named: false });
@@ -61,9 +68,9 @@ export const saveRun = mutation({
 });
 
 export const leaderboard = query({
-  args: {},
-  handler: async (ctx) => {
-    const rows = await board(ctx);
+  args: { kind: v.optional(duelKind) },
+  handler: async (ctx, { kind }) => {
+    const rows = await board(ctx, kind ?? "live");
     return rows.map((row) => ({ id: row._id as string, name: row.name, score: row.score }));
   },
 });
@@ -77,8 +84,9 @@ export const submitScore = mutation({
     if (run.named) throw new ConvexError("Ten wynik jest już w rankingu.");
     const clean = cleanName(name);
     if (!clean.ok) throw new ConvexError(clean.error);
-    if (!qualifies(run.score, await board(ctx))) throw new ConvexError("Ten wynik nie mieści się już w top 10.");
-    const id = await ctx.db.insert("duelScores", { name: clean.name, score: run.score, runId });
+    const kind = run.kind ?? "live";
+    if (!qualifies(run.score, await board(ctx, kind))) throw new ConvexError("Ten wynik nie mieści się już w top 10.");
+    const id = await ctx.db.insert("duelScores", { name: clean.name, score: run.score, runId, kind });
     await ctx.db.patch(runId, { named: true });
     return id as string;
   },

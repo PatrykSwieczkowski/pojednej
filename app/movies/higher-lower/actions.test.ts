@@ -76,8 +76,18 @@ describe("startDuel", () => {
     expect(JSON.stringify(result.data.round)).not.toMatch(/year|rating|votes/);
     expect(convex.mutation).toHaveBeenCalledWith(
       "duel:createRun",
-      expect.objectContaining({ secret: "secret-for-tests-only", score: 0 }),
+      expect.objectContaining({ secret: "secret-for-tests-only", score: 0, kind: "live" }),
     );
+    expect(pool.load).toHaveBeenLastCalledWith("live");
+  });
+
+  it("starts an animated run and treats unknown kinds as live action", async () => {
+    convex.mutation.mockResolvedValue("run2");
+    await startDuel("animated");
+    expect(pool.load).toHaveBeenLastCalledWith("animated");
+    expect(convex.mutation).toHaveBeenLastCalledWith("duel:createRun", expect.objectContaining({ kind: "animated" }));
+    await startDuel("horror" as "live");
+    expect(pool.load).toHaveBeenLastCalledWith("live");
   });
 
   it("explains a missing pool and a broken connection", async () => {
@@ -110,6 +120,15 @@ describe("answerDuel", () => {
     const result = await answerDuel("run1", 1);
     expect(result).toMatchObject({ ok: true, data: { correct: false, score: 4, next: null, ranked: true } });
     expect(convex.mutation).toHaveBeenCalledWith("duel:saveRun", expect.objectContaining({ over: true }));
+    expect(convex.query).toHaveBeenLastCalledWith("duel:leaderboard", { kind: "live" });
+  });
+
+  it("answers an animated run from the animated movies and ranking", async () => {
+    const animated = { ...run, kind: "animated" };
+    convex.query.mockImplementation(async (name: string) => (name === "duel:getRun" ? animated : []));
+    await answerDuel("run1", 1);
+    expect(pool.load).toHaveBeenLastCalledWith("animated");
+    expect(convex.query).toHaveBeenLastCalledWith("duel:leaderboard", { kind: "animated" });
   });
 
   it("refuses finished, missing and broken runs", async () => {
