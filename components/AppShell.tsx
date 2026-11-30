@@ -11,7 +11,7 @@ import { Duel } from "./duel/Duel";
 import { CinemaHall, sceneOf } from "./game/CinemaHall";
 import { Dashboard, DashboardSkeleton } from "./Dashboard";
 import { Game } from "./game/Game";
-import { HowToPlay } from "./modals/HowToPlay";
+import { HowToPlay, type HelpTopic } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
 import { StatsModal } from "./modals/StatsModal";
 import { SiteHeader } from "./SiteHeader";
@@ -21,12 +21,14 @@ type Panel = "help" | "settings" | "stats" | null;
 
 function Shell({
   mode,
+  help,
   fit = false,
   fill = false,
   className,
   children,
 }: {
   mode?: Mode;
+  help?: HelpTopic;
   fit?: boolean;
   fill?: boolean;
   className?: string;
@@ -60,7 +62,7 @@ function Shell({
       <main className={fit ? "flex min-h-0 flex-1 flex-col" : fill ? "flex flex-1 flex-col" : undefined}>
         {children(setPanel)}
       </main>
-      <HowToPlay open={panel === "help"} onClose={close} mode={mode} />
+      <HowToPlay open={panel === "help"} onClose={close} mode={help ?? mode} />
       {panel === "settings" && <SettingsModal open onClose={close} />}
       {panel === "stats" && <StatsModal mode={mode ?? "movies"} switchable={!mode} open onClose={close} />}
     </div>
@@ -99,7 +101,7 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
 export function DuelPage() {
   const mounted = useMounted();
   return (
-    <Shell mode="movies" className="duel-page">
+    <Shell mode="movies" help="duel" className="duel-page">
       {() => (mounted ? <Duel /> : null)}
     </Shell>
   );

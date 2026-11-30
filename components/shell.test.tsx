@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { lineCount } from "@/lib/modes";
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import { HowToPlay } from "./modals/HowToPlay";
 import { SettingsModal } from "./modals/Settings";
@@ -70,6 +71,42 @@ describe("modals", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
     rerender(<HowToPlay open={false} onClose={onClose} />);
     expect(dialog).not.toHaveAttribute("open");
+  });
+
+  it("explains the rules of every mode in its own words", () => {
+    const cases = [
+      [undefined, /po kadrze/, "Sześć kadrów, od najtrudniejszego", /reżysera/],
+      ["movies", /po kadrze/, "Sześć kadrów, od najtrudniejszego", /reżysera/],
+      ["games", /po zrzucie ekranu/, "Sześć zrzutów, od najtrudniejszego", /gatunek/],
+      ["cast", /po obsadzie/, "8 aktorów, od epizodów do gwiazdy", /Na starcie widać 3 aktorów/],
+      ["plot", /po fabule/, `${lineCount("plot")} wskazówek o fabule`, /Imiona i nazwy są zakryte/],
+      ["music", /po tekście/, "6 linijek tekstu, od najtrudniejszej", /wykonawcę/],
+      ["duel", /Gra bez limitu/, "Dwa plakaty do wyboru", /osobne rankingi/],
+    ] as const;
+    for (const [mode, lead, picture, detail] of cases) {
+      const { unmount } = render(<HowToPlay open onClose={() => {}} mode={mode} />);
+      const dialog = screen.getByRole("dialog", { name: "Jak grać" });
+      expect(within(dialog).getByText(lead)).toBeInTheDocument();
+      expect(within(dialog).getByLabelText(picture)).toBeInTheDocument();
+      expect(within(dialog).getAllByText(detail).length).toBeGreaterThan(0);
+      unmount();
+    }
+    render(<HowToPlay open onClose={() => {}} mode="duel" />);
+    expect(screen.queryByText(/Utknąłeś/)).not.toBeInTheDocument();
+    expect(screen.getByText("Pierwsza pomyłka kończy grę.", { exact: false })).toBeInTheDocument();
+  });
+
+  it("starts the plot guide with the setting when the plot shows two clues at once", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/modes", async (original) => ({
+      ...(await original<object>()),
+      startLines: (mode: string) => (mode === "plot" ? 2 : 1),
+    }));
+    const { HowToPlay: Fresh } = await import("./modals/HowToPlay");
+    render(<Fresh open onClose={() => {}} mode="plot" />);
+    expect(screen.getByText(/gatunek i pierwszy fragment fabuły/)).toBeInTheDocument();
+    vi.doUnmock("@/lib/modes");
+    vi.resetModules();
   });
 
   it("changes the theme and the motion setting", async () => {
