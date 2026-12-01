@@ -61,9 +61,47 @@ describe("detective days", () => {
     expect(again._id).toBe(first._id);
     expect(again.facts.id).toBe(603);
     expect(await t.query(api.detective.getDay, { secret, date: "2026-12-01" })).toMatchObject({ titleId: movie });
+    expect(await t.query(api.detective.hasProgress, { secret, date: "2026-12-01" })).toBe(false);
     await expect(t.query(api.detective.getDay, { secret: "zle-haslo-do-panelu", date: "2026-12-01" })).rejects.toThrow(
       "Brak dostępu",
     );
+  });
+
+  it("replaces an unplayed answer and locks it once a player starts", async () => {
+    const { t, movie } = await setup();
+    const day = await t.mutation(api.detective.createDay, {
+      secret,
+      date: "2026-12-01",
+      titleId: movie,
+      facts: facts(603),
+    });
+    const replaced = await t.mutation(api.detective.replaceDay, {
+      secret,
+      date: "2026-12-01",
+      titleId: movie,
+      facts: facts(999),
+    });
+    expect(replaced._id).toBe(day._id);
+    expect(replaced.facts.id).toBe(999);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("detectiveProgress", {
+        date: "2026-12-01",
+        session: "test-session",
+        guesses: [],
+        hints: [],
+        known: [],
+        solved: false,
+      });
+    });
+    expect(await t.query(api.detective.hasProgress, { secret, date: "2026-12-01" })).toBe(true);
+    await expect(
+      t.mutation(api.detective.replaceDay, {
+        secret,
+        date: "2026-12-01",
+        titleId: movie,
+        facts: facts(1000),
+      }),
+    ).rejects.toThrow("Ktoś już rozpoczął tę sprawę");
   });
 
   it("lists recent answers newest first", async () => {

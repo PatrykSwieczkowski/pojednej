@@ -10,7 +10,6 @@ const MIN_COUNTRY = 8;
 const MIN_GENRE = 15;
 const MIN_STUDIO = 15;
 const MAX_STUDIOS = 5;
-const TRIES = 400;
 const MONEY_SKIP = 0.6;
 
 export type CategoryKind =
@@ -186,36 +185,26 @@ export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
   const categories = categoriesFrom(pool);
   const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
-  const traitKinds = [...new Set(traits.map((trait) => trait.kind))];
   if (rowsPool.length < GRID_SIZE || traits.length < GRID_SIZE) return null;
-  const random = seeded(seed);
-  for (let attempt = 0; attempt < TRIES; attempt++) {
-    const cols: Category[] = [];
-    let guard = 0;
-    while (cols.length < GRID_SIZE && guard++ < 50) {
-      const kind = pick(traitKinds, random);
-      if (kind === "money" && random() < MONEY_SKIP) continue;
-      if (
-        (kind === "animated" || kind === "liveAction") &&
-        cols.some((col) => col.kind === "animated" || col.kind === "liveAction")
-      )
-        continue;
-      const next = pick(
-        traits.filter((trait) => trait.kind === kind),
-        random,
+  const compatible = new Map<string, boolean>();
+  for (const row of rowsPool) {
+    for (const col of traits) {
+      compatible.set(
+        `${row.kind}:${row.value}|${col.kind}:${col.value}`,
+        cellAnswers(pool, row, col).length >= MIN_PER_CELL,
       );
-      const genres = cols.filter((col) => col.kind === "genre").length;
-      const taken = cols.some((col) => col.kind === next.kind && (kind !== "genre" || col.value === next.value));
-      if ((kind === "genre" && genres >= 2) || taken) continue;
-      cols.push(next);
     }
-    if (cols.length < GRID_SIZE) continue;
+  }
+  const random = seeded(seed);
+  let selected: Board | null = null;
+  let totalWeight = 0;
+  const consider = (cols: Category[]) => {
     const fitting = rowsPool.filter(
       (row) =>
         !cols.some((col) => col.kind === row.kind && col.value === row.value) &&
-        cols.every((col) => cellAnswers(pool, row, col).length >= MIN_PER_CELL),
+        cols.every((col) => compatible.get(`${row.kind}:${row.value}|${col.kind}:${col.value}`)),
     );
-    if (fitting.length < GRID_SIZE) continue;
+    if (fitting.length < GRID_SIZE) return;
     const rows: Category[] = [];
     while (rows.length < GRID_SIZE) {
       const selectedActors = rows.filter((row) => row.kind === "actor").length;
@@ -225,9 +214,31 @@ export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
       if (!available.length) break;
       rows.push(pick(available, random));
     }
-    if (rows.length === GRID_SIZE) return { rows, cols };
-  }
-  return null;
+    if (rows.length !== GRID_SIZE) return;
+    const weight = cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1;
+    totalWeight += weight;
+    if (random() * totalWeight < weight) selected = { rows, cols: [...cols] };
+  };
+  const visit = (start: number, cols: Category[]) => {
+    if (cols.length === GRID_SIZE) {
+      consider(cols);
+      return;
+    }
+    for (let index = start; index < traits.length; index++) {
+      const next = traits[index];
+      const sameKind = cols.filter((col) => col.kind === next.kind).length;
+      if (next.kind !== "genre" && sameKind) continue;
+      if (next.kind === "genre" && sameKind >= 2) continue;
+      if (
+        (next.kind === "animated" || next.kind === "liveAction") &&
+        cols.some((col) => col.kind === "animated" || col.kind === "liveAction")
+      )
+        continue;
+      visit(index + 1, [...cols, next]);
+    }
+  };
+  visit(0, []);
+  return selected;
 }
 
 export function boardKey(board: Board) {

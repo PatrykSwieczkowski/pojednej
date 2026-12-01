@@ -28,6 +28,11 @@ vi.mock("@/lib/admin/plotWriter", () => ({ writePlotClues: writer.write }));
 
 const boards = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
 vi.mock("@/lib/gridBoard", () => ({ ensureBoard: boards.ensure, rerollBoard: boards.reroll }));
+const detective = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
+vi.mock("@/lib/detectiveBoard", () => ({
+  ensureDetectiveDay: detective.ensure,
+  rerollDetectiveDay: detective.reroll,
+}));
 vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), warsawDate: () => "2026-12-01" }));
 
 vi.mock("convex/browser", () => ({
@@ -40,6 +45,7 @@ vi.mock("convex/browser", () => ({
 vi.mock("@/convex/_generated/api", () => ({
   api: {
     admin: new Proxy({}, { get: (_target, name) => `admin:${String(name)}` }),
+    detective: new Proxy({}, { get: (_target, name) => `detective:${String(name)}` }),
   },
 }));
 
@@ -460,7 +466,35 @@ describe("grid boards in the panel", () => {
     expect(await rerollGrid("zła")).toMatchObject({ ok: false });
     boards.reroll.mockResolvedValue(board);
     expect(await rerollGrid("2026-12-02")).toEqual({ ok: true, data: { date: "2026-12-02", ...board } });
-    boards.reroll.mockResolvedValue(null);
-    expect(await rerollGrid("2026-12-02")).toEqual({ ok: false, error: expect.stringContaining("nowej planszy") });
+    boards.reroll.mockRejectedValue(new ConvexError("Pula nie spełnia warunków planszy."));
+    expect(await rerollGrid("2026-12-02")).toEqual({ ok: false, error: "Pula nie spełnia warunków planszy." });
+  });
+});
+
+describe("detective days in the panel", () => {
+  it("lists a week of answers and allows rerolling an upcoming case", async () => {
+    const { detectiveDays, rerollDetective } = await import("./actions");
+    expect(await detectiveDays(1)).toEqual({ ok: false, error: expect.stringContaining("Sesja") });
+    await signIn();
+    detective.ensure.mockImplementation(async (date: string) => ({
+      facts: { title: `Film ${date}`, year: 2000, poster: null, id: 1 },
+    }));
+    mocks.query.mockImplementation(async (name: string, args: { date?: string }) => {
+      if (name === "detective:hasProgress") return args.date === "2026-12-02";
+      return null;
+    });
+    expect(await detectiveDays(2)).toEqual({
+      ok: true,
+      data: [
+        { date: "2026-12-01", title: "Film 2026-12-01", year: 2000, poster: null, played: false },
+        { date: "2026-12-02", title: "Film 2026-12-02", year: 2000, poster: null, played: true },
+      ],
+    });
+    expect(await rerollDetective("2026-11-30")).toMatchObject({ ok: false });
+    detective.reroll.mockResolvedValue({ facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" } });
+    expect(await rerollDetective("2026-12-02")).toEqual({
+      ok: true,
+      data: { date: "2026-12-02", title: "Matrix", year: 1999, poster: "/matrix.jpg", played: false },
+    });
   });
 });

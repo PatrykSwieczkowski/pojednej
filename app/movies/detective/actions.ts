@@ -3,12 +3,11 @@
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
 import {
   DETECTIVE_ATTEMPTS,
   compareMovies,
-  dayIndex,
   hintValue,
   pickHint,
   solvedFeedback,
@@ -17,8 +16,8 @@ import {
   type DetectiveGuess,
   type DetectiveHint,
 } from "@/lib/detective";
-import { loadDetectiveCandidates } from "@/lib/detectiveCandidates";
-import { loadFacts, loadTitleFacts } from "@/lib/detectivePool";
+import { ensureDetectiveDay } from "@/lib/detectiveBoard";
+import { loadTitleFacts } from "@/lib/detectivePool";
 import { playerSessionId } from "@/lib/playerSession";
 
 export type DetectiveResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -49,31 +48,12 @@ function playable(date: string) {
   return date === today || date === addDays(today, -1);
 }
 
-async function ensureDay(date: string): Promise<Doc<"detectiveDays"> | null> {
-  const { client, secret } = connect();
-  const existing = await client.query(api.detective.getDay, { secret, date });
-  if (existing) return existing;
-  if (date !== warsawDate()) return null;
-  const used = new Set(await client.query(api.detective.recentAnswers, { secret }));
-  const candidates = (await loadDetectiveCandidates()).filter((candidate) => !used.has(candidate.tmdbId));
-  if (!candidates.length) return null;
-  const pick = candidates[dayIndex(date, candidates.length)];
-  const facts = await loadFacts(pick.tmdbId);
-  if (!facts) return null;
-  return await client.mutation(api.detective.createDay, {
-    secret,
-    date,
-    titleId: pick.titleId as Id<"titles">,
-    facts,
-  });
-}
-
 export async function openCase(
   date: string,
 ): Promise<DetectiveResult<{ number: number; guesses: DetectiveGuess[]; hints: DetectiveHint[] }>> {
   return guard(async () => {
     if (!playable(date)) return { ok: false, error: CLOSED };
-    const day = await ensureDay(date);
+    const day = await ensureDetectiveDay(date, date === warsawDate());
     if (!day) return { ok: false, error: "Nie udało się wybrać filmu na dziś. Spróbuj za kilka minut." };
     const { client, secret } = connect();
     const session = await playerSessionId();
@@ -134,7 +114,7 @@ async function buildGuess(
 export async function guessMovie(date: string, titleId: string): Promise<DetectiveResult<DetectiveGuess>> {
   return guard(async () => {
     if (!playable(date)) return { ok: false, error: CLOSED };
-    const day = await ensureDay(date);
+    const day = await ensureDetectiveDay(date, date === warsawDate());
     if (!day) return { ok: false, error: CLOSED };
     const { client, secret } = connect();
     const session = await playerSessionId();
@@ -173,7 +153,7 @@ export async function guessMovie(date: string, titleId: string): Promise<Detecti
 export async function hintCase(date: string): Promise<DetectiveResult<DetectiveHint>> {
   return guard(async () => {
     if (!playable(date)) return { ok: false, error: CLOSED };
-    const day = await ensureDay(date);
+    const day = await ensureDetectiveDay(date, date === warsawDate());
     if (!day) return { ok: false, error: CLOSED };
     const { client, secret } = connect();
     const session = await playerSessionId();
