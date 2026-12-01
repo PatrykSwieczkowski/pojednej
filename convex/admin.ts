@@ -54,7 +54,7 @@ async function playerCounts(ctx: QueryCtx, puzzleId: Id<"puzzles">) {
     .collect();
   const players = rows.reduce((sum, row) => sum + row.counts.reduce((a, b) => a + b, 0), 0);
   const solved = rows.reduce((sum, row) => sum + row.counts.slice(0, 6).reduce((a, b) => a + b, 0), 0);
-  return { players, solvedPercent: players ? Math.round((solved / players) * 100) : null };
+  return { players, solved, solvedPercent: players ? Math.round((solved / players) * 100) : null };
 }
 
 export const overview = query({

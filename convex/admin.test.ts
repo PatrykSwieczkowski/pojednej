@@ -346,7 +346,7 @@ describe("players per puzzle", () => {
   it("shows how many players finished a puzzle and how many solved it", async () => {
     const { t } = await setup();
     const [todays] = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
-    expect(todays).toMatchObject({ players: 0, solvedPercent: null });
+    expect(todays).toMatchObject({ players: 0, solved: 0, solvedPercent: null });
     const titles = await t.query(api.game.titles, { mode: "movies" });
     const answer = titles.find((title) => title.title === "Matrix")!.id;
     const args = { mode: "movies" as const, date: today() };
@@ -354,6 +354,6 @@ describe("players per puzzle", () => {
     await t.mutation(api.game.recordPlay, { ...args, player: "player-2222", attempts: Array(6).fill(null) });
     await t.mutation(internal.game.countPlays, {});
     const [after] = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
-    expect(after).toMatchObject({ players: 2, solvedPercent: 50 });
+    expect(after).toMatchObject({ players: 2, solved: 1, solvedPercent: 50 });
   });
 });

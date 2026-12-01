@@ -62,6 +62,7 @@ const puzzleRows = [
     sample: false,
     published: false,
     players: 0,
+    solved: 0,
     solvedPercent: null,
   },
   {
@@ -77,6 +78,7 @@ const puzzleRows = [
     sample: true,
     published: true,
     players: 40,
+    solved: 22,
     solvedPercent: 55,
   },
 ];
@@ -133,6 +135,8 @@ describe("PuzzleList", () => {
     expect(screen.getByText("Zaplanowana")).toBeInTheDocument();
     expect(screen.getByText("Przykładowa")).toBeInTheDocument();
     expect(screen.getByText("(55% trafiło)")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Rozwiązali / gracze" })).toBeInTheDocument();
+    expect(screen.getByText("22 / 40", { exact: false })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Szukaj zagadki"), "matrix");
     expect(screen.queryByRole("link", { name: "Miś" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Usuń Matrix" }));
