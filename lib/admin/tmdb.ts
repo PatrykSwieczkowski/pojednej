@@ -122,7 +122,7 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
   };
 }
 
-export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher = fetch): Promise<TmdbMovie | null> {
+export async function findMovieId(key: string, query: MovieQuery, fetcher: Fetcher = fetch) {
   const names = [
     ...new Set([query.originalTitle, query.title].filter((name): name is string => Boolean(name?.trim()))),
   ];
@@ -132,6 +132,11 @@ export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher
     if (id !== null) break;
   }
   if (id === null && names.length) id = await search(fetcher, key, names[0]);
+  return id;
+}
+
+export async function findMovie(key: string, query: MovieQuery, fetcher: Fetcher = fetch): Promise<TmdbMovie | null> {
+  const id = await findMovieId(key, query, fetcher);
   if (id === null) return null;
   const details = await getJson<DetailsResponse>(fetcher, key, `/movie/${id}`, {
     language: "pl-PL",

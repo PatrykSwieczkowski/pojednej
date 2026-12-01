@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { solvedFeedback } from "./detective";
 import { emptyStats } from "./game";
 import {
   applySettings,
+  casePlayed,
+  loadCase,
+  loadCaseStats,
+  recordCase,
+  saveCase,
   hasSeenHelp,
   loadGame,
   loadSettings,
@@ -103,5 +109,46 @@ describe("playerId", () => {
     });
     expect(playerId()).toBeNull();
     spy.mockRestore();
+  });
+});
+
+describe("detective storage", () => {
+  const guess = (correct: boolean) => ({
+    titleId: correct ? "answer" : "other",
+    title: "Film",
+    year: 1999,
+    poster: null,
+    correct,
+    feedback: solvedFeedback({
+      id: 1,
+      title: "Film",
+      year: 1999,
+      poster: null,
+      genres: [],
+      countries: [],
+      directors: [],
+      cast: [],
+      revenue: null,
+    }),
+  });
+
+  it("keeps the case and tells if it was solved, lost or is still going", () => {
+    expect(casePlayed("2026-12-01")).toBeNull();
+    saveCase("2026-12-01", { guesses: [guess(false)], answer: null, recorded: false });
+    expect(loadCase("2026-12-01").guesses).toHaveLength(1);
+    expect(casePlayed("2026-12-01")).toEqual({ status: "playing", attempts: 1 });
+    saveCase("2026-12-01", { guesses: [guess(false), guess(true)], answer: null, recorded: false });
+    expect(casePlayed("2026-12-01")).toEqual({ status: "won", attempts: 2 });
+    saveCase("2026-12-01", { guesses: Array.from({ length: 8 }, () => guess(false)), answer: null, recorded: false });
+    expect(casePlayed("2026-12-01")).toEqual({ status: "lost", attempts: 8 });
+  });
+
+  it("counts a streak of solved days once per day and resets it after a gap or a loss", () => {
+    expect(recordCase("2026-11-29", true, "2026-11-28")).toMatchObject({ played: 1, won: 1, streak: 1, best: 1 });
+    expect(recordCase("2026-11-30", true, "2026-11-29")).toMatchObject({ streak: 2, best: 2 });
+    expect(recordCase("2026-11-30", true, "2026-11-29")).toMatchObject({ played: 2 });
+    expect(recordCase("2026-12-02", true, "2026-12-01")).toMatchObject({ streak: 1, best: 2 });
+    expect(recordCase("2026-12-03", false, "2026-12-02")).toMatchObject({ played: 4, won: 3, streak: 0, best: 2 });
+    expect(loadCaseStats()).toMatchObject({ last: "2026-12-03" });
   });
 });

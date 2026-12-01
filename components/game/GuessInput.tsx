@@ -20,7 +20,7 @@ export function GuessInput({
   excluded: Set<string>;
   shakeKey: number;
   onGuess: (entry: TitleEntry) => void;
-  onSkip: () => void;
+  onSkip?: () => void;
   skipLabel?: string;
 }) {
   const index = useMemo(() => createIndex(titles ?? []), [titles]);
@@ -63,7 +63,13 @@ export function GuessInput({
       if (exact.length === 1) entry = exact[0];
     }
     if (!entry) {
-      setHint(query.trim() ? "Wybierz tytuł z listy podpowiedzi." : "Wpisz tytuł albo pomiń kadr.");
+      setHint(
+        query.trim()
+          ? "Wybierz tytuł z listy podpowiedzi."
+          : onSkip
+            ? "Wpisz tytuł albo pomiń kadr."
+            : "Wpisz tytuł filmu.",
+      );
       setOpen(true);
       return;
     }
@@ -169,21 +175,23 @@ export function GuessInput({
         >
           Zgadnij
         </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            reset();
-            setHint("");
-            onSkip();
-          }}
-          aria-label={skipLabel}
-          title={skipLabel}
-          className="grid h-12 shrink-0 place-items-center gap-1 rounded-full border-2 border-line px-3.5 font-display text-lg font-bold text-text-soft transition-colors hover:border-text-soft hover:text-text disabled:opacity-60 sm:flex sm:px-4"
-        >
-          <span className="hidden sm:inline">Pomiń</span>
-          <ForwardIcon size={20} className="sm:hidden" />
-        </button>
+        {onSkip && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              reset();
+              setHint("");
+              onSkip();
+            }}
+            aria-label={skipLabel}
+            title={skipLabel}
+            className="grid h-12 shrink-0 place-items-center gap-1 rounded-full border-2 border-line px-3.5 font-display text-lg font-bold text-text-soft transition-colors hover:border-text-soft hover:text-text disabled:opacity-60 sm:flex sm:px-4"
+          >
+            <span className="hidden sm:inline">Pomiń</span>
+            <ForwardIcon size={20} className="sm:hidden" />
+          </button>
+        )}
       </div>
       <p id={hintId} role="status" className="min-h-0 pt-1.5 pl-5 text-sm text-text-soft empty:hidden">
         {hint}

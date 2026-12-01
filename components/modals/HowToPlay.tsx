@@ -5,9 +5,9 @@ import { lineCount, startLines } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { Modal } from "./Modal";
 
-export type HelpTopic = Mode | "duel";
+export type HelpTopic = Mode | "duel" | "detective";
 
-type Picture = "frames" | "lines" | "duel";
+type Picture = "frames" | "lines" | "duel" | "clues";
 
 type Guide = {
   lead: string;
@@ -107,6 +107,21 @@ function guide(topic: HelpTopic | undefined): Guide {
         tip: "Utknąłeś? Nad polem odpowiedzi odblokujesz podpowiedź: rok wydania, gatunek albo wykonawcę. Nie zabiera próby.",
         share: true,
       };
+    case "detective":
+      return {
+        lead: "Zgadnij film dnia po poszlakach. Każda próba to dowolny film, a akta pokażą, w czym zgadza się z szukanym.",
+        picture: "clues",
+        pictureLabel: "Sześć poszlak: rok, gatunek, kraj, reżyseria, obsada, zarobki",
+        steps: [
+          ["Wpisz podejrzany film", "Dowolny film z bazy. Wystarczy fragment tytułu."],
+          [
+            "Czytaj poszlaki",
+            "Zielone zgadza się, żółte jest blisko albo pasuje częściowo, ciemne to pudło. Strzałka mówi, czy szukany film jest nowszy albo zarobił więcej. Masz 8 prób.",
+          ],
+          SHARE,
+        ],
+        share: true,
+      };
     case "duel":
       return {
         lead: "Który film jest starszy, dłuższy albo więcej zarobił? Gra bez limitu, tyle rund, ile dasz radę.",
@@ -182,6 +197,30 @@ function Lines({ label, total, start }: { label: string; total: number; start: n
   );
 }
 
+const CLUE_TILES = [
+  ["Rok", "bg-correct text-white"],
+  ["Gatunek", "bg-accent text-accent-ink"],
+  ["Kraj", "bg-correct text-white"],
+  ["Reżyseria", "border-2 border-dashed border-line text-text-soft"],
+  ["Obsada", "bg-accent text-accent-ink"],
+  ["Zarobki", "border-2 border-dashed border-line text-text-soft"],
+] as const;
+
+function Clues({ label }: { label: string }) {
+  return (
+    <ol aria-label={label} className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+      {CLUE_TILES.map(([name, style]) => (
+        <li
+          key={name}
+          className={`grid h-10 place-items-center rounded-md px-1 text-center text-xs font-bold [@media(max-height:720px)]:h-8 ${style}`}
+        >
+          {name}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Duel({ label }: { label: string }) {
   return (
     <div role="img" aria-label={label} className="grid grid-cols-2 gap-3">
@@ -199,7 +238,7 @@ function Duel({ label }: { label: string }) {
 
 export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () => void; mode?: HelpTopic }) {
   const content = guide(mode);
-  const lines = content.picture === "lines" && mode && mode !== "duel" ? mode : null;
+  const lines = content.picture === "lines" && mode && mode !== "duel" && mode !== "detective" ? mode : null;
   return (
     <Modal open={open} title="Jak grać" onClose={onClose}>
       <div
@@ -210,6 +249,7 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
         {content.picture === "frames" && <Frames label={content.pictureLabel} />}
         {lines && <Lines label={content.pictureLabel} total={lineCount(lines)} start={startLines(lines)} />}
         {content.picture === "duel" && <Duel label={content.pictureLabel} />}
+        {content.picture === "clues" && <Clues label={content.pictureLabel} />}
         <ol className="space-y-3">
           {content.steps.map(([title, body], index) => (
             <li key={title} className="grid grid-cols-[1.75rem_1fr] gap-x-3">

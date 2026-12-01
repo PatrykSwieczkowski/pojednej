@@ -30,6 +30,13 @@ function setup(props: Partial<Parameters<typeof GuessInput>[0]> = {}) {
 }
 
 describe("GuessInput", () => {
+  it("can work without a skip button", async () => {
+    const { user } = setup({ onSkip: undefined });
+    expect(screen.queryByRole("button", { name: "Pomiń kadr" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zgadnij" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Wpisz tytuł filmu.");
+  });
+
   it("suggests titles without Polish characters and submits with the keyboard", async () => {
     const { input, onGuess, user } = setup();
     await user.type(input, "wiedzmin");

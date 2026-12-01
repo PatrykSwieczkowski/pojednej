@@ -7,6 +7,7 @@ import { MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { hasSeenHelp, markHelpSeen } from "@/lib/storage";
 import { ArchiveList } from "./archive/ArchiveList";
+import { Detective } from "./detective/Detective";
 import { Duel } from "./duel/Duel";
 import { CinemaHall, sceneOf } from "./game/CinemaHall";
 import { Dashboard, DashboardSkeleton } from "./Dashboard";
@@ -94,6 +95,15 @@ export function ArchiveListPage({ mode }: { mode: Mode }) {
   return (
     <Shell mode={mode} className={MODES[mode].group === "music" ? undefined : "archive-page"}>
       {() => (mounted ? <ArchiveList mode={mode} /> : null)}
+    </Shell>
+  );
+}
+
+export function DetectivePage() {
+  const mounted = useMounted();
+  return (
+    <Shell mode="movies" help="detective" className="detective-page">
+      {() => (mounted ? <Detective /> : null)}
     </Shell>
   );
 }

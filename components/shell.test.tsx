@@ -13,6 +13,11 @@ vi.mock("@/app/movies/higher-lower/actions", () => ({
   answerDuel: async () => ({ ok: false, error: "brak" }),
   saveDuelName: async () => ({ ok: false, error: "brak" }),
 }));
+vi.mock("@/app/movies/detective/actions", () => ({
+  openCase: async () => ({ ok: false, error: "brak" }),
+  guessMovie: async () => ({ ok: false, error: "brak" }),
+  revealCase: async () => ({ ok: false, error: "brak" }),
+}));
 vi.mock("@/convex/_generated/api", () => ({
   api: { game: { available: "game:available" }, duel: { leaderboard: "duel:leaderboard" } },
 }));
@@ -82,6 +87,7 @@ describe("modals", () => {
       ["plot", /po fabule/, `${lineCount("plot")} wskazówek o fabule`, /Imiona i nazwy są zakryte/],
       ["music", /po tekście/, "6 linijek tekstu, od najtrudniejszej", /wykonawcę/],
       ["duel", /Gra bez limitu/, "Dwa plakaty do wyboru", /osobne rankingi/],
+      ["detective", /po poszlakach/, "Sześć poszlak: rok, gatunek, kraj, reżyseria, obsada, zarobki", /Masz 8 prób/],
     ] as const;
     for (const [mode, lead, picture, detail] of cases) {
       const { unmount } = render(<HowToPlay open onClose={() => {}} mode={mode} />);
@@ -161,6 +167,17 @@ describe("app shell", () => {
     const { container } = render(<DuelPage />);
     expect(container.firstElementChild).toHaveClass("duel-page");
     expect(screen.getByRole("heading", { name: "Wyżej czy niżej" })).toBeInTheDocument();
+  });
+
+  it("renders the detective case in its own page with its own help", async () => {
+    const { DetectivePage } = await import("./AppShell");
+    const { container } = render(<DetectivePage />);
+    expect(container.firstElementChild).toHaveClass("detective-page");
+    expect(screen.getByRole("heading", { name: "Detektyw" })).toBeInTheDocument();
+    expect(screen.getByText(/po poszlakach/)).toBeInTheDocument();
+    const { default: Route, metadata } = await import("@/app/movies/detective/page");
+    expect(metadata.alternates?.canonical).toBe("/movies/detective");
+    expect(Route().type).toBe(DetectivePage);
   });
 
   it("renders the dashboard on the home page", async () => {

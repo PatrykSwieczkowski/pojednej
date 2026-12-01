@@ -1,4 +1,5 @@
 import { emptyGame, emptyStats, statusOf, type GameState, type Stats } from "./game";
+import { DETECTIVE_ATTEMPTS, type DetectiveAnswer, type DetectiveGuess } from "./detective";
 import type { Mode } from "./search";
 
 const PREFIX = "pojednej:v1";
@@ -116,4 +117,46 @@ export function loadDuelKind(): "live" | "animated" {
 
 export function saveDuelKind(kind: "live" | "animated") {
   write("duel-kind", { kind });
+}
+
+export type CaseState = { guesses: DetectiveGuess[]; answer: DetectiveAnswer | null; recorded: boolean };
+
+export type CaseStats = { played: number; won: number; streak: number; best: number; last: string | null };
+
+const emptyCase = (): CaseState => ({ guesses: [], answer: null, recorded: false });
+const emptyCaseStats = (): CaseStats => ({ played: 0, won: 0, streak: 0, best: 0, last: null });
+
+export function loadCase(date: string) {
+  return read<CaseState>(`detective:${date}`, emptyCase);
+}
+
+export function saveCase(date: string, state: CaseState) {
+  write(`detective:${date}`, state);
+}
+
+export function loadCaseStats() {
+  return read<CaseStats>("detective-stats", emptyCaseStats);
+}
+
+export function recordCase(date: string, won: boolean, previous: string) {
+  const stats = loadCaseStats();
+  if (stats.last === date) return stats;
+  const streak = won ? (stats.last === previous ? stats.streak + 1 : 1) : 0;
+  const next: CaseStats = {
+    played: stats.played + 1,
+    won: stats.won + (won ? 1 : 0),
+    streak,
+    best: Math.max(stats.best, streak),
+    last: date,
+  };
+  write("detective-stats", next);
+  return next;
+}
+
+export function casePlayed(date: string): PlayedState {
+  const state = loadCase(date);
+  if (!state.guesses.length) return null;
+  const won = state.guesses.some((guess) => guess.correct);
+  const status = won ? "won" : state.guesses.length >= DETECTIVE_ATTEMPTS ? "lost" : "playing";
+  return { status, attempts: state.guesses.length };
 }
