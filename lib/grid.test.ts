@@ -140,9 +140,12 @@ describe("making a board", () => {
     const options = gridBuilderOptions(pool);
     const tomKey = "actor:10";
     expect(options.rows.map((category) => category.value)).toContain("10");
+    expect(options.rows.map((category) => category.value)).toContain("Marvel");
     expect(options.cols.map((category) => category.value)).toContain("Marvel");
+    expect(options.cols.map((category) => category.value)).toContain("10");
     expect(options.cols.some((category) => category.value === "1980")).toBe(false);
     expect(options.matches).toContainEqual({ row: tomKey, col: "studio:Marvel", answers: 20 });
+    expect(options.matches).toContainEqual({ row: "studio:Marvel", col: tomKey, answers: 20 });
     expect(
       resolveGridBoard(
         pool,

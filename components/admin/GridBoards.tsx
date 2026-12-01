@@ -43,6 +43,10 @@ function columnKindsAllowed(categories: Category[]) {
   );
 }
 
+function actorsAllowed(rows: Category[], cols: Category[]) {
+  return [...rows, ...cols].filter((category) => category.kind === "actor").length <= 2;
+}
+
 export function GridBoards() {
   const load = useCallback(() => gridBoards(), []);
   const { data, error, loading } = useLoader(load);
@@ -69,6 +73,10 @@ export function GridBoards() {
     selectedRowCategories.every((category) => !!category) &&
     new Set(selectedRows.filter(Boolean)).size === 2 &&
     selectedColCategories.every((category) => !!category) &&
+    actorsAllowed(
+      selectedRowCategories.filter((category): category is Category => !!category),
+      selectedColCategories.filter((category): category is Category => !!category),
+    ) &&
     columnKindsAllowed(selectedColCategories.filter((category): category is Category => !!category)) &&
     selectedRowCategories.every((row) => selectedColCategories.every((col) => !!row && !!col && hasMatch(row, col)));
 
@@ -80,8 +88,18 @@ export function GridBoards() {
         selected ? [categoriesByKey.get(selected)].filter((item): item is Category => !!item) : [],
       );
       if (new Set(proposed.filter(Boolean)).size !== rows.length) return false;
+      if (
+        !actorsAllowed(
+          rows,
+          selectedColCategories.filter((col): col is Category => !!col),
+        )
+      )
+        return false;
       if (selectedColCategories.some((col) => col && rows.some((row) => !hasMatch(row, col)))) return false;
-      return (builder?.cols ?? []).filter((col) => rows.every((row) => hasMatch(row, col))).length >= 2;
+      const compatibleCols = (builder?.cols ?? []).filter((col) => rows.every((row) => hasMatch(row, col)));
+      return compatibleCols.some((first, index) =>
+        compatibleCols.slice(index + 1).some((second) => columnKindsAllowed([first, second])),
+      );
     });
 
   const colsForSlot = (slot: number) =>
@@ -92,8 +110,15 @@ export function GridBoards() {
       );
       if (!columnKindsAllowed(cols)) return false;
       const rows = selectedRowCategories.filter((row): row is Category => !!row);
-      if (!rows.length || rows.some((row) => cols.some((col) => !hasMatch(row, col)))) return false;
-      return true;
+      if (!actorsAllowed(rows, cols)) return false;
+      if (rows.some((row) => cols.some((col) => !hasMatch(row, col)))) return false;
+      const compatibleRows = (builder?.rows ?? []).filter(
+        (row) =>
+          !cols.some((col) => categoryKey(col) === categoryKey(row)) &&
+          !rows.some((selected) => categoryKey(selected) === categoryKey(row)) &&
+          cols.every((col) => hasMatch(row, col)),
+      );
+      return compatibleRows.length >= 2 - rows.length;
     });
 
   const openBuilder = async (day: GridDay) => {
@@ -298,7 +323,6 @@ export function GridBoards() {
                                             ),
                                           )
                                         }
-                                        disabled={!selectedRows.some(Boolean)}
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                                       >
                                         <option value="">Wybierz kategorię</option>
@@ -331,7 +355,7 @@ export function GridBoards() {
                               </ul>
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-xs text-muted-foreground">
-                                  Dostępne opcje zmieniają się wraz z wybranymi wierszami.
+                                  Dostępne opcje zmieniają się wraz z wyborem kategorii.
                                 </p>
                                 <Button
                                   type="button"
