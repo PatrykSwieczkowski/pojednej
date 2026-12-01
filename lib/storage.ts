@@ -184,5 +184,8 @@ export function gridPlayed(date: string): PlayedState {
   const state = loadGrid(date);
   if (!state.attempts) return null;
   const done = state.attempts >= 9 || state.hits.length >= 9;
-  return { status: done ? (state.hits.length ? "won" : "lost") : "playing", attempts: state.hits.length };
+  return {
+    status: done ? (state.hits.length === 9 ? "won" : "lost") : "playing",
+    attempts: state.attempts,
+  };
 }

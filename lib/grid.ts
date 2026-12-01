@@ -4,15 +4,17 @@ export const GRID_SIZE = 3;
 export const GRID_ATTEMPTS = 9;
 export const BIG_MONEY = 500_000_000;
 const MIN_PER_CELL = 3;
-const MIN_ACTOR = 5;
-const LEAD_ROLES = 5;
-const MIN_DIRECTOR = 4;
+const MIN_ACTOR = 8;
+const LEAD_ROLES = 3;
 const MIN_COUNTRY = 8;
 const MIN_GENRE = 15;
+const MIN_STUDIO = 15;
+const MAX_STUDIOS = 5;
 const TRIES = 400;
 const MONEY_SKIP = 0.6;
 
-export type CategoryKind = "actor" | "director" | "decade" | "genre" | "country" | "money" | "oscar";
+export type CategoryKind =
+  "actor" | "director" | "animated" | "liveAction" | "studio" | "decade" | "genre" | "country" | "money" | "oscar";
 
 export type Category = { kind: CategoryKind; value: string; label: string; image?: string | null };
 
@@ -45,6 +47,15 @@ export function fits(movie: MovieFacts, category: Category) {
       return movie.cast.some((person) => String(person.id) === category.value);
     case "director":
       return movie.directors.includes(category.value);
+    case "animated":
+      return movie.genres.some((genre) => ["animacja", "animation"].includes(genre.toLocaleLowerCase("pl")));
+    case "liveAction":
+      return (
+        movie.genres.length > 0 &&
+        !movie.genres.some((genre) => ["animacja", "animation"].includes(genre.toLocaleLowerCase("pl")))
+      );
+    case "studio":
+      return (movie.studios ?? []).some((studio) => studioLabel(studio.name) === category.value);
     case "decade":
       return String(decadeOf(movie.year)) === category.value;
     case "genre":
@@ -64,27 +75,49 @@ function count<T>(items: T[]) {
   return counts;
 }
 
+type StudioName = "Warner Bros." | "Pixar" | "Disney" | "DreamWorks" | "Marvel";
+
+function studioLabel(name: string): StudioName | null {
+  const normalized = name.toLocaleLowerCase("pl");
+  if (normalized.includes("warner bros")) return "Warner Bros.";
+  if (normalized.includes("pixar")) return "Pixar";
+  if (normalized.includes("disney")) return "Disney";
+  if (normalized.includes("dreamworks")) return "DreamWorks";
+  if (normalized.includes("marvel")) return "Marvel";
+  return null;
+}
+
 export function categoriesFrom(pool: MovieFacts[]): Category[] {
   const actorNames = new Map<number, string>();
   const actorPhotos = new Map<number, string>();
-  const directorPhotos = new Map<string, string>();
   for (const movie of pool) {
     for (const person of movie.cast) {
       actorNames.set(person.id, person.name);
       if (person.photo) actorPhotos.set(person.id, person.photo);
     }
-    movie.directors.forEach((name, index) => {
-      const photo = movie.directorPhotos?.[index];
-      if (photo) directorPhotos.set(name, photo);
-    });
   }
   const actors = count(
     pool.flatMap((movie) => [...new Set(movie.cast.slice(0, LEAD_ROLES).map((person) => person.id))]),
   );
-  const directors = count(pool.flatMap((movie) => movie.directors));
   const decades = count(pool.flatMap((movie) => (decadeOf(movie.year) === null ? [] : [decadeOf(movie.year)!])));
   const genres = count(pool.flatMap((movie) => movie.genres));
   const countries = count(pool.flatMap((movie) => movie.countries));
+  const studioCounts = count(
+    pool.flatMap((movie) =>
+      [...new Set((movie.studios ?? []).map((studio) => studioLabel(studio.name)))].filter(
+        (label): label is StudioName => label !== null,
+      ),
+    ),
+  );
+  const studioLogos = new Map<string, string>();
+  for (const movie of pool) {
+    for (const studio of movie.studios ?? []) {
+      const label = studioLabel(studio.name);
+      if (label && studio.logo) studioLogos.set(label, studio.logo);
+    }
+  }
+  const animated = pool.filter((movie) => fits(movie, { kind: "animated", value: "true", label: "" })).length;
+  const liveAction = pool.filter((movie) => fits(movie, { kind: "liveAction", value: "true", label: "" })).length;
   const list: Category[] = [];
   for (const [id, total] of actors) {
     if (total >= MIN_ACTOR) {
@@ -96,15 +129,13 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
       });
     }
   }
-  for (const [name, total] of directors) {
-    if (total >= MIN_DIRECTOR) {
-      list.push({
-        kind: "director",
-        value: name,
-        label: `reżyseria: ${name}`,
-        image: directorPhotos.get(name) ?? null,
-      });
-    }
+  if (animated >= MIN_GENRE) list.push({ kind: "animated", value: "true", label: "filmy animowane" });
+  if (liveAction >= MIN_GENRE) list.push({ kind: "liveAction", value: "true", label: "filmy aktorskie" });
+  for (const [name] of [...studioCounts]
+    .filter(([, total]) => total >= MIN_STUDIO)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, MAX_STUDIOS)) {
+    list.push({ kind: "studio", value: name, label: `studio: ${name}`, image: studioLogos.get(name) ?? null });
   }
   for (const [decade, total] of decades) {
     if (total >= MIN_GENRE) list.push({ kind: "decade", value: String(decade), label: decadeLabel(decade) });
@@ -148,15 +179,15 @@ function pick<T>(items: T[], random: () => number) {
   return items[Math.floor(random() * items.length)];
 }
 
-const PEOPLE: CategoryKind[] = ["actor", "director"];
-const TRAITS: CategoryKind[] = ["decade", "genre", "country", "money", "oscar"];
+const ROW_CATEGORIES: CategoryKind[] = ["actor", "animated", "liveAction"];
+const TRAITS: CategoryKind[] = ["animated", "liveAction", "studio", "decade", "genre", "country", "money", "oscar"];
 
 export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
   const categories = categoriesFrom(pool);
-  const people = categories.filter((category) => PEOPLE.includes(category.kind));
+  const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
   const traitKinds = [...new Set(traits.map((trait) => trait.kind))];
-  if (people.length < GRID_SIZE || traits.length < GRID_SIZE) return null;
+  if (rowsPool.length < GRID_SIZE || traits.length < GRID_SIZE) return null;
   const random = seeded(seed);
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const cols: Category[] = [];
@@ -164,6 +195,11 @@ export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
     while (cols.length < GRID_SIZE && guard++ < 50) {
       const kind = pick(traitKinds, random);
       if (kind === "money" && random() < MONEY_SKIP) continue;
+      if (
+        (kind === "animated" || kind === "liveAction") &&
+        cols.some((col) => col.kind === "animated" || col.kind === "liveAction")
+      )
+        continue;
       const next = pick(
         traits.filter((trait) => trait.kind === kind),
         random,
@@ -174,16 +210,22 @@ export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
       cols.push(next);
     }
     if (cols.length < GRID_SIZE) continue;
-    const fitting = people.filter((person) =>
-      cols.every((col) => cellAnswers(pool, person, col).length >= MIN_PER_CELL),
+    const fitting = rowsPool.filter(
+      (row) =>
+        !cols.some((col) => col.kind === row.kind && col.value === row.value) &&
+        cols.every((col) => cellAnswers(pool, row, col).length >= MIN_PER_CELL),
     );
     if (fitting.length < GRID_SIZE) continue;
     const rows: Category[] = [];
     while (rows.length < GRID_SIZE) {
-      const next = pick(fitting, random);
-      if (!rows.includes(next)) rows.push(next);
+      const selectedActors = rows.filter((row) => row.kind === "actor").length;
+      const available = fitting.filter(
+        (person) => !rows.includes(person) && (person.kind !== "actor" || selectedActors < 2),
+      );
+      if (!available.length) break;
+      rows.push(pick(available, random));
     }
-    return { rows, cols };
+    if (rows.length === GRID_SIZE) return { rows, cols };
   }
   return null;
 }
@@ -195,6 +237,9 @@ export function boardKey(board: Board) {
 const KIND_LABEL: Record<CategoryKind, string> = {
   actor: "Aktor",
   director: "Reżyseria",
+  animated: "Typ filmu",
+  liveAction: "Typ filmu",
+  studio: "Studio",
   decade: "Dekada",
   genre: "Gatunek",
   country: "Produkcja",

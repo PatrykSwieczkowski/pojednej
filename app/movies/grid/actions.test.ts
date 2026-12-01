@@ -14,7 +14,7 @@ vi.mock("convex/browser", () => ({
 vi.mock("@/convex/_generated/api", () => ({
   api: {
     detective: { title: "detective:title" },
-    grid: { recordPick: "grid:recordPick", cellStats: "grid:cellStats" },
+    grid: { getProgress: "grid:getProgress", recordAttempt: "grid:recordAttempt", cellStats: "grid:cellStats" },
   },
 }));
 vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), warsawDate: () => "2026-12-01" }));
@@ -22,6 +22,7 @@ vi.mock("@/lib/gridBoard", () => ({ ensureBoard: data.ensure }));
 vi.mock("@/lib/detectivePool", () => ({ loadTitleFacts: data.titleFacts }));
 vi.mock("@/lib/gridPool", () => ({ loadGridPool: data.pool }));
 vi.mock("@/lib/oscars", () => ({ loadOscarWinners: async () => [36657] }));
+vi.mock("@/lib/playerSession", () => ({ playerSessionId: async () => "test-session" }));
 
 const { gridSummary, guessCell, openGrid } = await import("./actions");
 
@@ -57,7 +58,10 @@ afterEach(() => {
 describe("openGrid", () => {
   it("opens today's board, makes it only for today and closes old days", async () => {
     data.ensure.mockResolvedValue(board);
-    expect(await openGrid("2026-12-01")).toEqual({ ok: true, data: { number: expect.any(Number), ...board } });
+    expect(await openGrid("2026-12-01")).toEqual({
+      ok: true,
+      data: { number: expect.any(Number), ...board, attempts: [] },
+    });
     expect(data.ensure).toHaveBeenLastCalledWith("2026-12-01", true);
     await openGrid("2026-11-30");
     expect(data.ensure).toHaveBeenLastCalledWith("2026-11-30", false);
@@ -87,8 +91,8 @@ describe("guessCell", () => {
     });
     expect(data.titleFacts).toHaveBeenCalledWith("X-Men", "X-Men", 2000);
     expect(convex.mutation).toHaveBeenCalledWith(
-      "grid:recordPick",
-      expect.objectContaining({ cell: 0, tmdbId: 36657 }),
+      "grid:recordAttempt",
+      expect.objectContaining({ cell: 0, tmdbId: 36657, titleId: "t1", session: "test-session", correct: true }),
     );
     convex.mutation.mockClear();
     expect(await guessCell("2026-12-01", 1, "t1")).toMatchObject({ ok: true, data: { correct: true } });
@@ -123,18 +127,30 @@ describe("guessCell", () => {
 describe("gridSummary", () => {
   it("tells how many players picked each movie and gives examples", async () => {
     data.ensure.mockResolvedValue(board);
-    convex.query.mockResolvedValue([
-      { cell: 0, tmdbId: 1, count: 3 },
-      { cell: 0, tmdbId: 2, count: 1 },
-    ]);
+    convex.query
+      .mockResolvedValueOnce({
+        attempts: [
+          { cell: 0, tmdbId: 2, titleId: "t2", correct: true, title: "X-Men", year: 2000, poster: null },
+          ...Array.from({ length: 8 }, (_, index) => ({
+            cell: index + 1,
+            tmdbId: index + 10,
+            titleId: `wrong-${index}`,
+            correct: false,
+            title: `Wrong ${index}`,
+            year: 2000,
+            poster: null,
+          })),
+        ],
+      })
+      .mockResolvedValueOnce([
+        { cell: 0, tmdbId: 1, count: 3 },
+        { cell: 0, tmdbId: 2, count: 1 },
+      ]);
     data.pool.mockResolvedValue([
       { ...facts(1), title: "Logan", year: 2017, titleId: "a" },
       { ...facts(2), title: "X-Men", year: null, titleId: "b" },
     ]);
-    const result = await gridSummary("2026-12-01", [
-      { cell: 0, tmdbId: 2 },
-      { cell: 4, tmdbId: 9 },
-    ]);
+    const result = await gridSummary("2026-12-01");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data).toHaveLength(9);
@@ -142,6 +158,6 @@ describe("gridSummary", () => {
     expect(result.data[4]).toEqual({ cell: 4, total: 0, yours: 0, examples: [] });
     expect(result.data[1].yours).toBeNull();
     data.ensure.mockResolvedValue(null);
-    expect(await gridSummary("2026-12-01", [])).toMatchObject({ ok: false });
+    expect(await gridSummary("2026-12-01")).toMatchObject({ ok: false });
   });
 });

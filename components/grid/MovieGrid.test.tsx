@@ -26,6 +26,7 @@ const genre = (value: string) => ({ kind: "genre" as const, value, label: `gatun
 const decade = { kind: "decade" as const, value: "2010", label: "lata 2010." };
 const board = {
   number: 31,
+  attempts: [],
   rows: [
     actor,
     { ...actor, value: "2", label: "z udziałem: Zoe Saldaña", image: null },
@@ -98,19 +99,37 @@ describe("MovieGrid", () => {
     await pick(user, /Hugh Jackman i akcja/, "Logan");
     expect(await screen.findByRole("gridcell", { name: "Hugh Jackman i akcja: Logan" })).toBeInTheDocument();
     expect(screen.getByText("Trafione: 1/9")).toBeInTheDocument();
-    expect(loadGrid("2026-12-01")).toMatchObject({ attempts: 2, used: ["t1"] });
+    expect(loadGrid("2026-12-01")).toMatchObject({ attempts: 2, used: ["t2", "t1"] });
   });
 
   it("ends after the last attempt with rarity, examples and a share text", async () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     saveGrid("2026-12-01", { hits: [hit(0, "Logan")], attempts: 8, used: ["t1"], summary: null });
+    actions.openGrid.mockResolvedValue({
+      ok: true,
+      data: {
+        ...board,
+        attempts: [
+          { ...hit(0, "Logan"), titleId: "t1" },
+          ...Array.from({ length: 7 }, (_, index) => ({
+            cell: index + 1,
+            titleId: `wrong-${index}`,
+            tmdbId: 200 + index,
+            correct: false,
+            title: `Wrong ${index}`,
+            year: 2000,
+            poster: null,
+          })),
+        ],
+      },
+    });
     actions.guessCell.mockResolvedValue({ ok: true, data: { ...hit(2, "Matrix"), correct: false } });
     render(<MovieGrid />);
     await screen.findByRole("columnheader", { name: /akcja/ });
     await pick(user, /Hugh Jackman i lata 2010/, "Matrix");
     expect(await screen.findByRole("heading", { name: "Trafione 1 z 9" })).toBeInTheDocument();
-    expect(actions.gridSummary).toHaveBeenCalledWith("2026-12-01", [{ cell: 0, tmdbId: 100 }]);
+    expect(actions.gridSummary).toHaveBeenCalledWith("2026-12-01");
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText("np. Logan (2017), X-Men (2000)")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
@@ -121,6 +140,13 @@ describe("MovieGrid", () => {
   it("finishes a complete board loaded from storage and shows errors", async () => {
     const full = Array.from({ length: 9 }, (_, cell) => hit(cell, `Film ${cell}`));
     saveGrid("2026-12-01", { hits: full, attempts: 9, used: [], summary: null });
+    actions.openGrid.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        ...board,
+        attempts: full.map((item) => ({ ...item, titleId: `t${item.cell}` })),
+      },
+    });
     actions.gridSummary.mockResolvedValueOnce({ ok: false, error: "Ta plansza jest już zamknięta." });
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
     const { unmount } = render(<MovieGrid />);

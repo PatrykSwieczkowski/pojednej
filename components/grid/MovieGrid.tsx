@@ -26,9 +26,10 @@ const CELLS = GRID_SIZE * GRID_SIZE;
 function Header({ category, axis }: { category: Category; axis: "row" | "col" }) {
   const { kind, text } = categoryParts(category);
   const person = category.kind === "actor" || category.kind === "director";
+  const studio = category.kind === "studio";
   return (
     <div
-      className={`grid-head is-${axis} ${person ? "is-person" : ""}`}
+      className={`grid-head is-${axis} ${person ? "is-person" : ""} ${studio ? "is-studio" : ""}`}
       role={axis === "col" ? "columnheader" : "rowheader"}
     >
       {person && (
@@ -46,6 +47,23 @@ function Header({ category, axis }: { category: Category; axis: "row" | "col" })
           )}
         </span>
       )}
+      {studio && (
+        <span className="grid-head-studio-mark" aria-hidden="true">
+          {category.image ? (
+            <Image
+              src={category.image}
+              alt=""
+              fill
+              unoptimized
+              draggable={false}
+              sizes="96px"
+              className="grid-head-studio-logo"
+            />
+          ) : (
+            <span className="grid-head-initials">{text.slice(0, 2).toLocaleUpperCase("pl")}</span>
+          )}
+        </span>
+      )}
       {category.kind === "oscar" && (
         <Image
           src="/cinema/trophy.png"
@@ -57,7 +75,7 @@ function Header({ category, axis }: { category: Category; axis: "row" | "col" })
           className="grid-head-trophy"
         />
       )}
-      <span className="grid-head-kind">{kind}</span>
+      {!person && <span className="grid-head-kind">{kind}</span>}
       <span className="grid-head-text">{text}</span>
     </div>
   );
@@ -94,10 +112,7 @@ export function MovieGrid() {
   };
 
   const finish = async (next: GridState) => {
-    const result = await gridSummary(
-      date,
-      next.hits.map((hit) => ({ cell: hit.cell, tmdbId: hit.tmdbId ?? 0 })),
-    );
+    const result = await gridSummary(date);
     if (!result.ok) {
       setError(result.error);
       update(next);
@@ -113,7 +128,24 @@ export function MovieGrid() {
       return;
     }
     setBoard({ rows: opened.data.rows, cols: opened.data.cols });
-    if (over && !state.summary) await finish(state);
+    const restored: GridState = {
+      attempts: opened.data.attempts.length,
+      used: opened.data.attempts.map((attempt) => attempt.titleId),
+      hits: opened.data.attempts
+        .filter((attempt) => attempt.correct)
+        .map((attempt) => ({
+          cell: attempt.cell,
+          correct: true,
+          tmdbId: attempt.tmdbId,
+          title: attempt.title,
+          year: attempt.year,
+          poster: attempt.poster,
+        })),
+      summary: state.summary,
+    };
+    update(restored);
+    const restoredOver = restored.attempts >= GRID_ATTEMPTS || restored.hits.length >= CELLS;
+    if (restoredOver && !restored.summary) await finish(restored);
   });
 
   useEffect(() => {
@@ -137,7 +169,7 @@ export function MovieGrid() {
     const next: GridState = {
       ...state,
       attempts: state.attempts + 1,
-      used: hit.correct ? [...state.used, entry.id] : state.used,
+      used: [...state.used, entry.id],
       hits: hit.correct ? [...state.hits, hit] : state.hits,
     };
     if (hit.correct) setSelected(null);

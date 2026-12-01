@@ -65,9 +65,26 @@ describe("grid boards", () => {
   it("counts picks per cell and stops rerolls once people play", async () => {
     const t = convexTest(schema, modules);
     await t.mutation(api.grid.saveBoard, { secret, date: "2026-12-01", ...board, replace: false });
-    await t.mutation(api.grid.recordPick, { secret, date: "2026-12-01", cell: 0, tmdbId: 603 });
-    await t.mutation(api.grid.recordPick, { secret, date: "2026-12-01", cell: 0, tmdbId: 603 });
-    await t.mutation(api.grid.recordPick, { secret, date: "2026-12-01", cell: 4, tmdbId: 27205 });
+    const attempt = {
+      secret,
+      date: "2026-12-01",
+      cell: 0,
+      titleId: "title-603",
+      tmdbId: 603,
+      correct: true,
+      title: "Film 603",
+      year: 2000,
+      poster: null,
+    };
+    await t.mutation(api.grid.recordAttempt, { ...attempt, session: "player-1" });
+    await t.mutation(api.grid.recordAttempt, { ...attempt, session: "player-2" });
+    await t.mutation(api.grid.recordAttempt, {
+      ...attempt,
+      session: "player-3",
+      cell: 4,
+      titleId: "title-27205",
+      tmdbId: 27205,
+    });
     const stats = await t.query(api.grid.cellStats, { secret, date: "2026-12-01" });
     expect(stats).toEqual(
       expect.arrayContaining([
@@ -75,9 +92,9 @@ describe("grid boards", () => {
         { cell: 4, tmdbId: 27205, count: 1 },
       ]),
     );
-    await expect(t.mutation(api.grid.recordPick, { secret, date: "2026-12-01", cell: 9, tmdbId: 1 })).rejects.toThrow(
-      "Nie ma takiej kratki",
-    );
+    await expect(
+      t.mutation(api.grid.recordAttempt, { ...attempt, session: "player-4", cell: 9, tmdbId: 1 }),
+    ).rejects.toThrow("Nie ma takiej kratki");
     await expect(
       t.mutation(api.grid.saveBoard, { secret, date: "2026-12-01", ...board, replace: true }),
     ).rejects.toThrow("już gra");

@@ -9,7 +9,8 @@ describe("movie facts", () => {
       release_date: "1999-03-31",
       poster_path: "/poster.jpg",
       revenue: 463_517_383,
-      genres: [{ name: "Akcja" }, { name: " " }],
+      genres: [{ id: 28, name: "Akcja" }, { name: " " }],
+      production_companies: [{ id: 174, name: "Warner Bros.", logo_path: "/studio.png" }],
       production_countries: [{ iso_3166_1: "US" }, { iso_3166_1: "US" }, { name: "Atlantyda" }, {}],
       credits: {
         cast: [
@@ -33,7 +34,9 @@ describe("movie facts", () => {
       year: 1999,
       poster: "https://image.tmdb.org/t/p/w500/poster.jpg",
       genres: ["akcja"],
+      animated: false,
       countries: ["Stany Zjednoczone", "Atlantyda"],
+      studios: [{ id: 174, name: "Warner Bros.", logo: "https://image.tmdb.org/t/p/w300/studio.png" }],
       directors: ["Lana Wachowski", "Lilly Wachowski"],
       directorPhotos: ["https://image.tmdb.org/t/p/w185/lana.jpg", null],
       revenue: 463_517_383,
@@ -52,6 +55,7 @@ describe("movie facts", () => {
       poster: null,
       genres: [],
       countries: [],
+      studios: [],
       directors: [],
       directorPhotos: [],
       cast: [],
