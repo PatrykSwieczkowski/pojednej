@@ -69,6 +69,22 @@ afterEach(() => {
 });
 
 describe("MovieGrid", () => {
+  it("renders a two by two board with four attempts", async () => {
+    actions.openGrid.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        number: 31,
+        rows: [actor, { ...actor, value: "2", label: "z udziałem: Zoe Saldaña" }],
+        cols: [genre("akcja"), decade],
+        attempts: [],
+      },
+    });
+    render(<MovieGrid />);
+    expect(await screen.findAllByRole("button", { name: /Wybierz kratkę/ })).toHaveLength(4);
+    expect(screen.getByText("Trafione: 0/4")).toBeInTheDocument();
+    expect(screen.getByText("Zostało prób: 4")).toBeInTheDocument();
+  });
+
   it("fills a cell with a fitting movie and explains a miss", async () => {
     const user = userEvent.setup();
     actions.guessCell

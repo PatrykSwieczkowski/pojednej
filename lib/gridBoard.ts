@@ -45,7 +45,7 @@ async function generateBoard(seed: string, exclude?: Board): Promise<Board> {
       "Nie udało się pobrać szczegółów filmów z TMDB. Sprawdź klucz TMDB_API_KEY i spróbuj ponownie.",
     );
   }
-  const board = makeBoard(pool, seed, exclude);
+  const board = makeBoard(pool, seed, exclude) ?? (exclude ? makeBoard(pool, seed, exclude, 1) : null);
   if (!board) {
     if (exclude) throw new ConvexError("Nie ma innej poprawnej planszy. Uzupełnij pulę filmów, aby zmienić układ.");
     throw new ConvexError(

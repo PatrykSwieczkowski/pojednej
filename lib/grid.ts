@@ -1,7 +1,8 @@
 import type { MovieFacts } from "./detective";
 
-export const GRID_SIZE = 3;
-export const GRID_ATTEMPTS = 9;
+export const GRID_SIZE = 2;
+export const GRID_ATTEMPTS = GRID_SIZE * GRID_SIZE;
+export const LEGACY_GRID_SIZE = 3;
 export const BIG_MONEY = 500_000_000;
 const MIN_PER_CELL = 3;
 const MIN_ACTOR = 8;
@@ -13,7 +14,17 @@ const MAX_STUDIOS = 5;
 const MONEY_SKIP = 0.6;
 
 export type CategoryKind =
-  "actor" | "director" | "animated" | "liveAction" | "studio" | "decade" | "genre" | "country" | "money" | "oscar";
+  | "actor"
+  | "director"
+  | "animated"
+  | "liveAction"
+  | "studio"
+  | "decade"
+  | "era"
+  | "genre"
+  | "country"
+  | "money"
+  | "oscar";
 
 export type Category = { kind: CategoryKind; value: string; label: string; image?: string | null };
 
@@ -62,9 +73,16 @@ export function fits(movie: MovieFacts, category: Category) {
     case "country":
       return movie.countries.includes(category.value);
     case "money":
-      return (movie.revenue ?? 0) >= BIG_MONEY;
+      return (movie.revenue ?? 0) >= (Number(category.value) || BIG_MONEY);
     case "oscar":
       return movie.oscar === true;
+    case "era":
+      if (movie.year === null) return false;
+      if (category.value === "before-2000") return movie.year < 2000;
+      if (category.value === "from-2000") return movie.year >= 2000;
+      if (category.value === "from-2010") return movie.year >= 2010;
+      if (category.value === "from-2020") return movie.year >= 2020;
+      return false;
   }
 }
 
@@ -101,6 +119,12 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
   const decades = count(pool.flatMap((movie) => (decadeOf(movie.year) === null ? [] : [decadeOf(movie.year)!])));
   const genres = count(pool.flatMap((movie) => movie.genres));
   const countries = count(pool.flatMap((movie) => movie.countries));
+  const eras = [
+    { value: "before-2000", label: "przed 2000 r.", matches: (year: number) => year < 2000 },
+    { value: "from-2000", label: "od 2000 r.", matches: (year: number) => year >= 2000 },
+    { value: "from-2010", label: "od 2010 r.", matches: (year: number) => year >= 2010 },
+    { value: "from-2020", label: "od 2020 r.", matches: (year: number) => year >= 2020 },
+  ];
   const studioCounts = count(
     pool.flatMap((movie) =>
       [...new Set((movie.studios ?? []).map((studio) => studioLabel(studio.name)))].filter(
@@ -139,6 +163,11 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
   for (const [decade, total] of decades) {
     if (total >= MIN_GENRE) list.push({ kind: "decade", value: String(decade), label: decadeLabel(decade) });
   }
+  for (const era of eras) {
+    if (pool.filter((movie) => movie.year !== null && era.matches(movie.year)).length >= MIN_GENRE) {
+      list.push({ kind: "era", value: era.value, label: era.label });
+    }
+  }
   for (const [genre, total] of genres) {
     if (total >= MIN_GENRE) list.push({ kind: "genre", value: genre, label: `gatunek: ${genre}` });
   }
@@ -146,6 +175,9 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
     if (country !== "Stany Zjednoczone" && total >= MIN_COUNTRY) {
       list.push({ kind: "country", value: country, label: `produkcja: ${country}` });
     }
+  }
+  if (pool.filter((movie) => (movie.revenue ?? 0) >= 100_000_000).length >= MIN_GENRE) {
+    list.push({ kind: "money", value: "100000000", label: "box office: ponad 100 mln $" });
   }
   if (pool.filter((movie) => (movie.revenue ?? 0) >= BIG_MONEY).length >= MIN_GENRE) {
     list.push({ kind: "money", value: String(BIG_MONEY), label: "zarobił ponad 500 mln $" });
@@ -175,9 +207,19 @@ export function seeded(seed: string) {
 }
 
 const ROW_CATEGORIES: CategoryKind[] = ["actor", "animated", "liveAction"];
-const TRAITS: CategoryKind[] = ["animated", "liveAction", "studio", "decade", "genre", "country", "money", "oscar"];
+const TRAITS: CategoryKind[] = [
+  "animated",
+  "liveAction",
+  "studio",
+  "decade",
+  "era",
+  "genre",
+  "country",
+  "money",
+  "oscar",
+];
 
-export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Board | null {
+export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board, minPerCell = MIN_PER_CELL): Board | null {
   const categories = categoriesFrom(pool);
   const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
@@ -187,7 +229,7 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
     for (const col of traits) {
       compatible.set(
         `${row.kind}:${row.value}|${col.kind}:${col.value}`,
-        cellAnswers(pool, row, col).length >= MIN_PER_CELL,
+        cellAnswers(pool, row, col).length >= minPerCell,
       );
     }
   }
@@ -256,6 +298,7 @@ const KIND_LABEL: Record<CategoryKind, string> = {
   liveAction: "Typ filmu",
   studio: "Studio",
   decade: "Dekada",
+  era: "Okres",
   genre: "Gatunek",
   country: "Produkcja",
   money: "Box office",
@@ -267,13 +310,13 @@ export function categoryParts(category: Category) {
   return { kind: KIND_LABEL[category.kind], text: split >= 0 ? category.label.slice(split + 2) : category.label };
 }
 
-export function gridShare(number: number, filled: boolean[], attempts: number) {
-  const rows = Array.from({ length: GRID_SIZE }, (_, row) =>
+export function gridShare(number: number, filled: boolean[], attempts: number, size = GRID_SIZE) {
+  const rows = Array.from({ length: size }, (_, row) =>
     filled
-      .slice(row * GRID_SIZE, row * GRID_SIZE + GRID_SIZE)
+      .slice(row * size, row * size + size)
       .map((hit) => (hit ? "🟩" : "⬛"))
       .join(""),
   );
   const score = filled.filter(Boolean).length;
-  return [`pojednej.com 🎞️ Siatka #${number} ${score}/${GRID_SIZE * GRID_SIZE} (${attempts} prób)`, ...rows].join("\n");
+  return [`pojednej.com 🎞️ Siatka #${number} ${score}/${size * size} (${attempts} prób)`, ...rows].join("\n");
 }

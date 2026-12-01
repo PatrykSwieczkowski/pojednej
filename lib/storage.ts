@@ -168,7 +168,13 @@ export function casePlayed(date: string): PlayedState {
   return { status, attempts: used };
 }
 
-export type GridState = { hits: GridHit[]; attempts: number; used: string[]; summary: GridCellSummary[] | null };
+export type GridState = {
+  hits: GridHit[];
+  attempts: number;
+  used: string[];
+  summary: GridCellSummary[] | null;
+  size?: number;
+};
 
 const emptyGrid = (): GridState => ({ hits: [], attempts: 0, used: [], summary: null });
 
@@ -183,9 +189,10 @@ export function saveGrid(date: string, state: GridState) {
 export function gridPlayed(date: string): PlayedState {
   const state = loadGrid(date);
   if (!state.attempts) return null;
-  const done = state.attempts >= 9 || state.hits.length >= 9;
+  const cells = (state.size ?? 3) ** 2;
+  const done = state.attempts >= cells || state.hits.length >= cells;
   return {
-    status: done ? (state.hits.length === 9 ? "won" : "lost") : "playing",
+    status: done ? (state.hits.length === cells ? "won" : "lost") : "playing",
     attempts: state.attempts,
   };
 }

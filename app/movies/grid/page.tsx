@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { GridPage } from "@/components/AppShell";
 import { openGraphBase } from "@/lib/site";
 
-const title = "Filmowa siatka: 9 kratek, 9 filmów";
+const title = "Filmowa siatka";
 const description =
-  "Codzienna siatka 3 na 3: w każdą kratkę wpisz film, który pasuje do aktora lub reżysera z wiersza i cechy z kolumny. Im rzadszy wybór, tym lepiej.";
+  "Codzienna filmowa siatka: w każdą kratkę wpisz film pasujący do wskazanych kategorii. Im rzadszy wybór, tym lepiej.";
 
 export const metadata: Metadata = {
   title,

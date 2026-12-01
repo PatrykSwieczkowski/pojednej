@@ -168,10 +168,20 @@ describe("grid storage", () => {
     expect(gridPlayed("2026-12-01")).toBeNull();
     expect(loadGrid("2026-12-01")).toEqual({ hits: [], attempts: 0, used: [], summary: null });
     saveGrid("2026-12-01", { hits: [hit(0)], attempts: 3, used: ["t1"], summary: null });
-    expect(gridPlayed("2026-12-01")).toEqual({ status: "playing", attempts: 1 });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "playing", attempts: 3 });
     saveGrid("2026-12-01", { hits: [hit(0)], attempts: 9, used: ["t1"], summary: null });
-    expect(gridPlayed("2026-12-01")).toEqual({ status: "won", attempts: 1 });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "lost", attempts: 9 });
     saveGrid("2026-12-01", { hits: [], attempts: 9, used: [], summary: null });
-    expect(gridPlayed("2026-12-01")).toEqual({ status: "lost", attempts: 0 });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "lost", attempts: 9 });
+    saveGrid("2026-12-02", { hits: [hit(0)], attempts: 4, used: [], summary: null, size: 2 });
+    expect(gridPlayed("2026-12-02")).toEqual({ status: "lost", attempts: 4 });
+    saveGrid("2026-12-03", {
+      hits: Array.from({ length: 4 }, (_, cell) => hit(cell)),
+      attempts: 4,
+      used: [],
+      summary: null,
+      size: 2,
+    });
+    expect(gridPlayed("2026-12-03")).toEqual({ status: "won", attempts: 4 });
   });
 });

@@ -11,6 +11,7 @@ export const categoryValidator = v.object({
     v.literal("liveAction"),
     v.literal("studio"),
     v.literal("decade"),
+    v.literal("era"),
     v.literal("genre"),
     v.literal("country"),
     v.literal("money"),

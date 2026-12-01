@@ -81,6 +81,14 @@ describe("openGrid", () => {
 });
 
 describe("guessCell", () => {
+  it("uses the four cell indexes and attempt limit of a two by two board", async () => {
+    data.ensure.mockResolvedValue({ rows: [actor, other], cols: [action, oscar] });
+    convex.query.mockResolvedValue({ _id: "t1", title: "X-Men", year: 2000, originalTitle: "X-Men" });
+    data.titleFacts.mockResolvedValue(facts(36657));
+    expect(await guessCell("2026-12-01", 3, "t1")).toMatchObject({ ok: true });
+    expect(await guessCell("2026-12-01", 4, "t2")).toEqual({ ok: false, error: "Nie ma takiej kratki." });
+  });
+
   it("accepts a movie that fits the row and the column and counts the pick", async () => {
     data.ensure.mockResolvedValue(board);
     convex.query.mockResolvedValue({ _id: "t1", title: "X-Men", year: 2000, originalTitle: "X-Men" });
@@ -99,7 +107,10 @@ describe("guessCell", () => {
     convex.mutation.mockClear();
     data.titleFacts.mockResolvedValue(facts(5));
     expect(await guessCell("2026-12-01", 1, "t1")).toMatchObject({ ok: true, data: { correct: false } });
-    expect(convex.mutation).not.toHaveBeenCalled();
+    expect(convex.mutation).toHaveBeenCalledWith(
+      "grid:recordAttempt",
+      expect.objectContaining({ cell: 1, titleId: "t1", correct: false }),
+    );
     convex.query.mockResolvedValue({ _id: "t2", title: "Bez", year: 2001 });
     data.titleFacts.mockResolvedValue(facts(5));
     await guessCell("2026-12-01", 2, "t2");
@@ -125,6 +136,25 @@ describe("guessCell", () => {
 });
 
 describe("gridSummary", () => {
+  it("returns four cell summaries for a two by two board", async () => {
+    data.ensure.mockResolvedValue({ rows: [actor, other], cols: [action, oscar] });
+    convex.query.mockResolvedValueOnce({
+      attempts: Array.from({ length: 4 }, (_, cell) => ({
+        cell,
+        tmdbId: cell,
+        titleId: `t${cell}`,
+        correct: false,
+        title: `Film ${cell}`,
+        year: 2000,
+        poster: null,
+      })),
+    });
+    convex.query.mockResolvedValueOnce([]);
+    data.pool.mockResolvedValue([facts(1)]);
+    const result = await gridSummary("2026-12-01");
+    expect(result).toMatchObject({ ok: true, data: Array.from({ length: 4 }, (_, cell) => ({ cell })) });
+  });
+
   it("tells how many players picked each movie and gives examples", async () => {
     data.ensure.mockResolvedValue(board);
     convex.query
@@ -155,7 +185,7 @@ describe("gridSummary", () => {
     if (!result.ok) return;
     expect(result.data).toHaveLength(9);
     expect(result.data[0]).toEqual({ cell: 0, total: 4, yours: 1, examples: ["Logan (2017)", "X-Men"] });
-    expect(result.data[4]).toEqual({ cell: 4, total: 0, yours: 0, examples: [] });
+    expect(result.data[4]).toEqual({ cell: 4, total: 0, yours: null, examples: [] });
     expect(result.data[1].yours).toBeNull();
     data.ensure.mockResolvedValue(null);
     expect(await gridSummary("2026-12-01")).toMatchObject({ ok: false });

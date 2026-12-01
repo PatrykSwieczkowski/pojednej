@@ -59,7 +59,29 @@ describe("grid boards", () => {
         cols: board.cols,
         replace: false,
       }),
-    ).rejects.toThrow("3 wiersze");
+    ).rejects.toThrow("2 albo 3 wiersze");
+  });
+
+  it("saves a two by two board and rejects attempts outside its four cells", async () => {
+    const t = convexTest(schema, modules);
+    const smallBoard = { rows: board.rows.slice(0, 2), cols: board.cols.slice(0, 2) };
+    await t.mutation(api.grid.saveBoard, { secret, date: "2026-12-01", ...smallBoard, replace: false });
+    const attempt = {
+      secret,
+      date: "2026-12-01",
+      session: "player-1",
+      cell: 3,
+      titleId: "title-3",
+      tmdbId: 3,
+      correct: false,
+      title: "Film 3",
+      year: 2000,
+      poster: null,
+    };
+    await t.mutation(api.grid.recordAttempt, attempt);
+    await expect(
+      t.mutation(api.grid.recordAttempt, { ...attempt, cell: 4, titleId: "title-4", tmdbId: 4 }),
+    ).rejects.toThrow("Nie ma takiej kratki");
   });
 
   it("counts picks per cell and stops rerolls once people play", async () => {

@@ -92,7 +92,7 @@ describe("grid categories", () => {
   it("builds categories only from people and traits that show up often enough", () => {
     const categories = categoriesFrom(richPool());
     const kinds = new Set(categories.map((category) => category.kind));
-    expect(kinds).toEqual(new Set(["actor", "liveAction", "decade", "genre", "country", "money", "oscar"]));
+    expect(kinds).toEqual(new Set(["actor", "liveAction", "decade", "era", "genre", "country", "money", "oscar"]));
     expect(categories).toContainEqual({
       kind: "actor",
       value: "1",
@@ -127,6 +127,8 @@ describe("making a board", () => {
   it("puts people in rows and traits in columns with at least three answers per cell", () => {
     const pool = richPool();
     const board = makeBoard(pool, "2026-12-01")!;
+    expect(board.rows).toHaveLength(2);
+    expect(board.cols).toHaveLength(2);
     expect(
       board.rows.every((row) => row.kind === "actor" || row.kind === "animated" || row.kind === "liveAction"),
     ).toBe(true);
@@ -166,6 +168,7 @@ describe("making a board", () => {
 describe("grid share", () => {
   it("draws the filled cells without titles", () => {
     const filled = [true, false, true, false, false, false, false, false, true];
-    expect(gridShare(31, filled, 9)).toBe("pojednej.com 🎞️ Siatka #31 3/9 (9 prób)\n🟩⬛🟩\n⬛⬛⬛\n⬛⬛🟩");
+    expect(gridShare(31, filled, 9, 3)).toBe("pojednej.com 🎞️ Siatka #31 3/9 (9 prób)\n🟩⬛🟩\n⬛⬛⬛\n⬛⬛🟩");
+    expect(gridShare(32, [true, false, false, true], 3)).toBe("pojednej.com 🎞️ Siatka #32 2/4 (3 prób)\n🟩⬛\n⬛🟩");
   });
 });
