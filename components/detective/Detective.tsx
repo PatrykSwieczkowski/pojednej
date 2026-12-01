@@ -1,16 +1,19 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Lightbulb } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
-import { guessMovie, openCase, revealCase } from "@/app/movies/detective/actions";
+import { guessMovie, hintCase, openCase, revealCase } from "@/app/movies/detective/actions";
 import { api } from "@/convex/_generated/api";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
 import {
+  CLUE_KEYS,
+  CLUE_LABEL,
   DETECTIVE_ATTEMPTS,
   detectiveShare,
+  knownClues,
   money,
   type DetectiveGuess,
   type Direction,
@@ -138,7 +141,9 @@ export function Detective() {
   const titles = useQuery(api.game.titles, { mode: "movies" }) as TitleEntry[] | undefined;
   const number = puzzleNumber(date);
   const won = state.guesses.some((guess) => guess.correct);
-  const over = won || state.guesses.length >= DETECTIVE_ATTEMPTS;
+  const used = state.guesses.length + state.hints.length;
+  const over = won || used >= DETECTIVE_ATTEMPTS;
+  const known = useMemo(() => knownClues(state.guesses, state.hints), [state.guesses, state.hints]);
   const excluded = useMemo(() => new Set(state.guesses.map((guess) => guess.titleId)), [state.guesses]);
 
   const update = (next: CaseState) => {
@@ -150,6 +155,7 @@ export function Detective() {
     const result = await revealCase(
       date,
       next.guesses.map((guess) => guess.titleId),
+      next.hints.length,
     );
     if (!result.ok) {
       setError(result.error);
@@ -188,20 +194,36 @@ export function Detective() {
       return;
     }
     const next = { ...state, guesses: [...state.guesses, result.data] };
-    if (result.data.correct || next.guesses.length >= DETECTIVE_ATTEMPTS) await finish(next);
+    if (result.data.correct || next.guesses.length + next.hints.length >= DETECTIVE_ATTEMPTS) await finish(next);
+    else update(next);
+  };
+
+  const askHint = async () => {
+    if (busy || over) return;
+    setBusy(true);
+    setError(null);
+    const result = await hintCase(date, [...known.keys()]);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const next = { ...state, hints: [...state.hints, result.data] };
+    if (next.guesses.length + next.hints.length >= DETECTIVE_ATTEMPTS) await finish(next);
     else update(next);
   };
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(detectiveShare(number, state.guesses, won));
+      await navigator.clipboard.writeText(detectiveShare(number, state.guesses, won, state.hints.length));
       setCopied(true);
     } catch {
       setCopied(false);
     }
   };
 
-  const left = DETECTIVE_ATTEMPTS - state.guesses.length;
+  const left = DETECTIVE_ATTEMPTS - used;
+  const allKnown = CLUE_KEYS.every((key) => known.has(key));
 
   return (
     <div className="detective" data-mode="detective">
@@ -210,9 +232,7 @@ export function Detective() {
         <h1 className="detective-title font-display">Detektyw</h1>
         <p className="detective-meta">
           <span className="tabular">Sprawa #{number}</span>
-          <span className="tabular">
-            {over ? `Próby: ${state.guesses.length}` : `Zostało prób: ${left} z ${DETECTIVE_ATTEMPTS}`}
-          </span>
+          <span className="tabular">{over ? `Próby: ${used}` : `Zostało prób: ${left} z ${DETECTIVE_ATTEMPTS}`}</span>
         </p>
       </header>
 
@@ -221,6 +241,31 @@ export function Detective() {
           Akta sprawy: podejrzani
         </h2>
         <Legend />
+        <div className="detective-known">
+          <p className="detective-known-title">Ustalone fakty</p>
+          <ul className="detective-known-list">
+            {CLUE_KEYS.map((key) => {
+              const value = known.get(key);
+              return (
+                <li key={key} className={`detective-known-item ${value ? "is-known" : ""}`}>
+                  <span className="detective-cell-label">{CLUE_LABEL[key]}</span>
+                  <span>{value ?? "?"}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {!over && (
+            <button
+              type="button"
+              onClick={() => void askHint()}
+              disabled={busy || !ready || allKnown || left <= 1}
+              className="detective-hint"
+            >
+              <Lightbulb aria-hidden="true" />
+              Podpowiedź (zabiera 1 próbę)
+            </button>
+          )}
+        </div>
         <div className="detective-columns" aria-hidden="true">
           <span>Film</span>
           {COLUMNS.map((column) => (
@@ -251,7 +296,7 @@ export function Detective() {
               </span>
               <div className="detective-verdict-body">
                 <p className="detective-verdict-kicker">
-                  {won ? `Sprawa rozwiązana w ${state.guesses.length}. próbie` : "Sprawca się wymknął"}
+                  {won ? `Sprawa rozwiązana w ${used}. próbie` : "Sprawca się wymknął"}
                 </p>
                 <h2 className="detective-verdict-title font-display">
                   {state.answer.title}

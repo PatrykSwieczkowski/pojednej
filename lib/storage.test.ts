@@ -134,12 +134,17 @@ describe("detective storage", () => {
 
   it("keeps the case and tells if it was solved, lost or is still going", () => {
     expect(casePlayed("2026-12-01")).toBeNull();
-    saveCase("2026-12-01", { guesses: [guess(false)], answer: null, recorded: false });
+    saveCase("2026-12-01", { guesses: [guess(false)], hints: [], answer: null, recorded: false });
     expect(loadCase("2026-12-01").guesses).toHaveLength(1);
     expect(casePlayed("2026-12-01")).toEqual({ status: "playing", attempts: 1 });
-    saveCase("2026-12-01", { guesses: [guess(false), guess(true)], answer: null, recorded: false });
+    saveCase("2026-12-01", { guesses: [guess(false), guess(true)], hints: [], answer: null, recorded: false });
     expect(casePlayed("2026-12-01")).toEqual({ status: "won", attempts: 2 });
-    saveCase("2026-12-01", { guesses: Array.from({ length: 8 }, () => guess(false)), answer: null, recorded: false });
+    saveCase("2026-12-01", {
+      guesses: Array.from({ length: 8 }, () => guess(false)),
+      hints: [],
+      answer: null,
+      recorded: false,
+    });
     expect(casePlayed("2026-12-01")).toEqual({ status: "lost", attempts: 8 });
   });
 

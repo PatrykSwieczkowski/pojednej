@@ -1,5 +1,5 @@
 import { emptyGame, emptyStats, statusOf, type GameState, type Stats } from "./game";
-import { DETECTIVE_ATTEMPTS, type DetectiveAnswer, type DetectiveGuess } from "./detective";
+import { DETECTIVE_ATTEMPTS, type DetectiveAnswer, type DetectiveGuess, type DetectiveHint } from "./detective";
 import type { Mode } from "./search";
 
 const PREFIX = "pojednej:v1";
@@ -119,11 +119,16 @@ export function saveDuelKind(kind: "live" | "animated") {
   write("duel-kind", { kind });
 }
 
-export type CaseState = { guesses: DetectiveGuess[]; answer: DetectiveAnswer | null; recorded: boolean };
+export type CaseState = {
+  guesses: DetectiveGuess[];
+  hints: DetectiveHint[];
+  answer: DetectiveAnswer | null;
+  recorded: boolean;
+};
 
 export type CaseStats = { played: number; won: number; streak: number; best: number; last: string | null };
 
-const emptyCase = (): CaseState => ({ guesses: [], answer: null, recorded: false });
+const emptyCase = (): CaseState => ({ guesses: [], hints: [], answer: null, recorded: false });
 const emptyCaseStats = (): CaseStats => ({ played: 0, won: 0, streak: 0, best: 0, last: null });
 
 export function loadCase(date: string) {
@@ -155,8 +160,9 @@ export function recordCase(date: string, won: boolean, previous: string) {
 
 export function casePlayed(date: string): PlayedState {
   const state = loadCase(date);
-  if (!state.guesses.length) return null;
+  const used = state.guesses.length + state.hints.length;
+  if (!used) return null;
   const won = state.guesses.some((guess) => guess.correct);
-  const status = won ? "won" : state.guesses.length >= DETECTIVE_ATTEMPTS ? "lost" : "playing";
-  return { status, attempts: state.guesses.length };
+  const status = won ? "won" : used >= DETECTIVE_ATTEMPTS ? "lost" : "playing";
+  return { status, attempts: used };
 }

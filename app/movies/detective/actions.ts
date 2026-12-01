@@ -6,12 +6,15 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
 import {
+  CLUE_KEYS,
   DETECTIVE_ATTEMPTS,
   compareMovies,
   dayIndex,
+  pickHint,
   solvedFeedback,
   type DetectiveAnswer,
   type DetectiveGuess,
+  type DetectiveHint,
 } from "@/lib/detective";
 import { loadDetectiveCandidates } from "@/lib/detectiveCandidates";
 import { loadFacts, loadTitleFacts } from "@/lib/detectivePool";
@@ -102,12 +105,28 @@ export async function guessMovie(date: string, titleId: string): Promise<Detecti
   });
 }
 
-export async function revealCase(date: string, titleIds: string[]): Promise<DetectiveResult<DetectiveAnswer>> {
+export async function hintCase(date: string, known: string[]): Promise<DetectiveResult<DetectiveHint>> {
+  return guard(async () => {
+    if (!playable(date)) return { ok: false, error: CLOSED };
+    const day = await ensureDay(date);
+    if (!day) return { ok: false, error: CLOSED };
+    const hint = pickHint(day.facts, known);
+    if (!hint) return { ok: false, error: "Wszystkie poszlaki są już znane." };
+    return { ok: true, data: hint };
+  });
+}
+
+export async function revealCase(
+  date: string,
+  titleIds: string[],
+  hints = 0,
+): Promise<DetectiveResult<DetectiveAnswer>> {
   return guard(async () => {
     const { client, secret } = connect();
     const day = await client.query(api.detective.getDay, { secret, date });
     if (!day) return { ok: false, error: CLOSED };
-    const finished = titleIds.includes(day.titleId as string) || new Set(titleIds).size >= DETECTIVE_ATTEMPTS;
+    const spent = new Set(titleIds).size + Math.min(Math.max(0, Math.floor(hints)), CLUE_KEYS.length);
+    const finished = titleIds.includes(day.titleId as string) || spent >= DETECTIVE_ATTEMPTS;
     if (!finished) return { ok: false, error: "Najpierw dokończ śledztwo." };
     const title = await client.query(api.detective.title, { secret, id: day.titleId as string });
     return {
