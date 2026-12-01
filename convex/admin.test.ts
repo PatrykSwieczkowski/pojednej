@@ -256,6 +256,36 @@ describe("music", () => {
     const id = await t.mutation(api.admin.savePuzzle, { ...base, lines: actors });
     expect((await t.query(api.admin.getPuzzle, { secret, id }))?.lines).toEqual(actors);
   });
+
+  it("asks for seven plot clues and keeps only a Wikipedia source", async () => {
+    const { t, byTitle } = await setup();
+    const clues = Array.from({ length: 7 }, (_, index) => `Wskazówka ${index + 1}`);
+    const base = {
+      secret,
+      mode: "plot" as const,
+      date: addDays(today(), 5),
+      titleId: byTitle("Seksmisja") as Id<"titles">,
+      frames: [],
+    };
+    await expect(t.mutation(api.admin.savePuzzle, { ...base, lines: clues.slice(0, 6) })).rejects.toThrow(
+      "dokładnie 7 linijek",
+    );
+    const source = { label: " Wikipedia: Seksmisja ", url: "https://pl.wikipedia.org/wiki/Seksmisja" };
+    const id = await t.mutation(api.admin.savePuzzle, { ...base, lines: clues, source });
+    expect(await t.query(api.admin.getPuzzle, { secret, id })).toMatchObject({
+      lines: clues,
+      source: { label: "Wikipedia: Seksmisja", url: source.url },
+    });
+    for (const bad of [
+      { label: "Strona", url: "https://example.com/wiki/Seksmisja" },
+      { label: " ", url: source.url },
+    ]) {
+      await t.mutation(api.admin.savePuzzle, { ...base, id, lines: clues, source: bad });
+      expect((await t.query(api.admin.getPuzzle, { secret, id }))?.source).toBeNull();
+    }
+    const movie = await t.query(api.admin.listPuzzles, { secret, mode: "movies" });
+    expect((await t.query(api.admin.getPuzzle, { secret, id: movie[0].id }))?.source).toBeNull();
+  });
 });
 
 describe("title import", () => {

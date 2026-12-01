@@ -118,6 +118,7 @@ export const result = query({
       poster: found.poster ? (await frameUrls(ctx, [found.poster]))[0] : null,
       frames: await frameUrls(ctx, found.frames),
       lines: found.lines ?? [],
+      source: found.source ?? null,
     };
   },
 });

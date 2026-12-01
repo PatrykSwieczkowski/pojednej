@@ -1,3 +1,4 @@
+import type { PlotDraft } from "./plotPrompt";
 export const STILL_LIMIT = 200;
 
 export const NOT_GAME = /soundtrack|\bost\b|\bdlc\b|demo|season pass|expansion|artbook|bundle|\bpack\b|playtest/i;
@@ -12,6 +13,9 @@ export type StockMatch = {
   poster: string | null;
   stills: StockImage[];
   lines?: { cast: string[]; plot: string[] };
+  source?: { label: string; url: string };
+  rewritten?: boolean;
+  plot?: PlotDraft;
 };
 
 export type StockQuery = { title: string; originalTitle?: string; year?: number };

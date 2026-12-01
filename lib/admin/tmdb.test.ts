@@ -49,7 +49,9 @@ describe("tmdb", () => {
       cast: [],
       genres: [],
       countries: [],
-      keywords: [],
+      originalTitle: null,
+      wikidataId: null,
+      story: null,
       tagline: null,
       overview: null,
     });
@@ -64,7 +66,9 @@ describe("tmdb", () => {
       cast: [],
       genres: [],
       countries: [],
-      keywords: [],
+      originalTitle: null,
+      wikidataId: null,
+      story: null,
       tagline: null,
       overview: null,
     });
@@ -85,7 +89,38 @@ describe("tmdb", () => {
     expect(search.searchParams.get("year")).toBe("1999");
     expect(search.searchParams.get("api_key")).toBe("abc123");
     expect(load.pathname).toBe("/3/movie/603");
-    expect(load.searchParams.get("append_to_response")).toBe("credits,images,keywords");
+    expect(load.searchParams.get("append_to_response")).toBe("credits,images,external_ids");
+    expect(movie?.story).toBeNull();
+  });
+
+  it("adds the plot from the Polish Wikipedia when TMDB knows the Wikidata entry", async () => {
+    const story = "Haker odkrywa, że świat, w którym żyje, jest komputerową symulacją. ".repeat(5);
+    const fetcher = vi.fn((url: string) => {
+      if (url.includes("/search/movie")) return reply({ results: [{ id: 603 }] });
+      if (url.includes("wikidata.org"))
+        return reply({ entities: { Q83495: { sitelinks: { plwiki: { title: "Matrix" } } } } });
+      if (url.includes("wikipedia.org"))
+        return reply({
+          query: {
+            pages: [
+              {
+                title: "Matrix",
+                extract: `== Fabuła ==
+${story}`,
+              },
+            ],
+          },
+        });
+      return reply({ ...details, original_title: "The Matrix", external_ids: { wikidata_id: "Q83495" } });
+    });
+    const movie = await findMovie("k", { title: "Matrix" }, fetcher as never);
+    expect(movie?.originalTitle).toBe("The Matrix");
+    expect(movie?.wikidataId).toBe("Q83495");
+    expect(movie?.story?.source.url).toBe("https://pl.wikipedia.org/wiki/Matrix");
+    const { movieToStock } = await import("./tmdb");
+    const stock = movieToStock(movie!);
+    expect(stock.source).toEqual(movie?.story?.source);
+    expect(stock.lines?.plot[1]).toContain("symulacją");
   });
 
   it("falls back to the Polish title and then to any year, sending a read token as a header", async () => {
@@ -143,7 +178,6 @@ describe("movieToStock", () => {
       production_countries: [{ iso_3166_1: "US", name: "United States of America" }, { name: "Atlantyda" }, {}],
       tagline: " Witaj w Matrix ",
       overview: "Haker poznaje prawdę o Matrix.",
-      keywords: { keywords: [{ name: "hacker" }, { name: "" }, { name: "simulation" }] },
       credits: {
         cast: [
           { name: "Hugo Weaving", character: "Agent Smith", order: 3 },
@@ -164,7 +198,8 @@ describe("movieToStock", () => {
     expect(movie.cast[0].character).toBe("Neo");
     expect(movie.genres).toEqual(["akcja", "sci-fi"]);
     expect(movie.countries).toEqual(["Stany Zjednoczone", "Atlantyda"]);
-    expect(movie.keywords).toEqual(["hacker", "simulation"]);
+    expect(movie.originalTitle).toBeNull();
+    expect(movie.wikidataId).toBeNull();
     expect(movie.tagline).toBe("Witaj w Matrix");
     const stock = movieToStock(movie);
     expect(stock.lines?.cast).toEqual([
@@ -174,11 +209,10 @@ describe("movieToStock", () => {
       "Keanu Reeves jako Neo",
     ]);
     expect(stock.lines?.plot).toEqual([
-      "Gatunek: akcja, sci-fi",
-      "Lata 90., produkcja: Stany Zjednoczone, Atlantyda",
-      "Słowa kluczowe: hacker, simulation",
+      "Gatunek: akcja, sci-fi. Lata 90., Stany Zjednoczone, Atlantyda",
+      "Bohaterowie: Neo, Agent Smith",
       "Hasło: Witaj w ___",
-      "Opis: Haker poznaje prawdę o ___.",
     ]);
+    expect(stock.source).toBeUndefined();
   });
 });
