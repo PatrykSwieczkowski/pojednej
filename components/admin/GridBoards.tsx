@@ -108,24 +108,8 @@ export function GridBoards() {
     }
     setBuilder(result.data);
     setBuilderDate(day.date);
-    setSelectedRows(
-      day.rows?.length === 2
-        ? day.rows.map((category) =>
-            result.data.rows.some((option) => categoryKey(option) === categoryKey(category))
-              ? categoryKey(category)
-              : null,
-          )
-        : [null, null],
-    );
-    setSelectedCols(
-      day.cols?.length === 2
-        ? day.cols.map((category) =>
-            result.data.cols.some((option) => categoryKey(option) === categoryKey(category))
-              ? categoryKey(category)
-              : null,
-          )
-        : [null, null],
-    );
+    setSelectedRows([null, null]);
+    setSelectedCols([null, null]);
   };
 
   const selectRow = (slot: number, value: string) => {

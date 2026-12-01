@@ -271,7 +271,7 @@ export async function detectiveDays(days = 7) {
 }
 
 export async function rerollDetective(date: string) {
-  return run(async () => {
+  return run(async (secret, client) => {
     if (!isIsoDate(date) || date < warsawDate())
       throw new ConvexError("Można wylosować film tylko na dzisiejszą albo przyszłą sprawę.");
     const day = await rerollDetectiveDay(date);
@@ -282,7 +282,7 @@ export async function rerollDetective(date: string) {
       title: day.facts.title,
       year: day.facts.year,
       poster: day.facts.poster,
-      played: false,
+      played: await client.query(api.detective.hasProgress, { secret, date }),
     };
   });
 }
@@ -291,9 +291,6 @@ export async function setDetectiveFilm(date: string, titleId: string) {
   return run(async (secret, client) => {
     if (!isIsoDate(date) || date < warsawDate())
       throw new ConvexError("Można zmienić film tylko na dzisiejszą albo przyszłą sprawę.");
-    if (await client.query(api.detective.hasProgress, { secret, date })) {
-      throw new ConvexError("Ktoś już rozpoczął tę sprawę. Nie można zmienić filmu.");
-    }
     const title = await client.query(api.detective.title, { secret, id: titleId });
     if (!title) throw new ConvexError("Wybierz film z katalogu filmów.");
     const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
@@ -310,7 +307,7 @@ export async function setDetectiveFilm(date: string, titleId: string) {
       title: day.facts.title,
       year: day.facts.year,
       poster: day.facts.poster,
-      played: false,
+      played: await client.query(api.detective.hasProgress, { secret, date }),
     };
   });
 }

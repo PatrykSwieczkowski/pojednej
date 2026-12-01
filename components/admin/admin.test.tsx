@@ -813,8 +813,11 @@ describe("GridBoards", () => {
     render(<GridBoards />);
     await user.click(await screen.findByRole("button", { name: "Ustaw" }));
     const firstRow = await screen.findByLabelText("Wiersz 1");
+    expect(screen.getByLabelText("Kolumna 1")).toHaveValue("");
+    expect(screen.getByLabelText("Kolumna 2")).toHaveValue("");
     await user.selectOptions(firstRow, "");
     await user.selectOptions(firstRow, "actor:10");
+    await user.selectOptions(screen.getByLabelText("Wiersz 2"), "actor:11");
     const firstColumn = screen.getByLabelText("Kolumna 1");
     await user.selectOptions(screen.getByLabelText("Kolumna 2"), "");
     expect(within(firstColumn).getByRole("option", { name: "Studio: Marvel" })).toBeInTheDocument();
@@ -829,7 +832,7 @@ describe("GridBoards", () => {
 });
 
 describe("DetectiveDays", () => {
-  it("lists upcoming answers and prevents changing a started case", async () => {
+  it("allows changing a started case", async () => {
     const user = userEvent.setup();
     const { DetectiveDays } = await import("./DetectiveDays");
     actions.detectiveDays.mockReturnValue(
@@ -838,16 +841,18 @@ describe("DetectiveDays", () => {
         { date: "2026-12-02", titleId: "t-toy-story", title: "Toy Story", year: 1995, poster: null, played: true },
       ]),
     );
-    actions.rerollDetective.mockReturnValue(
-      ok({ date: "2026-12-01", titleId: "t-inception", title: "Incepcja", year: 2010, poster: null, played: false }),
+    actions.rerollDetective.mockImplementation((date: string) =>
+      ok({ date, titleId: "t-inception", title: "Incepcja", year: 2010, poster: null, played: false }),
     );
     render(<DetectiveDays />);
     expect(await screen.findByText("Matrix (1999)")).toBeInTheDocument();
     expect(screen.getByText("Rozpoczęta")).toBeInTheDocument();
     const buttons = screen.getAllByRole("button", { name: "Losuj ponownie" });
-    expect(buttons[1]).toBeDisabled();
+    expect(buttons[1]).toBeEnabled();
+    await user.click(buttons[1]);
+    expect(actions.rerollDetective).toHaveBeenCalledWith("2026-12-02");
     await user.click(buttons[0]);
-    expect(await screen.findByText("Incepcja (2010)")).toBeInTheDocument();
+    expect(await screen.findAllByText("Incepcja (2010)")).toHaveLength(2);
     expect(screen.getByText(/Wylosowano film/)).toBeInTheDocument();
     expect(actions.rerollDetective).toHaveBeenCalledWith("2026-12-01");
     actions.setDetectiveFilm.mockReturnValue(

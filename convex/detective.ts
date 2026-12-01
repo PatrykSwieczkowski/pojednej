@@ -159,8 +159,8 @@ export const replaceDay = mutation({
     const progress = await ctx.db
       .query("detectiveProgress")
       .withIndex("by_date_session", (q) => q.eq("date", date))
-      .take(1);
-    if (progress.length) throw new ConvexError("Ktoś już rozpoczął tę sprawę, nie można zmienić filmu.");
+      .collect();
+    for (const entry of progress) await ctx.db.delete(entry._id);
     const existing = await ctx.db
       .query("detectiveDays")
       .withIndex("by_date", (q) => q.eq("date", date))

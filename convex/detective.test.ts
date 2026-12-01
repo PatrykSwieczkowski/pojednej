@@ -67,7 +67,7 @@ describe("detective days", () => {
     );
   });
 
-  it("replaces an unplayed answer and locks it once a player starts", async () => {
+  it("replaces an answer after players start and resets their progress", async () => {
     const { t, movie } = await setup();
     const day = await t.mutation(api.detective.createDay, {
       secret,
@@ -94,14 +94,62 @@ describe("detective days", () => {
       });
     });
     expect(await t.query(api.detective.hasProgress, { secret, date: "2026-12-01" })).toBe(true);
-    await expect(
-      t.mutation(api.detective.replaceDay, {
-        secret,
-        date: "2026-12-01",
-        titleId: movie,
-        facts: facts(1000),
+    const changed = await t.mutation(api.detective.replaceDay, {
+      secret,
+      date: "2026-12-01",
+      titleId: movie,
+      facts: facts(1000),
+    });
+    expect(changed.facts.id).toBe(1000);
+    expect(await t.query(api.detective.hasProgress, { secret, date: "2026-12-01" })).toBe(false);
+  });
+
+  it("creates a day when replacing an answer before one exists", async () => {
+    const { t, movie } = await setup();
+    const created = await t.mutation(api.detective.replaceDay, {
+      secret,
+      date: "2026-12-02",
+      titleId: movie,
+      facts: facts(1001),
+    });
+    expect(created.facts.id).toBe(1001);
+    expect(await t.query(api.detective.getDay, { secret, date: "2026-12-02" })).toMatchObject({ titleId: movie });
+  });
+
+  it("records guesses and hints and prevents duplicate or closed actions", async () => {
+    const { t } = await setup();
+    const base = { secret, date: "2026-12-01", session: "test-session" };
+    expect(
+      await t.mutation(api.detective.recordGuess, {
+        ...base,
+        titleId: "wrong",
+        tmdbId: 5,
+        correct: false,
+        known: ["year"],
       }),
-    ).rejects.toThrow("Ktoś już rozpoczął tę sprawę");
+    ).toMatchObject({
+      guesses: [{ titleId: "wrong", tmdbId: 5 }],
+      known: ["year"],
+      solved: false,
+    });
+    await expect(
+      t.mutation(api.detective.recordGuess, { ...base, titleId: "wrong", tmdbId: 5, correct: false, known: [] }),
+    ).rejects.toThrow("Tego filmu użyto już w tej sprawie.");
+    expect(await t.mutation(api.detective.recordHint, { ...base, key: "genres" })).toMatchObject({
+      hints: ["genres"],
+      known: ["year", "genres"],
+    });
+    await expect(t.mutation(api.detective.recordHint, { ...base, key: "genres" })).rejects.toThrow(
+      "Ta wskazówka jest już znana.",
+    );
+    expect(
+      await t.mutation(api.detective.recordGuess, { ...base, titleId: "answer", tmdbId: 6, correct: true, known: [] }),
+    ).toMatchObject({
+      solved: true,
+    });
+    await expect(t.mutation(api.detective.recordHint, { ...base, key: "media" })).rejects.toThrow(
+      "Sprawa jest już zamknięta.",
+    );
   });
 
   it("lists recent answers newest first", async () => {

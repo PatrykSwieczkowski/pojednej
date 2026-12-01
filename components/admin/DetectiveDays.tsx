@@ -63,7 +63,7 @@ export function DetectiveDays() {
     <>
       <PageHeader
         title="Detektyw"
-        description="Wybierz film z katalogu albo wylosuj go na konkretny dzień. Zmiana jest dostępna, dopóki nikt nie rozpocznie sprawy."
+        description="Wybierz film z katalogu albo wylosuj go na konkretny dzień. Możesz zmienić film także po rozpoczęciu sprawy."
       />
       {message && <StatusMessage kind={message.kind}>{message.text}</StatusMessage>}
       {error && <StatusMessage kind="error">{error}</StatusMessage>}
@@ -102,7 +102,7 @@ export function DetectiveDays() {
                           type="button"
                           variant={editingDate === day.date ? "secondary" : "outline"}
                           size="sm"
-                          disabled={busy !== null || day.played}
+                          disabled={busy !== null}
                           onClick={() => toggleEditor(day.date)}
                         >
                           {editingDate === day.date ? <X /> : <Pencil />}
@@ -112,7 +112,7 @@ export function DetectiveDays() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={busy !== null || day.played}
+                          disabled={busy !== null}
                           onClick={() => void reroll(day.date)}
                         >
                           {busy === day.date && editingDate !== day.date ? (
