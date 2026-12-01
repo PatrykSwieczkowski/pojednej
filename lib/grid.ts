@@ -228,16 +228,23 @@ export function categoryKey(category: Category) {
 
 export function gridBuilderOptions(pool: MovieFacts[]): GridBuilderOptions {
   const categories = categoriesFrom(pool);
-  const rows = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
-  const cols = categories.filter((category) => TRAITS.includes(category.kind));
-  const matches: GridCategoryMatch[] = [];
-  for (const row of rows) {
-    for (const col of cols) {
-      const answers = cellAnswers(pool, row, col).length;
-      if (answers >= MIN_PER_CELL) matches.push({ row: categoryKey(row), col: categoryKey(col), answers });
+  const pairCounts = new Map<string, { row: Category; col: Category; answers: number }>();
+  for (const movie of pool) {
+    const fitting = categories.filter((category) => fits(movie, category));
+    for (const row of fitting) {
+      for (const col of fitting) {
+        if (categoryKey(row) === categoryKey(col)) continue;
+        const key = `${categoryKey(row)}|${categoryKey(col)}`;
+        const pair = pairCounts.get(key);
+        if (pair) pair.answers += 1;
+        else pairCounts.set(key, { row, col, answers: 1 });
+      }
     }
   }
-  return { rows, cols, matches };
+  const matches = [...pairCounts.values()]
+    .filter((pair) => pair.answers >= MIN_PER_CELL)
+    .map(({ row, col, answers }) => ({ row: categoryKey(row), col: categoryKey(col), answers }));
+  return { rows: categories, cols: categories, matches };
 }
 
 export function resolveGridBoard(pool: MovieFacts[], rows: Category[], cols: Category[]): Board | null {

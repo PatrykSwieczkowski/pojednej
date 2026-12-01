@@ -797,14 +797,16 @@ describe("GridBoards", () => {
     const user = userEvent.setup();
     const rows = [actor("10", "z udziałem: Tom Holland"), actor("11", "z udziałem: Zendaya")];
     const cols = [period, studio];
-    const gridOptions = {
-      rows,
-      cols: [...cols, { kind: "decade" as const, value: "1980", label: "lata 80." }],
-      matches: rows.flatMap((row) => [
-        { row: `actor:${row.value}`, col: "era:from-2020", answers: 12 },
-        { row: `actor:${row.value}`, col: "studio:Marvel", answers: 8 },
-      ]),
-    };
+    const categories = [...rows, ...cols, { kind: "decade" as const, value: "1980", label: "lata 80." }];
+    const matches = rows.flatMap((row) => [
+      { row: `actor:${row.value}`, col: "era:from-2020", answers: 12 },
+      { row: `actor:${row.value}`, col: "studio:Marvel", answers: 8 },
+      { row: "era:from-2020", col: `actor:${row.value}`, answers: 12 },
+      { row: "studio:Marvel", col: `actor:${row.value}`, answers: 8 },
+    ]);
+    matches.push({ row: "studio:Marvel", col: "era:from-2020", answers: 8 });
+    matches.push({ row: "era:from-2020", col: "studio:Marvel", answers: 8 });
+    const gridOptions = { rows: categories, cols: categories, matches };
     const selectedBoard = { date: today, rows, cols };
     actions.gridBoards.mockReturnValue(ok([{ ...selectedBoard }]));
     actions.gridBuilderData.mockReturnValue(ok(gridOptions));
@@ -813,13 +815,16 @@ describe("GridBoards", () => {
     render(<GridBoards />);
     await user.click(await screen.findByRole("button", { name: "Ustaw" }));
     const firstRow = await screen.findByLabelText("Wiersz 1");
+    expect(within(firstRow).getByRole("option", { name: "Studio: Marvel" })).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText("Kolumna 1")).getByRole("option", { name: "Aktor: Tom Holland" }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Kolumna 1")).toHaveValue("");
     expect(screen.getByLabelText("Kolumna 2")).toHaveValue("");
     await user.selectOptions(firstRow, "");
     await user.selectOptions(firstRow, "actor:10");
     await user.selectOptions(screen.getByLabelText("Wiersz 2"), "actor:11");
     const firstColumn = screen.getByLabelText("Kolumna 1");
-    await user.selectOptions(screen.getByLabelText("Kolumna 2"), "");
     expect(within(firstColumn).getByRole("option", { name: "Studio: Marvel" })).toBeInTheDocument();
     expect(within(firstColumn).getByRole("option", { name: "Okres: od 2020 r." })).toBeInTheDocument();
     expect(within(firstColumn).queryByRole("option", { name: "Dekada: lata 80." })).not.toBeInTheDocument();
