@@ -23,13 +23,17 @@ describe("Dashboard", () => {
     expect(screen.getByText(`Seans #${number}`, { exact: false })).toBeInTheDocument();
     expect(screen.getByText(`Sesja #${number}`, { exact: false })).toBeInTheDocument();
     expect(screen.getAllByText("Dzisiejsza zagadka czeka")).toHaveLength(2);
-    const music = screen.getByRole("article", { name: "Muzyka: wkrótce" });
-    expect(music).toHaveTextContent("Soon");
-    expect(screen.queryByRole("link", { name: /Muzyka/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: /Muzyka/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zagraj: Filmy" })).toHaveAttribute("href", "/movies");
     expect(screen.getByRole("link", { name: "Zagraj: Gry" })).toHaveAttribute("href", "/games");
     expect(screen.getByRole("link", { name: "Archiwum: Gry" })).toHaveAttribute("href", "/archive/games");
-    expect(screen.getByRole("link", { name: /Wyżej czy niżej/ })).toHaveAttribute("href", "/movies/higher-lower");
+    expect(screen.getByRole("link", { name: "Graj" })).toHaveAttribute("href", "/movies/higher-lower");
+    expect(
+      screen
+        .getAllByRole("article")
+        .slice(0, 3)
+        .map((article) => article.getAttribute("data-mode")),
+    ).toEqual(["movies", "games", "duel"]);
     expect(screen.getByRole("timer")).toHaveTextContent(/^\d{2}:\d{2}:\d{2}$/);
   });
 
@@ -83,7 +87,7 @@ describe("mini games", () => {
     expect(screen.getByRole("link", { name: "Zobacz wynik: Obsada" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Fabuła/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("Nowa zagadka już wkrótce")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Graj" })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Zagraj: Detektyw" })).toHaveAttribute("href", "/movies/detective");
     expect(screen.getByRole("link", { name: "Zagraj: Siatka" })).toHaveAttribute("href", "/movies/grid");
     second.unmount();
