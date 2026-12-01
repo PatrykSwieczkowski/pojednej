@@ -169,8 +169,8 @@ const MINI_GAMES: Mini[] = [
     title: "Siatka",
     text: "Dziewięć kratek, dziewięć pasujących filmów",
     href: "/movies/grid",
-    art: "/cinema/archive-movies.png",
-    focus: "50% 45%",
+    art: "/cinema/casting.png",
+    focus: "60% 30%",
   },
   {
     key: "duel",

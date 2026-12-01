@@ -25,8 +25,38 @@ const CELLS = GRID_SIZE * GRID_SIZE;
 
 function Header({ category, axis }: { category: Category; axis: "row" | "col" }) {
   const { kind, text } = categoryParts(category);
+  const person = category.kind === "actor" || category.kind === "director";
   return (
-    <div className={`grid-head is-${axis}`} role={axis === "col" ? "columnheader" : "rowheader"}>
+    <div
+      className={`grid-head is-${axis} ${person ? "is-person" : ""}`}
+      role={axis === "col" ? "columnheader" : "rowheader"}
+    >
+      {person && (
+        <span className="grid-head-photo" aria-hidden="true">
+          {category.image ? (
+            <Image src={category.image} alt="" fill unoptimized draggable={false} sizes="72px" />
+          ) : (
+            <span className="grid-head-initials">
+              {text
+                .split(" ")
+                .map((part) => part[0])
+                .slice(0, 2)
+                .join("")}
+            </span>
+          )}
+        </span>
+      )}
+      {category.kind === "oscar" && (
+        <Image
+          src="/cinema/trophy.png"
+          alt=""
+          width={40}
+          height={40}
+          unoptimized
+          draggable={false}
+          className="grid-head-trophy"
+        />
+      )}
       <span className="grid-head-kind">{kind}</span>
       <span className="grid-head-text">{text}</span>
     </div>

@@ -21,6 +21,7 @@ vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), wars
 vi.mock("@/lib/gridBoard", () => ({ ensureBoard: data.ensure }));
 vi.mock("@/lib/detectivePool", () => ({ loadTitleFacts: data.titleFacts }));
 vi.mock("@/lib/gridPool", () => ({ loadGridPool: data.pool }));
+vi.mock("@/lib/oscars", () => ({ loadOscarWinners: async () => [36657] }));
 
 const { gridSummary, guessCell, openGrid } = await import("./actions");
 
@@ -39,9 +40,9 @@ const facts = (id: number, overrides: Partial<MovieFacts> = {}): MovieFacts => (
 const actor = { kind: "actor" as const, value: "1", label: "z udziałem: Hugh Jackman" };
 const other = { kind: "actor" as const, value: "2", label: "z udziałem: Ktoś" };
 const action = { kind: "genre" as const, value: "akcja", label: "gatunek: akcja" };
-const drama = { kind: "genre" as const, value: "dramat", label: "gatunek: dramat" };
 const decade = { kind: "decade" as const, value: "2010", label: "lata 2010." };
-const board = { rows: [actor, other, other], cols: [action, drama, decade] };
+const oscar = { kind: "oscar" as const, value: "won", label: "zdobył Oscara" };
+const board = { rows: [actor, other, other], cols: [action, oscar, decade] };
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "http://127.0.0.1:3210");
@@ -90,6 +91,9 @@ describe("guessCell", () => {
       expect.objectContaining({ cell: 0, tmdbId: 36657 }),
     );
     convex.mutation.mockClear();
+    expect(await guessCell("2026-12-01", 1, "t1")).toMatchObject({ ok: true, data: { correct: true } });
+    convex.mutation.mockClear();
+    data.titleFacts.mockResolvedValue(facts(5));
     expect(await guessCell("2026-12-01", 1, "t1")).toMatchObject({ ok: true, data: { correct: false } });
     expect(convex.mutation).not.toHaveBeenCalled();
     convex.query.mockResolvedValue({ _id: "t2", title: "Bez", year: 2001 });

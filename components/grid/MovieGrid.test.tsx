@@ -16,17 +16,22 @@ vi.mock("convex/react", () => ({
 vi.mock("@/convex/_generated/api", () => ({ api: { game: { titles: "game:titles" } } }));
 vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), warsawDate: () => "2026-12-01" }));
 
-const actor = { kind: "actor" as const, value: "1", label: "z udziałem: Hugh Jackman" };
+const actor = {
+  kind: "actor" as const,
+  value: "1",
+  label: "z udziałem: Hugh Jackman",
+  image: "https://image.tmdb.org/t/p/w185/hugh.jpg",
+};
 const genre = (value: string) => ({ kind: "genre" as const, value, label: `gatunek: ${value}` });
 const decade = { kind: "decade" as const, value: "2010", label: "lata 2010." };
 const board = {
   number: 31,
   rows: [
     actor,
-    { ...actor, value: "2", label: "z udziałem: Zoe Saldaña" },
+    { ...actor, value: "2", label: "z udziałem: Zoe Saldaña", image: null },
     { kind: "director" as const, value: "James Cameron", label: "reżyseria: James Cameron" },
   ],
-  cols: [genre("akcja"), genre("dramat"), decade],
+  cols: [genre("akcja"), { kind: "oscar" as const, value: "won", label: "zdobył Oscara" }, decade],
 };
 const hit = (cell: number, title: string) => ({
   cell,
@@ -72,11 +77,18 @@ describe("MovieGrid", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Układam planszę");
     expect(await screen.findByRole("columnheader", { name: /akcja/ })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: /Hugh Jackman/ })).toBeInTheDocument();
+    expect(document.querySelector(".grid-head-photo img")).toHaveAttribute("src", actor.image);
+    expect(
+      screen.getByRole("rowheader", { name: /Zoe Saldaña/ }).querySelector(".grid-head-initials"),
+    ).toHaveTextContent("ZS");
+    expect(
+      screen.getByRole("columnheader", { name: /zdobył Oscara/ }).querySelector(".grid-head-trophy"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Wybierz kratkę, a potem wpisz film, który pasuje do wiersza i kolumny."),
     ).toBeInTheDocument();
 
-    await pick(user, /Hugh Jackman i dramat/, "Matrix");
+    await pick(user, /Hugh Jackman i zdobył Oscara/, "Matrix");
     expect(actions.guessCell).toHaveBeenLastCalledWith("2026-12-01", 1, "t2");
     expect(await screen.findByText("Matrix (1999) nie pasuje do tej kratki.")).toBeInTheDocument();
     expect(screen.getByText("Zostało prób: 8")).toBeInTheDocument();

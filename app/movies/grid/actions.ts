@@ -17,6 +17,7 @@ import {
 } from "@/lib/grid";
 import { ensureBoard } from "@/lib/gridBoard";
 import { loadGridPool } from "@/lib/gridPool";
+import { loadOscarWinners } from "@/lib/oscars";
 
 export type GridResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -72,8 +73,9 @@ export async function guessCell(date: string, cell: number, titleId: string): Pr
     const { client, secret } = connect();
     const title = await client.query(api.detective.title, { secret, id: titleId });
     if (!title) return { ok: false, error: "Wybierz film z listy podpowiedzi." };
-    const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
-    if (!facts) return { ok: false, error: "Nie mamy danych o tym filmie. Wybierz inny." };
+    const found = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+    if (!found) return { ok: false, error: "Nie mamy danych o tym filmie. Wybierz inny." };
+    const facts = { ...found, oscar: (await loadOscarWinners()).includes(found.id) };
     const correct = fits(facts, target.row) && fits(facts, target.col);
     if (correct) await client.mutation(api.grid.recordPick, { secret, date, cell, tmdbId: facts.id });
     return {

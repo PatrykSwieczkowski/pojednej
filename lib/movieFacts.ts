@@ -14,10 +14,14 @@ type FactsResponse = {
   genres?: { name?: string }[];
   production_countries?: { iso_3166_1?: string; name?: string }[];
   credits?: {
-    cast?: { id?: number; name?: string; order?: number }[];
-    crew?: { job?: string; name?: string }[];
+    cast?: { id?: number; name?: string; order?: number; profile_path?: string | null }[];
+    crew?: { job?: string; name?: string; profile_path?: string | null }[];
   };
 };
+
+function profile(path: string | null | undefined) {
+  return path && isImagePath(path) ? imageUrl(path, "w185") : null;
+}
 
 export function toFacts(details: FactsResponse): MovieFacts {
   const regions = new Intl.DisplayNames(["pl"], { type: "region" });
@@ -26,10 +30,16 @@ export function toFacts(details: FactsResponse): MovieFacts {
     .filter((person) => typeof person.id === "number" && person.name?.trim())
     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
     .slice(0, CAST_SIZE)
-    .map((person) => ({ id: person.id as number, name: (person.name as string).trim() }));
-  const directors = (details.credits?.crew ?? [])
-    .filter((person) => person.job === "Director" && person.name?.trim())
-    .map((person) => (person.name as string).trim());
+    .map((person) => ({
+      id: person.id as number,
+      name: (person.name as string).trim(),
+      photo: profile(person.profile_path),
+    }));
+  const crew = (details.credits?.crew ?? []).filter((person) => person.job === "Director" && person.name?.trim());
+  const directors = [...new Set(crew.map((person) => (person.name as string).trim()))];
+  const directorPhotos = directors.map(
+    (name) => profile(crew.find((person) => person.name?.trim() === name && person.profile_path)?.profile_path) ?? null,
+  );
   const countries = (details.production_countries ?? []).flatMap((country) => {
     const code = country.iso_3166_1?.trim();
     if (code && /^[A-Z]{2}$/.test(code)) return [regions.of(code) ?? code];
@@ -42,7 +52,8 @@ export function toFacts(details: FactsResponse): MovieFacts {
     poster: details.poster_path && isImagePath(details.poster_path) ? imageUrl(details.poster_path, "w500") : null,
     genres: (details.genres ?? []).flatMap((genre) => (genre.name?.trim() ? [genre.name.trim().toLowerCase()] : [])),
     countries: [...new Set(countries)],
-    directors: [...new Set(directors)],
+    directors,
+    directorPhotos,
     cast,
     revenue: details.revenue && details.revenue >= 100_000 ? details.revenue : null,
   };

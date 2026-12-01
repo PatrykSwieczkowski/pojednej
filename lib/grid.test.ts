@@ -36,7 +36,12 @@ const star = (id: number, name: string) => ({ id, name });
 
 function richPool() {
   const pool: MovieFacts[] = [];
-  const people = [star(1, "Hugh Jackman"), star(2, "Zoe Saldaña"), star(3, "Mark Ruffalo"), star(4, "Cate Blanchett")];
+  const people = [
+    { ...star(1, "Hugh Jackman"), photo: "https://image.tmdb.org/t/p/w185/hugh.jpg" },
+    star(2, "Zoe Saldaña"),
+    star(3, "Mark Ruffalo"),
+    star(4, "Cate Blanchett"),
+  ];
   for (const person of people) {
     for (let index = 0; index < 12; index++) {
       pool.push(
@@ -46,7 +51,9 @@ function richPool() {
           genres: index % 2 ? ["akcja", "przygodowy"] : ["dramat", "przygodowy"],
           countries: index % 4 === 0 ? ["Wielka Brytania"] : ["Stany Zjednoczone"],
           directors: [index < 6 ? "James Cameron" : "Ridley Scott"],
+          directorPhotos: [index === 0 ? "https://image.tmdb.org/t/p/w185/cameron.jpg" : null],
           revenue: index % 3 === 0 ? BIG_MONEY + 1 : 10_000_000,
+          oscar: index % 2 === 0,
         }),
       );
     }
@@ -73,6 +80,7 @@ describe("grid categories", () => {
       [{ kind: "genre", value: "sci-fi", label: "" }, true],
       [{ kind: "country", value: "Wielka Brytania", label: "" }, true],
       [{ kind: "money", value: String(BIG_MONEY), label: "" }, true],
+      [{ kind: "oscar", value: "won", label: "" }, false],
     ];
     for (const [category, expected] of cases) expect(fits(film, category)).toBe(expected);
     expect(fits(movie({ year: null, revenue: null }), { kind: "money", value: "", label: "" })).toBe(false);
@@ -84,9 +92,27 @@ describe("grid categories", () => {
   it("builds categories only from people and traits that show up often enough", () => {
     const categories = categoriesFrom(richPool());
     const kinds = new Set(categories.map((category) => category.kind));
-    expect(kinds).toEqual(new Set(["actor", "director", "decade", "genre", "country", "money"]));
-    expect(categories).toContainEqual({ kind: "actor", value: "1", label: "z udziałem: Hugh Jackman" });
-    expect(categories).toContainEqual({ kind: "director", value: "James Cameron", label: "reżyseria: James Cameron" });
+    expect(kinds).toEqual(new Set(["actor", "director", "decade", "genre", "country", "money", "oscar"]));
+    expect(categories).toContainEqual({
+      kind: "actor",
+      value: "1",
+      label: "z udziałem: Hugh Jackman",
+      image: "https://image.tmdb.org/t/p/w185/hugh.jpg",
+    });
+    expect(categories).toContainEqual({
+      kind: "director",
+      value: "James Cameron",
+      label: "reżyseria: James Cameron",
+      image: "https://image.tmdb.org/t/p/w185/cameron.jpg",
+    });
+    expect(categories).toContainEqual({
+      kind: "director",
+      value: "Ridley Scott",
+      label: "reżyseria: Ridley Scott",
+      image: null,
+    });
+    expect(categories).toContainEqual({ kind: "actor", value: "2", label: "z udziałem: Zoe Saldaña", image: null });
+    expect(categories).toContainEqual({ kind: "oscar", value: "won", label: "zdobył Oscara" });
     expect(categories).toContainEqual({ kind: "decade", value: "2000", label: "lata 2000." });
     expect(categories.some((category) => category.label.includes("Epizod"))).toBe(false);
     expect(categories.some((category) => category.value === "Stany Zjednoczone")).toBe(false);
@@ -97,6 +123,10 @@ describe("grid categories", () => {
     expect(categoryParts({ kind: "actor", value: "1", label: "z udziałem: Hugh Jackman" })).toEqual({
       kind: "Aktor",
       text: "Hugh Jackman",
+    });
+    expect(categoryParts({ kind: "oscar", value: "won", label: "zdobył Oscara" })).toEqual({
+      kind: "Nagroda",
+      text: "zdobył Oscara",
     });
     expect(categoryParts({ kind: "decade", value: "1990", label: "lata 90." })).toEqual({
       kind: "Dekada",

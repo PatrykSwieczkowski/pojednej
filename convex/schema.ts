@@ -11,9 +11,11 @@ export const categoryValidator = v.object({
     v.literal("genre"),
     v.literal("country"),
     v.literal("money"),
+    v.literal("oscar"),
   ),
   value: v.string(),
   label: v.string(),
+  image: v.optional(v.union(v.string(), v.null())),
 });
 
 export const factsValidator = v.object({
@@ -24,8 +26,10 @@ export const factsValidator = v.object({
   genres: v.array(v.string()),
   countries: v.array(v.string()),
   directors: v.array(v.string()),
-  cast: v.array(v.object({ id: v.number(), name: v.string() })),
+  cast: v.array(v.object({ id: v.number(), name: v.string(), photo: v.optional(v.union(v.string(), v.null())) })),
   revenue: v.union(v.number(), v.null()),
+  directorPhotos: v.optional(v.array(v.union(v.string(), v.null()))),
+  oscar: v.optional(v.boolean()),
 });
 
 export const sourceValidator = v.object({ label: v.string(), url: v.string() });

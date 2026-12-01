@@ -10,10 +10,11 @@ const MIN_DIRECTOR = 4;
 const MIN_COUNTRY = 8;
 const MIN_GENRE = 15;
 const TRIES = 400;
+const MONEY_SKIP = 0.6;
 
-export type CategoryKind = "actor" | "director" | "decade" | "genre" | "country" | "money";
+export type CategoryKind = "actor" | "director" | "decade" | "genre" | "country" | "money" | "oscar";
 
-export type Category = { kind: CategoryKind; value: string; label: string };
+export type Category = { kind: CategoryKind; value: string; label: string; image?: string | null };
 
 export type Board = { rows: Category[]; cols: Category[] };
 
@@ -52,6 +53,8 @@ export function fits(movie: MovieFacts, category: Category) {
       return movie.countries.includes(category.value);
     case "money":
       return (movie.revenue ?? 0) >= BIG_MONEY;
+    case "oscar":
+      return movie.oscar === true;
   }
 }
 
@@ -63,7 +66,18 @@ function count<T>(items: T[]) {
 
 export function categoriesFrom(pool: MovieFacts[]): Category[] {
   const actorNames = new Map<number, string>();
-  for (const movie of pool) for (const person of movie.cast) actorNames.set(person.id, person.name);
+  const actorPhotos = new Map<number, string>();
+  const directorPhotos = new Map<string, string>();
+  for (const movie of pool) {
+    for (const person of movie.cast) {
+      actorNames.set(person.id, person.name);
+      if (person.photo) actorPhotos.set(person.id, person.photo);
+    }
+    movie.directors.forEach((name, index) => {
+      const photo = movie.directorPhotos?.[index];
+      if (photo) directorPhotos.set(name, photo);
+    });
+  }
   const actors = count(
     pool.flatMap((movie) => [...new Set(movie.cast.slice(0, LEAD_ROLES).map((person) => person.id))]),
   );
@@ -73,10 +87,24 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
   const countries = count(pool.flatMap((movie) => movie.countries));
   const list: Category[] = [];
   for (const [id, total] of actors) {
-    if (total >= MIN_ACTOR) list.push({ kind: "actor", value: String(id), label: `z udziałem: ${actorNames.get(id)}` });
+    if (total >= MIN_ACTOR) {
+      list.push({
+        kind: "actor",
+        value: String(id),
+        label: `z udziałem: ${actorNames.get(id)}`,
+        image: actorPhotos.get(id) ?? null,
+      });
+    }
   }
   for (const [name, total] of directors) {
-    if (total >= MIN_DIRECTOR) list.push({ kind: "director", value: name, label: `reżyseria: ${name}` });
+    if (total >= MIN_DIRECTOR) {
+      list.push({
+        kind: "director",
+        value: name,
+        label: `reżyseria: ${name}`,
+        image: directorPhotos.get(name) ?? null,
+      });
+    }
   }
   for (const [decade, total] of decades) {
     if (total >= MIN_GENRE) list.push({ kind: "decade", value: String(decade), label: decadeLabel(decade) });
@@ -91,6 +119,9 @@ export function categoriesFrom(pool: MovieFacts[]): Category[] {
   }
   if (pool.filter((movie) => (movie.revenue ?? 0) >= BIG_MONEY).length >= MIN_GENRE) {
     list.push({ kind: "money", value: String(BIG_MONEY), label: "zarobił ponad 500 mln $" });
+  }
+  if (pool.filter((movie) => movie.oscar).length >= MIN_GENRE) {
+    list.push({ kind: "oscar", value: "won", label: "zdobył Oscara" });
   }
   return list.sort((a, b) => `${a.kind}:${a.value}`.localeCompare(`${b.kind}:${b.value}`));
 }
@@ -118,34 +149,41 @@ function pick<T>(items: T[], random: () => number) {
 }
 
 const PEOPLE: CategoryKind[] = ["actor", "director"];
-const TRAITS: CategoryKind[] = ["decade", "genre", "country", "money"];
+const TRAITS: CategoryKind[] = ["decade", "genre", "country", "money", "oscar"];
 
 export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
   const categories = categoriesFrom(pool);
   const people = categories.filter((category) => PEOPLE.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
+  const traitKinds = [...new Set(traits.map((trait) => trait.kind))];
   if (people.length < GRID_SIZE || traits.length < GRID_SIZE) return null;
   const random = seeded(seed);
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const rows: Category[] = [];
-    while (rows.length < GRID_SIZE) {
-      const next = pick(people, random);
-      if (!rows.some((row) => row.kind === next.kind && row.value === next.value)) rows.push(next);
-    }
     const cols: Category[] = [];
-    const kinds = new Set<CategoryKind>();
     let guard = 0;
     while (cols.length < GRID_SIZE && guard++ < 50) {
-      const next = pick(traits, random);
+      const kind = pick(traitKinds, random);
+      if (kind === "money" && random() < MONEY_SKIP) continue;
+      const next = pick(
+        traits.filter((trait) => trait.kind === kind),
+        random,
+      );
       const genres = cols.filter((col) => col.kind === "genre").length;
-      if (next.kind === "genre" ? genres >= 2 : kinds.has(next.kind)) continue;
-      if (cols.some((col) => col.value === next.value) || rows.some((row) => row.value === next.value)) continue;
-      const ok = rows.every((row) => cellAnswers(pool, row, next).length >= MIN_PER_CELL);
-      if (!ok) continue;
+      const taken = cols.some((col) => col.kind === next.kind && (kind !== "genre" || col.value === next.value));
+      if ((kind === "genre" && genres >= 2) || taken) continue;
       cols.push(next);
-      kinds.add(next.kind);
     }
-    if (cols.length === GRID_SIZE) return { rows, cols };
+    if (cols.length < GRID_SIZE) continue;
+    const fitting = people.filter((person) =>
+      cols.every((col) => cellAnswers(pool, person, col).length >= MIN_PER_CELL),
+    );
+    if (fitting.length < GRID_SIZE) continue;
+    const rows: Category[] = [];
+    while (rows.length < GRID_SIZE) {
+      const next = pick(fitting, random);
+      if (!rows.includes(next)) rows.push(next);
+    }
+    return { rows, cols };
   }
   return null;
 }
@@ -161,6 +199,7 @@ const KIND_LABEL: Record<CategoryKind, string> = {
   genre: "Gatunek",
   country: "Produkcja",
   money: "Box office",
+  oscar: "Nagroda",
 };
 
 export function categoryParts(category: Category) {

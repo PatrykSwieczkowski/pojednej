@@ -12,6 +12,7 @@ const data = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ cacheLife: cache.life }));
 vi.mock("./detectiveCandidates", () => ({ loadDetectiveCandidates: data.candidates }));
 vi.mock("./detectivePool", () => ({ loadFacts: data.facts }));
+vi.mock("./oscars", () => ({ loadOscarWinners: async () => [2] }));
 vi.mock("./grid", async (original) => ({ ...(await original<object>()), makeBoard: data.make }));
 vi.mock("convex/browser", () => ({
   ConvexHttpClient: class {
@@ -50,7 +51,8 @@ describe("grid pool", () => {
     data.facts.mockImplementation(async (id: number) => (id === 5 ? null : { id }));
     const pool = await loadGridPool();
     expect(pool).toHaveLength(29);
-    expect(pool[0]).toEqual({ id: 1, titleId: "t1" });
+    expect(pool[0]).toEqual({ id: 1, oscar: false, titleId: "t1" });
+    expect(pool[1]).toEqual({ id: 2, oscar: true, titleId: "t2" });
     expect(data.facts).toHaveBeenCalledTimes(30);
     expect(cache.life).toHaveBeenLastCalledWith("days");
     data.candidates.mockResolvedValue([]);

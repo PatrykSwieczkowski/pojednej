@@ -11,8 +11,10 @@ export type MovieFacts = {
   genres: string[];
   countries: string[];
   directors: string[];
-  cast: { id: number; name: string }[];
+  cast: { id: number; name: string; photo?: string | null }[];
   revenue: number | null;
+  directorPhotos?: (string | null)[];
+  oscar?: boolean;
 };
 
 export type Mark = "match" | "close" | "partial" | "none" | "unknown";

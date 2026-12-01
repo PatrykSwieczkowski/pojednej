@@ -14,14 +14,15 @@ describe("movie facts", () => {
       credits: {
         cast: [
           { id: 2, name: "Laurence Fishburne", order: 1 },
-          { id: 1, name: "Keanu Reeves", order: 0 },
+          { id: 1, name: "Keanu Reeves", order: 0, profile_path: "/keanu.jpg" },
           { name: "Bez numeru" },
           { id: 3, name: " " },
           ...Array.from({ length: 12 }, (_, index) => ({ id: 100 + index, name: `Aktor ${index}` })),
         ],
         crew: [
           { job: "Director", name: "Lana Wachowski" },
-          { job: "Director", name: "Lana Wachowski" },
+          { job: "Director", name: "Lana Wachowski", profile_path: "/lana.jpg" },
+          { job: "Director", name: "Lilly Wachowski", profile_path: "javascript:alert(1)" },
           { job: "Producer", name: "Joel Silver" },
         ],
       },
@@ -33,9 +34,12 @@ describe("movie facts", () => {
       poster: "https://image.tmdb.org/t/p/w500/poster.jpg",
       genres: ["akcja"],
       countries: ["Stany Zjednoczone", "Atlantyda"],
-      directors: ["Lana Wachowski"],
+      directors: ["Lana Wachowski", "Lilly Wachowski"],
+      directorPhotos: ["https://image.tmdb.org/t/p/w185/lana.jpg", null],
       revenue: 463_517_383,
     });
+    expect(facts.cast[0].photo).toBe("https://image.tmdb.org/t/p/w185/keanu.jpg");
+    expect(facts.cast[1].photo).toBeNull();
     expect(facts.cast.slice(0, 2).map((person) => person.name)).toEqual(["Keanu Reeves", "Laurence Fishburne"]);
     expect(facts.cast).toHaveLength(10);
   });
@@ -49,6 +53,7 @@ describe("movie facts", () => {
       genres: [],
       countries: [],
       directors: [],
+      directorPhotos: [],
       cast: [],
       revenue: null,
     });
