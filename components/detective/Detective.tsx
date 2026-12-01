@@ -176,7 +176,10 @@ export function Detective() {
       setError(opened.error);
       return;
     }
-    const restored = { ...state, guesses: opened.data.guesses, hints: opened.data.hints };
+    const restored =
+      opened.data.guesses.length || opened.data.hints.length
+        ? { ...state, guesses: opened.data.guesses, hints: opened.data.hints }
+        : { guesses: [], hints: [], answer: null, recorded: false };
     update(restored);
     setReady(true);
     const restoredOver =

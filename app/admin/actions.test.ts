@@ -579,6 +579,7 @@ describe("detective days in the panel", () => {
       titleId: "matrix-id",
       facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" },
     });
+    mocks.query.mockResolvedValue(false);
     expect(await rerollDetective("2026-12-02")).toEqual({
       ok: true,
       data: {
@@ -620,5 +621,6 @@ describe("detective days in the panel", () => {
       titleId: "matrix-id",
       facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" },
     });
+    expect(mocks.query).toHaveBeenCalledWith("detective:hasProgress", { secret: SECRET, date: "2026-12-03" });
   });
 });

@@ -107,7 +107,7 @@ describe("Detective", () => {
     await waitFor(() => expect(screen.getByRole("combobox")).toBeEnabled());
     await guess(user, "Titanic");
     expect(await screen.findByRole("alert")).toHaveTextContent("Wybierz inny");
-    expect(screen.getByText("Zostało prób: 8 z 8")).toBeInTheDocument();
+    expect(screen.getByText(/8 z 8/)).toBeInTheDocument();
   });
 
   it("shows a closed case and reveals an unfinished answer after a reload", async () => {
@@ -126,6 +126,20 @@ describe("Detective", () => {
     expect(loadCaseStats()).toMatchObject({ played: 1, won: 0, streak: 0 });
     await userEvent.setup().click(screen.getByRole("button", { name: "Kopiuj wynik" }));
     expect(screen.getByRole("button", { name: "Kopiuj wynik" })).toBeInTheDocument();
+  });
+
+  it("clears stale local progress after the server resets a changed case", async () => {
+    saveCase("2026-12-01", {
+      guesses: [solved],
+      hints: [],
+      answer: { title: "Matrix", year: 1999, poster: null, facts: answer },
+      recorded: true,
+    });
+    render(<Detective />);
+    await waitFor(() => expect(screen.getByRole("combobox")).toBeEnabled());
+    expect(screen.queryByRole("heading", { name: /^Matrix/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/8 z 8/)).toBeInTheDocument();
+    expect(loadCase("2026-12-01")).toMatchObject({ guesses: [], hints: [], answer: null, recorded: false });
   });
 
   it("shows an error when the answer cannot be revealed", async () => {
@@ -171,6 +185,10 @@ describe("Detective", () => {
       answer: null,
       recorded: false,
     });
+    actions.openCase.mockResolvedValueOnce({
+      ok: true,
+      data: { number: 31, guesses: six, hints: [{ key: "cast", value: "Keanu Reeves" }] },
+    });
     const { unmount } = render(<Detective />);
     await waitFor(() => expect(screen.getByText("Zostało prób: 1 z 8")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: /Podpowiedź/ })).toBeDisabled();
@@ -181,6 +199,10 @@ describe("Detective", () => {
       hints: [{ key: "cast", value: "Keanu Reeves" }],
       answer: null,
       recorded: false,
+    });
+    actions.openCase.mockResolvedValueOnce({
+      ok: true,
+      data: { number: 31, guesses: six.slice(0, 5), hints: [{ key: "cast", value: "Keanu Reeves" }] },
     });
     actions.hintCase.mockResolvedValue({ ok: true, data: { key: "year", value: "1999" } });
     render(<Detective />);
