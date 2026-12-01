@@ -33,7 +33,7 @@ export async function ensureBoard(date: string, create: boolean): Promise<Board 
   return { rows: saved.rows, cols: saved.cols };
 }
 
-async function generateBoard(seed: string): Promise<Board> {
+async function generateBoard(seed: string, exclude?: Board): Promise<Board> {
   if (!process.env.TMDB_API_KEY?.trim()) throw new ConvexError("Brak TMDB_API_KEY w konfiguracji hostingu.");
   const candidates = await loadDetectiveCandidates();
   if (!candidates.length) {
@@ -45,8 +45,9 @@ async function generateBoard(seed: string): Promise<Board> {
       "Nie udało się pobrać szczegółów filmów z TMDB. Sprawdź klucz TMDB_API_KEY i spróbuj ponownie.",
     );
   }
-  const board = makeBoard(pool, seed);
+  const board = makeBoard(pool, seed, exclude);
   if (!board) {
+    if (exclude) throw new ConvexError("Nie ma innej poprawnej planszy. Uzupełnij pulę filmów, aby zmienić układ.");
     throw new ConvexError(
       `Nie można ułożyć planszy z puli ${pool.length} filmów. Uzupełnij katalog filmów i spróbuj ponownie.`,
     );
@@ -56,7 +57,8 @@ async function generateBoard(seed: string): Promise<Board> {
 
 export async function rerollBoard(date: string): Promise<Board> {
   const { client, secret } = connect();
-  const board = await generateBoard(`${date}:${Date.now()}`);
+  const existing = await client.query(api.grid.getBoard, { secret, date });
+  const board = await generateBoard(`${date}:${Date.now()}`, existing ?? undefined);
   const saved = await client.mutation(api.grid.saveBoard, { secret, date, ...board, replace: true });
   return { rows: saved.rows, cols: saved.cols };
 }
