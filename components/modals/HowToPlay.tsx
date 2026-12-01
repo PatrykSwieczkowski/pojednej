@@ -5,7 +5,7 @@ import { lineCount, startLines } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { Modal } from "./Modal";
 
-export type HelpTopic = Mode | "duel" | "detective";
+export type HelpTopic = Mode | "duel" | "detective" | "grid";
 
 type Picture = "frames" | "lines" | "duel" | "clues";
 
@@ -106,6 +106,24 @@ function guide(topic: HelpTopic | undefined): Guide {
         ],
         tip: "Utknąłeś? Nad polem odpowiedzi odblokujesz podpowiedź: rok wydania, gatunek albo wykonawcę. Nie zabiera próby.",
         share: true,
+      };
+    case "grid":
+      return {
+        lead: "Codzienna siatka 3 na 3. Każda kratka łączy osobę z wiersza z cechą z kolumny.",
+        picture: "duel",
+        pictureLabel: "Kratka łączy wiersz i kolumnę",
+        steps: [
+          ["Wybierz kratkę", "Na przykład wiersz „Aktor: Hugh Jackman” i kolumna „Dekada: lata 2010.”."],
+          [
+            "Wpisz pasujący film",
+            "Film musi pasować do obu kategorii. Każdego filmu użyjesz raz. Masz 9 prób na całą planszę.",
+          ],
+          [
+            "Celuj w rzadkie filmy",
+            "Po grze zobaczysz, ilu graczy wybrało to samo. Mniej znany wybór to większa satysfakcja.",
+          ],
+        ],
+        share: false,
       };
     case "detective":
       return {
@@ -238,7 +256,8 @@ function Duel({ label }: { label: string }) {
 
 export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () => void; mode?: HelpTopic }) {
   const content = guide(mode);
-  const lines = content.picture === "lines" && mode && mode !== "duel" && mode !== "detective" ? mode : null;
+  const lines =
+    content.picture === "lines" && mode && mode !== "duel" && mode !== "detective" && mode !== "grid" ? mode : null;
   return (
     <Modal open={open} title="Jak grać" onClose={onClose}>
       <div

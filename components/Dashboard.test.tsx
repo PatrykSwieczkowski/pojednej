@@ -85,6 +85,7 @@ describe("mini games", () => {
     expect(screen.getAllByText("Nowa zagadka już wkrótce")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Graj: Wyżej czy niżej" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zagraj: Detektyw" })).toHaveAttribute("href", "/movies/detective");
+    expect(screen.getByRole("link", { name: "Zagraj: Siatka" })).toHaveAttribute("href", "/movies/grid");
     second.unmount();
     window.localStorage.clear();
     convex.available = undefined;

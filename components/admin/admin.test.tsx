@@ -13,6 +13,8 @@ const actions = vi.hoisted(() => ({
   listTitles: vi.fn(),
   importTitles: vi.fn(),
   importCatalog: vi.fn(),
+  gridBoards: vi.fn(),
+  rerollGrid: vi.fn(),
   findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
@@ -748,5 +750,37 @@ describe("LoginForm and AdminLayout", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
     await user.click(screen.getByRole("button", { name: "Włącz ciemny motyw" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+});
+
+describe("GridBoards", () => {
+  const genre = (value: string) => ({ kind: "genre" as const, value, label: `gatunek: ${value}` });
+  const board = (prefix: string) => ({
+    rows: [genre(`${prefix}1`), genre(`${prefix}2`), genre(`${prefix}3`)],
+    cols: [genre(`${prefix}4`), genre(`${prefix}5`), genre(`${prefix}6`)],
+  });
+
+  it("lists upcoming boards and rerolls one", async () => {
+    const user = userEvent.setup();
+    const { GridBoards } = await import("./GridBoards");
+    actions.gridBoards.mockReturnValue(
+      ok([
+        { date: "2026-12-01", ...board("a") },
+        { date: "2026-12-02", rows: null, cols: null },
+      ]),
+    );
+    actions.rerollGrid
+      .mockReturnValueOnce(fail("Ktoś już gra na tej planszy, nie można jej przelosować."))
+      .mockReturnValue(ok({ date: "2026-12-01", ...board("z") }));
+    render(<GridBoards />);
+    expect(await screen.findByText("gatunek: a1")).toBeInTheDocument();
+    expect(screen.getByText(/Nie udało się ułożyć planszy/)).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "Przelosuj" });
+    await user.click(buttons[0]);
+    expect(await screen.findByText(/Ktoś już gra/)).toBeInTheDocument();
+    await user.click(buttons[0]);
+    expect(await screen.findByText("gatunek: z1")).toBeInTheDocument();
+    expect(screen.getByText(/Przelosowano planszę/)).toBeInTheDocument();
+    expect(actions.rerollGrid).toHaveBeenLastCalledWith("2026-12-01");
   });
 });

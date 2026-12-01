@@ -1,6 +1,9 @@
 "use server";
 
 import { catalogStep, type CatalogMode } from "@/lib/admin/catalog";
+import { addDays, isIsoDate, warsawDate } from "@/lib/date";
+import type { Category } from "@/lib/grid";
+import { ensureBoard, rerollBoard } from "@/lib/gridBoard";
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
 import { combineGameSources } from "@/lib/admin/games";
@@ -192,6 +195,31 @@ async function simplePlot(movie: TmdbMovie) {
   } catch {
     return null;
   }
+}
+
+export type GridDay = { date: string; rows: Category[]; cols: Category[] } | { date: string; rows: null; cols: null };
+
+export async function gridBoards(days = 7) {
+  return run(async () => {
+    const today = warsawDate();
+    const dates = Array.from({ length: days }, (_, index) => addDays(today, index));
+    const boards: GridDay[] = [];
+    for (const date of dates) {
+      const board = await ensureBoard(date, true);
+      boards.push(board ? { date, ...board } : { date, rows: null, cols: null });
+    }
+    return boards;
+  });
+}
+
+export async function rerollGrid(date: string) {
+  return run(async () => {
+    if (!isIsoDate(date) || date < warsawDate())
+      throw new ConvexError("Można przelosować tylko dzisiejszą albo przyszłą planszę.");
+    const board = await rerollBoard(date);
+    if (!board) throw new ConvexError("Nie udało się ułożyć nowej planszy. Spróbuj ponownie.");
+    return { date, ...board };
+  });
 }
 
 export async function findStock(mode: Mode, query: StockQuery): Promise<Result<StockMatch | null>> {

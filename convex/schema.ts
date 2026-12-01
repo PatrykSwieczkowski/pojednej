@@ -3,6 +3,19 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const categoryValidator = v.object({
+  kind: v.union(
+    v.literal("actor"),
+    v.literal("director"),
+    v.literal("decade"),
+    v.literal("genre"),
+    v.literal("country"),
+    v.literal("money"),
+  ),
+  value: v.string(),
+  label: v.string(),
+});
+
 export const factsValidator = v.object({
   id: v.number(),
   title: v.string(),
@@ -76,6 +89,19 @@ export default defineSchema({
     named: v.boolean(),
     kind: v.optional(duelKind),
   }),
+
+  gridDays: defineTable({
+    date: v.string(),
+    rows: v.array(categoryValidator),
+    cols: v.array(categoryValidator),
+  }).index("by_date", ["date"]),
+
+  gridPicks: defineTable({
+    date: v.string(),
+    cell: v.number(),
+    tmdbId: v.number(),
+    count: v.number(),
+  }).index("by_date_cell", ["date", "cell", "tmdbId"]),
 
   detectiveDays: defineTable({
     date: v.string(),

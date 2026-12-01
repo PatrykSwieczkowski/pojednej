@@ -11,7 +11,7 @@ import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
 import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
 import type { Mode, TitleMode } from "@/lib/search";
-import { loadGame, loadStats, casePlayed, playedState, type PlayedState } from "@/lib/storage";
+import { loadGame, loadStats, casePlayed, gridPlayed, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
 import { RightIcon, WrongIcon } from "./icons";
 
@@ -164,6 +164,15 @@ const MINI_GAMES: Mini[] = [
     focus: "60% 35%",
   },
   {
+    key: "grid",
+    mode: "grid",
+    title: "Siatka",
+    text: "Dziewięć kratek, dziewięć pasujących filmów",
+    href: "/movies/grid",
+    art: "/cinema/archive-movies.png",
+    focus: "50% 45%",
+  },
+  {
     key: "duel",
     mode: "duel",
     title: "Wyżej czy niżej",
@@ -179,8 +188,16 @@ type MiniState = "ready" | "soon" | "loading";
 function MiniCard({ game, date, available }: { game: Mini; date?: string; available?: Mode[] }) {
   const daily = game.key === "cast" || game.key === "plot";
   const detective = game.key === "detective";
-  const state = daily && date ? playedState(game.key as Mode, date) : detective && date ? casePlayed(date) : null;
-  const cta = daily || detective ? action(state) : "Graj";
+  const grid = game.key === "grid";
+  const state =
+    daily && date
+      ? playedState(game.key as Mode, date)
+      : detective && date
+        ? casePlayed(date)
+        : grid && date
+          ? gridPlayed(date)
+          : null;
+  const cta = daily || detective || grid ? action(state) : "Graj";
   const status: MiniState =
     !daily || state
       ? "ready"

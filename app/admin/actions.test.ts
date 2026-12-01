@@ -26,6 +26,10 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 const writer = vi.hoisted(() => ({ write: vi.fn() }));
 vi.mock("@/lib/admin/plotWriter", () => ({ writePlotClues: writer.write }));
 
+const boards = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
+vi.mock("@/lib/gridBoard", () => ({ ensureBoard: boards.ensure, rerollBoard: boards.reroll }));
+vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), warsawDate: () => "2026-12-01" }));
+
 vi.mock("convex/browser", () => ({
   ConvexHttpClient: class {
     query = mocks.query;
@@ -425,5 +429,38 @@ describe("findStock with Claude", () => {
     );
     expect(await findStock("movies", { title: "X" })).toMatchObject({ ok: true, data: { rewritten: false } });
     expect(writer.write).not.toHaveBeenCalled();
+  });
+});
+
+describe("grid boards in the panel", () => {
+  const genre = (value: string) => ({ kind: "genre" as const, value, label: value });
+  const board = { rows: [genre("a"), genre("b"), genre("c")], cols: [genre("d"), genre("e"), genre("f")] };
+
+  it("shows a week of boards and marks days without one", async () => {
+    const { gridBoards } = await import("./actions");
+    expect(await gridBoards()).toEqual({ ok: false, error: expect.stringContaining("Sesja") });
+    await signIn();
+    boards.ensure.mockImplementation(async (date: string) => (date === "2026-12-03" ? null : board));
+    const result = await gridBoards(3);
+    expect(result).toEqual({
+      ok: true,
+      data: [
+        { date: "2026-12-01", ...board },
+        { date: "2026-12-02", ...board },
+        { date: "2026-12-03", rows: null, cols: null },
+      ],
+    });
+    expect(boards.ensure).toHaveBeenCalledWith("2026-12-01", true);
+  });
+
+  it("rerolls only today or a future day", async () => {
+    await signIn();
+    const { rerollGrid } = await import("./actions");
+    expect(await rerollGrid("2026-11-30")).toEqual({ ok: false, error: expect.stringContaining("przyszłą") });
+    expect(await rerollGrid("zła")).toMatchObject({ ok: false });
+    boards.reroll.mockResolvedValue(board);
+    expect(await rerollGrid("2026-12-02")).toEqual({ ok: true, data: { date: "2026-12-02", ...board } });
+    boards.reroll.mockResolvedValue(null);
+    expect(await rerollGrid("2026-12-02")).toEqual({ ok: false, error: expect.stringContaining("nowej planszy") });
   });
 });
