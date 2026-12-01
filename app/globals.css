@@ -3523,7 +3523,7 @@ dialog[open] {
 
 .movie-grid-board {
   display: grid;
-  grid-template-columns: minmax(8.5rem, 0.8fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(8.5rem, 0.8fr) repeat(var(--grid-size, 3), minmax(0, 1fr));
   gap: 2px;
   overflow: hidden;
   border: 5px solid rgb(25 13 19 / 0.94);
@@ -3778,7 +3778,7 @@ dialog[open] {
   }
 
   .movie-grid-board {
-    grid-template-columns: minmax(6.3rem, 0.9fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(6.3rem, 0.9fr) repeat(var(--grid-size, 3), minmax(0, 1fr));
     border-width: 3px;
   }
 

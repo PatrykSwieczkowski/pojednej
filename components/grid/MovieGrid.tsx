@@ -8,20 +8,10 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { gridSummary, guessCell, openGrid } from "@/app/movies/grid/actions";
 import { api } from "@/convex/_generated/api";
 import { puzzleNumber, warsawDate } from "@/lib/date";
-import {
-  GRID_ATTEMPTS,
-  GRID_SIZE,
-  categoryParts,
-  gridShare,
-  type Category,
-  type GridCellSummary,
-  type GridHit,
-} from "@/lib/grid";
+import { GRID_SIZE, categoryParts, gridShare, type Category, type GridCellSummary, type GridHit } from "@/lib/grid";
 import type { TitleEntry } from "@/lib/search";
 import { loadGrid, saveGrid, type GridState } from "@/lib/storage";
 import { GuessInput } from "../game/GuessInput";
-
-const CELLS = GRID_SIZE * GRID_SIZE;
 
 function Header({ category, axis }: { category: Category; axis: "row" | "col" }) {
   const { kind, text } = categoryParts(category);
@@ -98,12 +88,15 @@ export function MovieGrid() {
   const [copied, setCopied] = useState(false);
   const titles = useQuery(api.game.titles, { mode: "movies" }) as TitleEntry[] | undefined;
   const number = puzzleNumber(date);
+  const size = board?.rows.length ?? state.size ?? GRID_SIZE;
+  const cellsCount = size * size;
+  const attemptsLimit = cellsCount;
   const filled = useMemo(() => {
-    const cells: (GridHit | null)[] = Array.from({ length: CELLS }, () => null);
+    const cells: (GridHit | null)[] = Array.from({ length: cellsCount }, () => null);
     for (const hit of state.hits) cells[hit.cell] = hit;
     return cells;
-  }, [state.hits]);
-  const over = state.attempts >= GRID_ATTEMPTS || state.hits.length >= CELLS;
+  }, [cellsCount, state.hits]);
+  const over = state.attempts >= attemptsLimit || state.hits.length >= cellsCount;
   const excluded = useMemo(() => new Set(state.used), [state.used]);
 
   const update = (next: GridState) => {
@@ -128,7 +121,9 @@ export function MovieGrid() {
       return;
     }
     setBoard({ rows: opened.data.rows, cols: opened.data.cols });
+    const openedSize = opened.data.rows.length;
     const restored: GridState = {
+      size: openedSize,
       attempts: opened.data.attempts.length,
       used: opened.data.attempts.map((attempt) => attempt.titleId),
       hits: opened.data.attempts
@@ -144,7 +139,8 @@ export function MovieGrid() {
       summary: state.summary,
     };
     update(restored);
-    const restoredOver = restored.attempts >= GRID_ATTEMPTS || restored.hits.length >= CELLS;
+    const restoredOver =
+      restored.attempts >= openedSize * openedSize || restored.hits.length >= openedSize * openedSize;
     if (restoredOver && !restored.summary) await finish(restored);
   });
 
@@ -168,6 +164,7 @@ export function MovieGrid() {
     const hit = result.data;
     const next: GridState = {
       ...state,
+      size,
       attempts: state.attempts + 1,
       used: [...state.used, entry.id],
       hits: hit.correct ? [...state.hits, hit] : state.hits,
@@ -177,7 +174,7 @@ export function MovieGrid() {
       setNote(`${hit.title} (${hit.year}) nie pasuje do tej kratki.`);
       setShake((value) => value + 1);
     }
-    if (next.attempts >= GRID_ATTEMPTS || next.hits.length >= CELLS) {
+    if (next.attempts >= cellsCount || next.hits.length >= cellsCount) {
       setSelected(null);
       await finish(next);
     } else update(next);
@@ -185,7 +182,7 @@ export function MovieGrid() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(gridShare(number, filled.map(Boolean), state.attempts));
+      await navigator.clipboard.writeText(gridShare(number, filled.map(Boolean), state.attempts, size));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -196,8 +193,8 @@ export function MovieGrid() {
     selected === null || !board
       ? null
       : {
-          row: categoryParts(board.rows[Math.floor(selected / GRID_SIZE)]).text,
-          col: categoryParts(board.cols[selected % GRID_SIZE]).text,
+          row: categoryParts(board.rows[Math.floor(selected / size)]).text,
+          col: categoryParts(board.cols[selected % size]).text,
         };
 
   return (
@@ -208,15 +205,16 @@ export function MovieGrid() {
         <p className="movie-grid-meta">
           <span className="tabular">Plansza #{number}</span>
           <span className="tabular">
-            Trafione: {state.hits.length}/{CELLS}
+            Trafione: {state.hits.length}/{cellsCount}
           </span>
-          <span className="tabular">Zostało prób: {Math.max(0, GRID_ATTEMPTS - state.attempts)}</span>
+          <span className="tabular">Zostało prób: {Math.max(0, attemptsLimit - state.attempts)}</span>
         </p>
       </header>
 
       {board ? (
         <div
           className="movie-grid-board"
+          style={{ "--grid-size": size } as React.CSSProperties}
           role="grid"
           aria-label="Plansza: w każdą kratkę wpisz film pasujący do wiersza i kolumny"
         >
@@ -230,7 +228,7 @@ export function MovieGrid() {
             <div key={`r-${row.kind}-${row.value}`} role="row" className="grid-row">
               <Header category={row} axis="row" />
               {board.cols.map((col, colIndex) => {
-                const cell = rowIndex * GRID_SIZE + colIndex;
+                const cell = rowIndex * size + colIndex;
                 const hit = filled[cell];
                 const summary = state.summary?.find((item) => item.cell === cell);
                 const percent = share(summary);
@@ -295,7 +293,7 @@ export function MovieGrid() {
       {over && (
         <section className="movie-grid-end" aria-live="polite">
           <h2 className="font-display">
-            {state.hits.length === CELLS ? "Cała siatka!" : `Trafione ${state.hits.length} z ${CELLS}`}
+            {state.hits.length === cellsCount ? "Cała siatka!" : `Trafione ${state.hits.length} z ${cellsCount}`}
           </h2>
           <p>Procent przy filmie mówi, ilu graczy wybrało to samo. Im mniej, tym rzadszy wybór.</p>
           <div className="movie-grid-actions">

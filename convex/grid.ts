@@ -3,10 +3,8 @@ import { mutation, query } from "./_generated/server";
 import { assertSecret } from "./admin";
 import { categoryValidator } from "./schema";
 
-const CELLS = 9;
-
-function checkCell(cell: number) {
-  if (!Number.isInteger(cell) || cell < 0 || cell >= CELLS) throw new ConvexError("Nie ma takiej kratki.");
+function checkCell(cell: number, cells: number) {
+  if (!Number.isInteger(cell) || cell < 0 || cell >= cells) throw new ConvexError("Nie ma takiej kratki.");
 }
 
 export const getBoard = query({
@@ -68,7 +66,9 @@ export const saveBoard = mutation({
   },
   handler: async (ctx, { secret, date, rows, cols, replace }) => {
     assertSecret(secret);
-    if (rows.length !== 3 || cols.length !== 3) throw new ConvexError("Plansza musi mieć 3 wiersze i 3 kolumny.");
+    if (rows.length !== cols.length || ![2, 3].includes(rows.length)) {
+      throw new ConvexError("Plansza musi mieć 2 albo 3 wiersze i tyle samo kolumn.");
+    }
     const existing = await ctx.db
       .query("gridDays")
       .withIndex("by_date", (q) => q.eq("date", date))
@@ -108,18 +108,19 @@ export const recordAttempt = mutation({
   },
   handler: async (ctx, { secret, date, session, cell, titleId, tmdbId, correct, title, year, poster }) => {
     assertSecret(secret);
-    checkCell(cell);
     const board = await ctx.db
       .query("gridDays")
       .withIndex("by_date", (q) => q.eq("date", date))
       .unique();
     if (!board) throw new ConvexError("Nie ma takiej planszy.");
+    const cells = board.rows.length * board.cols.length;
+    checkCell(cell, cells);
     const progress = await ctx.db
       .query("gridProgress")
       .withIndex("by_date_session", (q) => q.eq("date", date).eq("session", session))
       .unique();
     const attempts = progress?.attempts ?? [];
-    if (attempts.length >= 9) throw new ConvexError("Wykorzystano już wszystkie próby.");
+    if (attempts.length >= cells) throw new ConvexError("Wykorzystano już wszystkie próby.");
     if (attempts.some((attempt) => attempt.titleId === titleId || attempt.tmdbId === tmdbId)) {
       throw new ConvexError("Tego filmu użyto już w tej grze.");
     }

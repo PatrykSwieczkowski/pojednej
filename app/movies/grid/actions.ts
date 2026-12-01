@@ -5,15 +5,7 @@ import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
 import { loadTitleFacts } from "@/lib/detectivePool";
-import {
-  GRID_SIZE,
-  cellAnswers,
-  fits,
-  type Board,
-  type Category,
-  type GridCellSummary,
-  type GridHit,
-} from "@/lib/grid";
+import { cellAnswers, fits, type Board, type Category, type GridCellSummary, type GridHit } from "@/lib/grid";
 import { ensureBoard } from "@/lib/gridBoard";
 import { loadGridPool } from "@/lib/gridPool";
 import { loadOscarWinners } from "@/lib/oscars";
@@ -60,8 +52,9 @@ function playable(date: string) {
 }
 
 function cellOf(board: Board, cell: number) {
-  if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_SIZE * GRID_SIZE) return null;
-  return { row: board.rows[Math.floor(cell / GRID_SIZE)], col: board.cols[cell % GRID_SIZE] };
+  const size = board.rows.length;
+  if (size !== board.cols.length || !Number.isInteger(cell) || cell < 0 || cell >= size * size) return null;
+  return { row: board.rows[Math.floor(cell / size)], col: board.cols[cell % size] };
 }
 
 export async function openGrid(date: string): Promise<GridResult<GridBoard>> {
@@ -82,11 +75,12 @@ export async function guessCell(date: string, cell: number, titleId: string): Pr
     const board = await ensureBoard(date, false);
     const target = board && cellOf(board, cell);
     if (!target) return { ok: false, error: "Nie ma takiej kratki." };
+    const cells = board.rows.length * board.cols.length;
     const { client, secret } = connect();
     const session = await playerSessionId();
     const progress = await client.query(api.grid.getProgress, { secret, date, session });
     const attempts = progress?.attempts ?? [];
-    if (attempts.length >= GRID_SIZE * GRID_SIZE) return { ok: false, error: "Wykorzystano już wszystkie próby." };
+    if (attempts.length >= cells) return { ok: false, error: "Wykorzystano już wszystkie próby." };
     if (attempts.some((attempt) => attempt.titleId === titleId)) {
       return { ok: false, error: "Tego filmu użyto już w tej grze." };
     }
@@ -123,15 +117,17 @@ export async function gridSummary(date: string): Promise<GridResult<GridCellSumm
     if (!playable(date)) return { ok: false, error: CLOSED };
     const board = await ensureBoard(date, false);
     if (!board) return { ok: false, error: CLOSED };
+    const cellsCount = board.rows.length * board.cols.length;
     const { client, secret } = connect();
     const session = await playerSessionId();
     const progress = await client.query(api.grid.getProgress, { secret, date, session });
     const attempts = progress?.attempts ?? [];
-    const finished = attempts.length >= 9 || attempts.filter((attempt) => attempt.correct).length >= 9;
+    const finished =
+      attempts.length >= cellsCount || attempts.filter((attempt) => attempt.correct).length >= cellsCount;
     if (!finished) return { ok: false, error: "Najpierw dokończ grę." };
     const stats = await client.query(api.grid.cellStats, { secret, date });
     const pool = await loadGridPool();
-    const cells = Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, cell) => {
+    const cells = Array.from({ length: cellsCount }, (_, cell) => {
       const { row, col } = cellOf(board, cell)!;
       const here = stats.filter((item) => item.cell === cell);
       const total = here.reduce((sum, item) => sum + item.count, 0);
