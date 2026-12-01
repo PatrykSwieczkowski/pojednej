@@ -11,7 +11,7 @@ import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
 import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
 import type { Mode, TitleMode } from "@/lib/search";
-import { loadGame, loadStats, playedState, type PlayedState } from "@/lib/storage";
+import { loadGame, loadStats, casePlayed, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
 import { RightIcon, WrongIcon } from "./icons";
 
@@ -155,6 +155,15 @@ const MINI_GAMES: Mini[] = [
     focus: "62% 30%",
   },
   {
+    key: "detective",
+    mode: "detective",
+    title: "Detektyw",
+    text: "Zgadnij film po poszlakach z kolejnych prób",
+    href: "/movies/detective",
+    art: "/cinema/office.png",
+    focus: "60% 35%",
+  },
+  {
     key: "duel",
     mode: "duel",
     title: "Wyżej czy niżej",
@@ -169,8 +178,9 @@ type MiniState = "ready" | "soon" | "loading";
 
 function MiniCard({ game, date, available }: { game: Mini; date?: string; available?: Mode[] }) {
   const daily = game.key === "cast" || game.key === "plot";
-  const state = daily && date ? playedState(game.key as Mode, date) : null;
-  const cta = daily ? action(state) : "Graj";
+  const detective = game.key === "detective";
+  const state = daily && date ? playedState(game.key as Mode, date) : detective && date ? casePlayed(date) : null;
+  const cta = daily || detective ? action(state) : "Graj";
   const status: MiniState =
     !daily || state
       ? "ready"
@@ -195,7 +205,7 @@ function MiniCard({ game, date, available }: { game: Mini; date?: string; availa
       <div className="dash-mini-body">
         <h3 className="dash-mini-title font-display">{game.title}</h3>
         <p className="dash-mini-text">{game.text}</p>
-        {daily && state && (
+        {(daily || detective) && state && (
           <p className="dash-mini-status">
             <Status state={state} />
           </p>

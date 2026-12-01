@@ -3,6 +3,18 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const factsValidator = v.object({
+  id: v.number(),
+  title: v.string(),
+  year: v.union(v.number(), v.null()),
+  poster: v.union(v.string(), v.null()),
+  genres: v.array(v.string()),
+  countries: v.array(v.string()),
+  directors: v.array(v.string()),
+  cast: v.array(v.object({ id: v.number(), name: v.string() })),
+  revenue: v.union(v.number(), v.null()),
+});
+
 export const sourceValidator = v.object({ label: v.string(), url: v.string() });
 
 export const duelKind = v.union(v.literal("live"), v.literal("animated"));
@@ -64,6 +76,12 @@ export default defineSchema({
     named: v.boolean(),
     kind: v.optional(duelKind),
   }),
+
+  detectiveDays: defineTable({
+    date: v.string(),
+    titleId: v.id("titles"),
+    facts: factsValidator,
+  }).index("by_date", ["date"]),
 
   duelScores: defineTable({
     name: v.string(),
