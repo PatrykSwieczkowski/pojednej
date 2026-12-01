@@ -18,6 +18,11 @@ vi.mock("@/app/movies/detective/actions", () => ({
   guessMovie: async () => ({ ok: false, error: "brak" }),
   revealCase: async () => ({ ok: false, error: "brak" }),
 }));
+vi.mock("@/app/movies/grid/actions", () => ({
+  openGrid: async () => ({ ok: false, error: "brak" }),
+  guessCell: async () => ({ ok: false, error: "brak" }),
+  gridSummary: async () => ({ ok: false, error: "brak" }),
+}));
 vi.mock("@/convex/_generated/api", () => ({
   api: { game: { available: "game:available" }, duel: { leaderboard: "duel:leaderboard" } },
 }));
@@ -87,6 +92,7 @@ describe("modals", () => {
       ["plot", /po fabule/, `${lineCount("plot")} wskazówek o fabule`, /Imiona i nazwy są zakryte/],
       ["music", /po tekście/, "6 linijek tekstu, od najtrudniejszej", /wykonawcę/],
       ["duel", /Gra bez limitu/, "Dwa plakaty do wyboru", /osobne rankingi/],
+      ["grid", /siatka 3 na 3/, "Kratka łączy wiersz i kolumnę", /9 prób na całą planszę/],
       ["detective", /po poszlakach/, "Sześć poszlak: rok, gatunek, kraj, reżyseria, obsada, zarobki", /Masz 8 prób/],
     ] as const;
     for (const [mode, lead, picture, detail] of cases) {
@@ -167,6 +173,16 @@ describe("app shell", () => {
     const { container } = render(<DuelPage />);
     expect(container.firstElementChild).toHaveClass("duel-page");
     expect(screen.getByRole("heading", { name: "Wyżej czy niżej" })).toBeInTheDocument();
+  });
+
+  it("renders the movie grid in its own page with its own help", async () => {
+    const { GridPage } = await import("./AppShell");
+    render(<GridPage />);
+    expect(screen.getByRole("heading", { name: "Filmowa siatka" })).toBeInTheDocument();
+    expect(screen.getByText(/siatka 3 na 3/)).toBeInTheDocument();
+    const { default: Route, metadata } = await import("@/app/movies/grid/page");
+    expect(metadata.alternates?.canonical).toBe("/movies/grid");
+    expect(Route().type).toBe(GridPage);
   });
 
   it("renders the detective case in its own page with its own help", async () => {

@@ -11,7 +11,7 @@ import { FEATURES } from "@/lib/features";
 import { useNow } from "@/lib/hooks";
 import { MODES, RELEASED_MODES, isReleased } from "@/lib/modes";
 import type { Mode, TitleMode } from "@/lib/search";
-import { loadGame, loadStats, casePlayed, playedState, type PlayedState } from "@/lib/storage";
+import { loadGame, loadStats, casePlayed, gridPlayed, playedState, type PlayedState } from "@/lib/storage";
 import { SCENES } from "./game/CinemaHall";
 import { RightIcon, WrongIcon } from "./icons";
 
@@ -25,11 +25,24 @@ function days(count: number) {
   return count === 1 ? "1 dzień" : `${count} dni`;
 }
 
-function Status({ state }: { state: PlayedState }) {
+function Status({
+  state,
+  total = 6,
+  kind = "daily",
+}: {
+  state: PlayedState;
+  total?: number;
+  kind?: "daily" | "detective" | "grid";
+}) {
   if (state?.status === "won")
     return (
       <span className="flex items-center gap-1.5 font-bold text-[#7fe0a2]">
-        <RightIcon size={18} /> Trafione w {state.attempts}. próbie
+        <RightIcon size={18} />
+        {kind === "grid"
+          ? `Wypełniono planszę w ${state.attempts} próbach`
+          : kind === "detective"
+            ? `Sprawa rozwiązana po ${state.attempts} akcjach`
+            : `Trafione w ${state.attempts}. próbie`}
       </span>
     );
   if (state?.status === "lost")
@@ -38,7 +51,12 @@ function Status({ state }: { state: PlayedState }) {
         <WrongIcon size={18} /> Tym razem się nie udało
       </span>
     );
-  if (state?.status === "playing") return <span>W trakcie, wykorzystane próby: {state.attempts} z 6</span>;
+  if (state?.status === "playing")
+    return (
+      <span>
+        W trakcie, wykorzystane próby: {state.attempts} z {total}
+      </span>
+    );
   return <span>Dzisiejsza zagadka czeka</span>;
 }
 
@@ -164,6 +182,15 @@ const MINI_GAMES: Mini[] = [
     focus: "60% 35%",
   },
   {
+    key: "grid",
+    mode: "grid",
+    title: "Siatka",
+    text: "Dziewięć kratek, dziewięć pasujących filmów",
+    href: "/movies/grid",
+    art: "/cinema/casting.png",
+    focus: "60% 30%",
+  },
+  {
     key: "duel",
     mode: "duel",
     title: "Wyżej czy niżej",
@@ -179,8 +206,16 @@ type MiniState = "ready" | "soon" | "loading";
 function MiniCard({ game, date, available }: { game: Mini; date?: string; available?: Mode[] }) {
   const daily = game.key === "cast" || game.key === "plot";
   const detective = game.key === "detective";
-  const state = daily && date ? playedState(game.key as Mode, date) : detective && date ? casePlayed(date) : null;
-  const cta = daily || detective ? action(state) : "Graj";
+  const grid = game.key === "grid";
+  const state =
+    daily && date
+      ? playedState(game.key as Mode, date)
+      : detective && date
+        ? casePlayed(date)
+        : grid && date
+          ? gridPlayed(date)
+          : null;
+  const cta = daily || detective || grid ? action(state) : "Graj";
   const status: MiniState =
     !daily || state
       ? "ready"
@@ -205,9 +240,13 @@ function MiniCard({ game, date, available }: { game: Mini; date?: string; availa
       <div className="dash-mini-body">
         <h3 className="dash-mini-title font-display">{game.title}</h3>
         <p className="dash-mini-text">{game.text}</p>
-        {(daily || detective) && state && (
+        {(daily || detective || grid) && state && (
           <p className="dash-mini-status">
-            <Status state={state} />
+            <Status
+              state={state}
+              total={detective ? 8 : grid ? 9 : 6}
+              kind={detective ? "detective" : grid ? "grid" : "daily"}
+            />
           </p>
         )}
       </div>

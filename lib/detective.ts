@@ -11,8 +11,12 @@ export type MovieFacts = {
   genres: string[];
   countries: string[];
   directors: string[];
-  cast: { id: number; name: string }[];
+  animated?: boolean;
+  cast: { id: number; name: string; photo?: string | null }[];
+  studios?: { id: number; name: string; logo?: string | null }[];
   revenue: number | null;
+  directorPhotos?: (string | null)[];
+  oscar?: boolean;
 };
 
 export type Mark = "match" | "close" | "partial" | "none" | "unknown";
@@ -22,8 +26,9 @@ export type Feedback = {
   year: { value: number | null; mark: Mark; direction: Direction };
   genres: { value: string[]; shared: string[]; mark: Mark };
   countries: { value: string[]; shared: string[]; mark: Mark };
-  directors: { value: string[]; shared: string[]; mark: Mark };
+  studios: { value: string[]; shared: string[]; mark: Mark };
   cast: { shared: string[]; mark: Mark };
+  media: { value: "animated" | "liveAction" | null; mark: Mark };
   revenue: { value: number | null; mark: Mark; direction: Direction };
 };
 
@@ -38,7 +43,7 @@ export type DetectiveGuess = {
 
 export type DetectiveAnswer = { title: string; year: number | null; poster: string | null; facts: MovieFacts };
 
-export const CLUE_KEYS = ["year", "genres", "countries", "directors", "cast", "revenue"] as const;
+export const CLUE_KEYS = ["year", "genres", "studios", "cast", "countries", "media", "revenue"] as const;
 
 function overlap(guess: string[], answer: string[]) {
   const wanted = new Set(answer.map((item) => item.toLowerCase()));
@@ -77,12 +82,34 @@ function compareRevenue(guess: number | null, answer: number | null): Feedback["
 export function compareMovies(guess: MovieFacts, answer: MovieFacts): Feedback {
   const actors = new Set(answer.cast.map((person) => person.id));
   const shared = guess.cast.filter((person) => actors.has(person.id)).map((person) => person.name);
+  const answerStudios = new Set((answer.studios ?? []).map((studio) => studio.id));
+  const studioNames = (guess.studios ?? []).map((studio) => studio.name);
+  const sharedStudios = (guess.studios ?? [])
+    .filter((studio) => answerStudios.has(studio.id))
+    .map((studio) => studio.name);
+  const studioMark: Mark =
+    !studioNames.length || !answerStudios.size
+      ? "unknown"
+      : sharedStudios.length === studioNames.length && sharedStudios.length === answerStudios.size
+        ? "match"
+        : sharedStudios.length
+          ? "partial"
+          : "none";
   return {
     year: compareYear(guess.year, answer.year),
     genres: overlap(guess.genres, answer.genres),
     countries: overlap(guess.countries, answer.countries),
-    directors: overlap(guess.directors, answer.directors),
+    studios: { value: studioNames, shared: sharedStudios, mark: studioMark },
     cast: { shared, mark: !guess.cast.length || !answer.cast.length ? "unknown" : shared.length ? "partial" : "none" },
+    media: {
+      value: guess.animated === undefined ? null : guess.animated ? "animated" : "liveAction",
+      mark:
+        guess.animated === undefined || answer.animated === undefined
+          ? "unknown"
+          : guess.animated === answer.animated
+            ? "match"
+            : "none",
+    },
     revenue: compareRevenue(guess.revenue, answer.revenue),
   };
 }
@@ -92,8 +119,16 @@ export function solvedFeedback(answer: MovieFacts): Feedback {
     year: { value: answer.year, mark: "match", direction: null },
     genres: { value: answer.genres, shared: answer.genres, mark: "match" },
     countries: { value: answer.countries, shared: answer.countries, mark: "match" },
-    directors: { value: answer.directors, shared: answer.directors, mark: "match" },
+    studios: {
+      value: (answer.studios ?? []).map((studio) => studio.name),
+      shared: (answer.studios ?? []).map((studio) => studio.name),
+      mark: answer.studios?.length ? "match" : "unknown",
+    },
     cast: { shared: answer.cast.slice(0, 3).map((person) => person.name), mark: "match" },
+    media: {
+      value: answer.animated === undefined ? null : answer.animated ? "animated" : "liveAction",
+      mark: answer.animated === undefined ? "unknown" : "match",
+    },
     revenue: { value: answer.revenue, mark: "match", direction: null },
   };
 }
@@ -137,12 +172,13 @@ export const CLUE_LABEL: Record<ClueKey, string> = {
   year: "Rok",
   genres: "Gatunek",
   countries: "Kraj",
-  directors: "Reżyseria",
+  studios: "Studio",
   cast: "Obsada",
+  media: "Typ filmu",
   revenue: "Zarobki",
 };
 
-const HINT_ORDER: ClueKey[] = ["year", "genres", "directors", "cast", "countries", "revenue"];
+const HINT_ORDER: ClueKey[] = ["year", "genres", "studios", "cast", "countries", "media", "revenue"];
 
 export function hintValue(key: ClueKey, answer: MovieFacts) {
   switch (key) {
@@ -152,10 +188,12 @@ export function hintValue(key: ClueKey, answer: MovieFacts) {
       return answer.genres.length ? answer.genres.join(", ") : null;
     case "countries":
       return answer.countries.length ? answer.countries.join(", ") : null;
-    case "directors":
-      return answer.directors.length ? answer.directors.join(", ") : null;
+    case "studios":
+      return answer.studios?.length ? answer.studios.map((studio) => studio.name).join(", ") : null;
     case "cast":
       return answer.cast[0]?.name ?? null;
+    case "media":
+      return answer.animated === undefined ? null : answer.animated ? "Animowany" : "Aktorski";
     case "revenue":
       return answer.revenue ? money(answer.revenue) : null;
   }
@@ -178,7 +216,9 @@ export function knownClues(guesses: DetectiveGuess[], hints: DetectiveHint[]) {
     if (feedback.year.mark === "match" && feedback.year.value) known.set("year", String(feedback.year.value));
     if (feedback.genres.mark === "match") known.set("genres", feedback.genres.value.join(", "));
     if (feedback.countries.mark === "match") known.set("countries", feedback.countries.value.join(", "));
-    if (feedback.directors.mark === "match") known.set("directors", feedback.directors.value.join(", "));
+    if (feedback.studios.mark === "match") known.set("studios", feedback.studios.value.join(", "));
+    if (feedback.media.mark === "match" && feedback.media.value)
+      known.set("media", feedback.media.value === "animated" ? "Animowany" : "Aktorski");
     if (feedback.revenue.mark === "match" && feedback.revenue.value)
       known.set("revenue", money(feedback.revenue.value));
   }

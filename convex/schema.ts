@@ -3,6 +3,24 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const categoryValidator = v.object({
+  kind: v.union(
+    v.literal("actor"),
+    v.literal("director"),
+    v.literal("animated"),
+    v.literal("liveAction"),
+    v.literal("studio"),
+    v.literal("decade"),
+    v.literal("genre"),
+    v.literal("country"),
+    v.literal("money"),
+    v.literal("oscar"),
+  ),
+  value: v.string(),
+  label: v.string(),
+  image: v.optional(v.union(v.string(), v.null())),
+});
+
 export const factsValidator = v.object({
   id: v.number(),
   title: v.string(),
@@ -11,8 +29,36 @@ export const factsValidator = v.object({
   genres: v.array(v.string()),
   countries: v.array(v.string()),
   directors: v.array(v.string()),
-  cast: v.array(v.object({ id: v.number(), name: v.string() })),
+  animated: v.optional(v.boolean()),
+  cast: v.array(v.object({ id: v.number(), name: v.string(), photo: v.optional(v.union(v.string(), v.null())) })),
+  studios: v.optional(
+    v.array(v.object({ id: v.number(), name: v.string(), logo: v.optional(v.union(v.string(), v.null())) })),
+  ),
   revenue: v.union(v.number(), v.null()),
+  directorPhotos: v.optional(v.array(v.union(v.string(), v.null()))),
+  oscar: v.optional(v.boolean()),
+});
+
+const detectiveClueValidator = v.union(
+  v.literal("year"),
+  v.literal("genres"),
+  v.literal("countries"),
+  v.literal("studios"),
+  v.literal("cast"),
+  v.literal("media"),
+  v.literal("revenue"),
+);
+
+const detectiveGuessValidator = v.object({ titleId: v.string(), tmdbId: v.number() });
+
+const gridAttemptValidator = v.object({
+  cell: v.number(),
+  titleId: v.string(),
+  tmdbId: v.number(),
+  correct: v.boolean(),
+  title: v.string(),
+  year: v.number(),
+  poster: v.union(v.string(), v.null()),
 });
 
 export const sourceValidator = v.object({ label: v.string(), url: v.string() });
@@ -77,11 +123,41 @@ export default defineSchema({
     kind: v.optional(duelKind),
   }),
 
+  gridDays: defineTable({
+    date: v.string(),
+    rows: v.array(categoryValidator),
+    cols: v.array(categoryValidator),
+  }).index("by_date", ["date"]),
+
+  gridPicks: defineTable({
+    date: v.string(),
+    cell: v.number(),
+    tmdbId: v.number(),
+    count: v.number(),
+  }).index("by_date_cell", ["date", "cell", "tmdbId"]),
+
+  gridProgress: defineTable({
+    date: v.string(),
+    session: v.string(),
+    attempts: v.array(gridAttemptValidator),
+  })
+    .index("by_date", ["date"])
+    .index("by_date_session", ["date", "session"]),
+
   detectiveDays: defineTable({
     date: v.string(),
     titleId: v.id("titles"),
     facts: factsValidator,
   }).index("by_date", ["date"]),
+
+  detectiveProgress: defineTable({
+    date: v.string(),
+    session: v.string(),
+    guesses: v.array(detectiveGuessValidator),
+    hints: v.array(detectiveClueValidator),
+    known: v.array(detectiveClueValidator),
+    solved: v.boolean(),
+  }).index("by_date_session", ["date", "session"]),
 
   duelScores: defineTable({
     name: v.string(),

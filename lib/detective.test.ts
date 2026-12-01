@@ -21,6 +21,8 @@ const movie = (overrides: Partial<MovieFacts> = {}): MovieFacts => ({
   genres: ["akcja", "sci-fi"],
   countries: ["Stany Zjednoczone"],
   directors: ["Lana Wachowski", "Lilly Wachowski"],
+  animated: false,
+  studios: [{ id: 1, name: "Warner Bros." }],
   cast: [
     { id: 10, name: "Keanu Reeves" },
     { id: 11, name: "Laurence Fishburne" },
@@ -39,6 +41,7 @@ describe("compareMovies", () => {
         genres: ["akcja", "thriller"],
         countries: ["stany zjednoczone"],
         directors: ["Chad Stahelski"],
+        studios: [{ id: 2, name: "Universal Pictures" }],
         cast: [{ id: 10, name: "Keanu Reeves" }],
         revenue: 300_000_000,
       }),
@@ -47,7 +50,8 @@ describe("compareMovies", () => {
     expect(feedback.year).toEqual({ value: 2003, mark: "close", direction: "down" });
     expect(feedback.genres).toEqual({ value: ["akcja", "thriller"], shared: ["akcja"], mark: "partial" });
     expect(feedback.countries.mark).toBe("match");
-    expect(feedback.directors).toMatchObject({ shared: [], mark: "none" });
+    expect(feedback.studios).toMatchObject({ shared: [], mark: "none" });
+    expect(feedback.media).toMatchObject({ value: "liveAction", mark: "match" });
     expect(feedback.cast).toEqual({ shared: ["Keanu Reeves"], mark: "partial" });
     expect(feedback.revenue).toEqual({ value: 300_000_000, mark: "close", direction: "up" });
   });
@@ -100,7 +104,7 @@ describe("detective helpers", () => {
     });
     const miss = row(compareMovies(movie({ year: 2003, revenue: null, cast: [] }), movie()));
     expect(detectiveShare(31, [miss, row()], true)).toBe(
-      "pojednej.com 🕵️ Detektyw #31 2/8\n🟨🟩🟩🟩⬜⬜\n🟩🟩🟩🟩🟩🟩",
+      "pojednej.com 🕵️ Detektyw #31 2/8\n🟨🟩🟩⬜🟩🟩⬜\n🟩🟩🟩🟩🟩🟩🟩",
     );
     expect(detectiveShare(31, [miss], false).split("\n")[0]).toBe(
       `pojednej.com 🕵️ Detektyw #31 X/${DETECTIVE_ATTEMPTS}`,
@@ -123,23 +127,33 @@ describe("detective hints", () => {
     const answer = movie();
     expect(pickHint(answer, [])).toEqual({ key: "year", value: "1999" });
     expect(pickHint(answer, ["year"])).toEqual({ key: "genres", value: "akcja, sci-fi" });
-    expect(pickHint(answer, ["year", "genres"])).toEqual({
-      key: "directors",
-      value: "Lana Wachowski, Lilly Wachowski",
-    });
-    expect(pickHint(answer, ["year", "genres", "directors"])).toEqual({ key: "cast", value: "Keanu Reeves" });
-    expect(pickHint(answer, ["year", "genres", "directors", "cast"])).toEqual({
+    expect(pickHint(answer, ["year", "genres"])).toEqual({ key: "studios", value: "Warner Bros." });
+    expect(pickHint(answer, ["year", "genres", "studios"])).toEqual({ key: "cast", value: "Keanu Reeves" });
+    expect(pickHint(answer, ["year", "genres", "studios", "cast"])).toEqual({
       key: "countries",
       value: "Stany Zjednoczone",
     });
-    expect(pickHint(answer, ["year", "genres", "directors", "cast", "countries"])).toEqual({
+    expect(pickHint(answer, ["year", "genres", "studios", "cast", "countries"])).toEqual({
+      key: "media",
+      value: "Aktorski",
+    });
+    expect(pickHint(answer, ["year", "genres", "studios", "cast", "countries", "media"])).toEqual({
       key: "revenue",
       value: "460 mln $",
     });
-    expect(pickHint(answer, ["year", "genres", "directors", "cast", "countries", "revenue"])).toBeNull();
-    const bare = movie({ year: null, genres: [], countries: [], directors: [], cast: [], revenue: null });
+    expect(pickHint(answer, ["year", "genres", "studios", "cast", "countries", "media", "revenue"])).toBeNull();
+    const bare = movie({
+      year: null,
+      genres: [],
+      countries: [],
+      directors: [],
+      studios: [],
+      animated: undefined,
+      cast: [],
+      revenue: null,
+    });
     expect(pickHint(bare, [])).toBeNull();
-    for (const key of ["year", "genres", "countries", "directors", "cast", "revenue"] as const) {
+    for (const key of ["year", "genres", "countries", "studios", "cast", "media", "revenue"] as const) {
       expect(hintValue(key, bare)).toBeNull();
     }
   });
@@ -160,14 +174,23 @@ describe("detective hints", () => {
       year: "1999",
       genres: "akcja, sci-fi",
       countries: "Stany Zjednoczone",
-      directors: "Lana Wachowski, Lilly Wachowski",
+      studios: "Warner Bros.",
+      media: "Aktorski",
       revenue: "460 mln $",
     });
     const miss = {
       ...solvedRow,
       correct: false,
       feedback: compareMovies(
-        movie({ year: 1980, genres: ["dramat"], countries: ["Polska"], directors: ["X"], revenue: null }),
+        movie({
+          year: 1980,
+          genres: ["dramat"],
+          countries: ["Polska"],
+          directors: ["X"],
+          studios: [],
+          animated: true,
+          revenue: null,
+        }),
         answer,
       ),
     };

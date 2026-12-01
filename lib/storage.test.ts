@@ -4,6 +4,9 @@ import { emptyStats } from "./game";
 import {
   applySettings,
   casePlayed,
+  gridPlayed,
+  loadGrid,
+  saveGrid,
   loadCase,
   loadCaseStats,
   recordCase,
@@ -155,5 +158,20 @@ describe("detective storage", () => {
     expect(recordCase("2026-12-02", true, "2026-12-01")).toMatchObject({ streak: 1, best: 2 });
     expect(recordCase("2026-12-03", false, "2026-12-02")).toMatchObject({ played: 4, won: 3, streak: 0, best: 2 });
     expect(loadCaseStats()).toMatchObject({ last: "2026-12-03" });
+  });
+});
+
+describe("grid storage", () => {
+  const hit = (cell: number) => ({ cell, correct: true, tmdbId: cell, title: "Film", year: 2000, poster: null });
+
+  it("keeps the board progress and tells the dashboard how it went", () => {
+    expect(gridPlayed("2026-12-01")).toBeNull();
+    expect(loadGrid("2026-12-01")).toEqual({ hits: [], attempts: 0, used: [], summary: null });
+    saveGrid("2026-12-01", { hits: [hit(0)], attempts: 3, used: ["t1"], summary: null });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "playing", attempts: 1 });
+    saveGrid("2026-12-01", { hits: [hit(0)], attempts: 9, used: ["t1"], summary: null });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "won", attempts: 1 });
+    saveGrid("2026-12-01", { hits: [], attempts: 9, used: [], summary: null });
+    expect(gridPlayed("2026-12-01")).toEqual({ status: "lost", attempts: 0 });
   });
 });

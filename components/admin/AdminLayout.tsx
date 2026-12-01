@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Clapperboard,
   Gamepad2,
+  Grid3x3,
   LayoutDashboard,
   Library,
   LogOut,
@@ -53,6 +54,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
       { title: "Fabuła", href: "/admin/puzzles/plot", icon: ScrollText },
       { title: "Gry", href: "/admin/puzzles/games", icon: Gamepad2 },
       { title: "Muzyka", href: "/admin/puzzles/music", icon: Music },
+      { title: "Siatka", href: "/admin/grid", icon: Grid3x3 },
     ],
   },
   {

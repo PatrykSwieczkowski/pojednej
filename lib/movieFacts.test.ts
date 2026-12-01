@@ -9,19 +9,21 @@ describe("movie facts", () => {
       release_date: "1999-03-31",
       poster_path: "/poster.jpg",
       revenue: 463_517_383,
-      genres: [{ name: "Akcja" }, { name: " " }],
+      genres: [{ id: 28, name: "Akcja" }, { name: " " }],
+      production_companies: [{ id: 174, name: "Warner Bros.", logo_path: "/studio.png" }],
       production_countries: [{ iso_3166_1: "US" }, { iso_3166_1: "US" }, { name: "Atlantyda" }, {}],
       credits: {
         cast: [
           { id: 2, name: "Laurence Fishburne", order: 1 },
-          { id: 1, name: "Keanu Reeves", order: 0 },
+          { id: 1, name: "Keanu Reeves", order: 0, profile_path: "/keanu.jpg" },
           { name: "Bez numeru" },
           { id: 3, name: " " },
           ...Array.from({ length: 12 }, (_, index) => ({ id: 100 + index, name: `Aktor ${index}` })),
         ],
         crew: [
           { job: "Director", name: "Lana Wachowski" },
-          { job: "Director", name: "Lana Wachowski" },
+          { job: "Director", name: "Lana Wachowski", profile_path: "/lana.jpg" },
+          { job: "Director", name: "Lilly Wachowski", profile_path: "javascript:alert(1)" },
           { job: "Producer", name: "Joel Silver" },
         ],
       },
@@ -32,10 +34,15 @@ describe("movie facts", () => {
       year: 1999,
       poster: "https://image.tmdb.org/t/p/w500/poster.jpg",
       genres: ["akcja"],
+      animated: false,
       countries: ["Stany Zjednoczone", "Atlantyda"],
-      directors: ["Lana Wachowski"],
+      studios: [{ id: 174, name: "Warner Bros.", logo: "https://image.tmdb.org/t/p/w300/studio.png" }],
+      directors: ["Lana Wachowski", "Lilly Wachowski"],
+      directorPhotos: ["https://image.tmdb.org/t/p/w185/lana.jpg", null],
       revenue: 463_517_383,
     });
+    expect(facts.cast[0].photo).toBe("https://image.tmdb.org/t/p/w185/keanu.jpg");
+    expect(facts.cast[1].photo).toBeNull();
     expect(facts.cast.slice(0, 2).map((person) => person.name)).toEqual(["Keanu Reeves", "Laurence Fishburne"]);
     expect(facts.cast).toHaveLength(10);
   });
@@ -48,7 +55,9 @@ describe("movie facts", () => {
       poster: null,
       genres: [],
       countries: [],
+      studios: [],
       directors: [],
+      directorPhotos: [],
       cast: [],
       revenue: null,
     });

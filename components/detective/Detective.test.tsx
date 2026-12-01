@@ -55,7 +55,7 @@ async function guess(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 beforeEach(() => {
-  actions.openCase.mockResolvedValue({ ok: true, data: { number: 31 } });
+  actions.openCase.mockResolvedValue({ ok: true, data: { number: 31, guesses: [], hints: [] } });
   actions.revealCase.mockResolvedValue({
     ok: true,
     data: { title: "Matrix", year: 1999, poster: answer.poster, facts: answer },
@@ -91,7 +91,7 @@ describe("Detective", () => {
 
     await guess(user, "Matrix");
     expect(await screen.findByText("Sprawa rozwiązana w 2. próbie")).toBeInTheDocument();
-    expect(actions.revealCase).toHaveBeenCalledWith("2026-12-01", ["t1", "t2"], 0);
+    expect(actions.revealCase).toHaveBeenCalledWith("2026-12-01");
     expect(screen.getByRole("heading", { name: /^Matrix/ })).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(loadCaseStats()).toMatchObject({ played: 1, won: 1, streak: 1, last: "2026-12-01" });
@@ -119,6 +119,7 @@ describe("Detective", () => {
 
     const lost = Array.from({ length: 8 }, (_, index) => ({ ...wrong, titleId: `x${index}` }));
     saveCase("2026-12-01", { guesses: lost, hints: [], answer: null, recorded: false });
+    actions.openCase.mockResolvedValueOnce({ ok: true, data: { number: 31, guesses: lost, hints: [] } });
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
     render(<Detective />);
     expect(await screen.findByText("Sprawca się wymknął")).toBeInTheDocument();
@@ -152,12 +153,12 @@ describe("Detective", () => {
     await user.click(screen.getByRole("button", { name: /Podpowiedź/ }));
     expect(await screen.findByText("1999")).toBeInTheDocument();
     expect(screen.getByText("1999").closest("li")).toHaveClass("is-known");
-    expect(actions.hintCase).toHaveBeenLastCalledWith("2026-12-01", []);
+    expect(actions.hintCase).toHaveBeenLastCalledWith("2026-12-01");
     expect(screen.getByText("Zostało prób: 7 z 8")).toBeInTheDocument();
     expect(loadCase("2026-12-01").hints).toEqual([{ key: "year", value: "1999" }]);
     await guess(user, "Matrix");
     expect(await screen.findByText("Sprawa rozwiązana w 2. próbie")).toBeInTheDocument();
-    expect(actions.revealCase).toHaveBeenLastCalledWith("2026-12-01", ["t2"], 1);
+    expect(actions.revealCase).toHaveBeenLastCalledWith("2026-12-01");
     await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
     expect(writeText.mock.calls[0][0]).toMatch(/2\/8 💡1/);
   });

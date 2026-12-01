@@ -6,18 +6,20 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { addDays, puzzleNumber, warsawDate } from "@/lib/date";
 import {
-  CLUE_KEYS,
   DETECTIVE_ATTEMPTS,
   compareMovies,
   dayIndex,
+  hintValue,
   pickHint,
   solvedFeedback,
+  knownClues,
   type DetectiveAnswer,
   type DetectiveGuess,
   type DetectiveHint,
 } from "@/lib/detective";
 import { loadDetectiveCandidates } from "@/lib/detectiveCandidates";
 import { loadFacts, loadTitleFacts } from "@/lib/detectivePool";
+import { playerSessionId } from "@/lib/playerSession";
 
 export type DetectiveResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -66,13 +68,67 @@ async function ensureDay(date: string): Promise<Doc<"detectiveDays"> | null> {
   });
 }
 
-export async function openCase(date: string): Promise<DetectiveResult<{ number: number }>> {
+export async function openCase(
+  date: string,
+): Promise<DetectiveResult<{ number: number; guesses: DetectiveGuess[]; hints: DetectiveHint[] }>> {
   return guard(async () => {
     if (!playable(date)) return { ok: false, error: CLOSED };
     const day = await ensureDay(date);
     if (!day) return { ok: false, error: "Nie udało się wybrać filmu na dziś. Spróbuj za kilka minut." };
-    return { ok: true, data: { number: puzzleNumber(date) } };
+    const { client, secret } = connect();
+    const session = await playerSessionId();
+    const progress = await client.query(api.detective.getProgress, { secret, date, session });
+    const savedGuesses = progress
+      ? (await Promise.all(progress.guesses.map((guess) => buildGuess(day, guess.titleId, client, secret)))).filter(
+          (guess): guess is DetectiveGuess & { tmdbId: number } => guess !== null,
+        )
+      : [];
+    const guesses = savedGuesses.map(({ titleId, title, year, poster, correct, feedback }) => ({
+      titleId,
+      title,
+      year,
+      poster,
+      correct,
+      feedback,
+    }));
+    const hints = progress
+      ? progress.hints.flatMap((key) => {
+          const value = hintValue(key, day.facts);
+          return value ? [{ key, value }] : [];
+        })
+      : [];
+    return { ok: true, data: { number: puzzleNumber(date), guesses, hints } };
   });
+}
+
+async function buildGuess(
+  day: Doc<"detectiveDays">,
+  titleId: string,
+  client: ConvexHttpClient,
+  secret: string,
+): Promise<(DetectiveGuess & { tmdbId: number }) | null> {
+  const title = await client.query(api.detective.title, { secret, id: titleId });
+  if (!title) return null;
+  const base = { titleId: title._id as string, title: title.title, year: title.year };
+  if (title._id === day.titleId) {
+    return {
+      ...base,
+      tmdbId: day.facts.id,
+      poster: day.facts.poster,
+      correct: true,
+      feedback: solvedFeedback(day.facts),
+    };
+  }
+  const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+  if (!facts) return null;
+  const correct = facts.id === day.facts.id;
+  return {
+    ...base,
+    tmdbId: facts.id,
+    poster: facts.poster,
+    correct,
+    feedback: correct ? solvedFeedback(day.facts) : compareMovies(facts, day.facts),
+  };
 }
 
 export async function guessMovie(date: string, titleId: string): Promise<DetectiveResult<DetectiveGuess>> {
@@ -81,52 +137,64 @@ export async function guessMovie(date: string, titleId: string): Promise<Detecti
     const day = await ensureDay(date);
     if (!day) return { ok: false, error: CLOSED };
     const { client, secret } = connect();
-    const title = await client.query(api.detective.title, { secret, id: titleId });
-    if (!title) return { ok: false, error: "Wybierz film z listy podpowiedzi." };
-    const base = { titleId: title._id as string, title: title.title, year: title.year };
-    if (title._id === day.titleId) {
-      return {
-        ok: true,
-        data: { ...base, poster: day.facts.poster, correct: true, feedback: solvedFeedback(day.facts) },
-      };
+    const session = await playerSessionId();
+    const progress = await client.query(api.detective.getProgress, { secret, date, session });
+    const spent = (progress?.guesses.length ?? 0) + (progress?.hints.length ?? 0);
+    if (progress?.solved || spent >= DETECTIVE_ATTEMPTS) return { ok: false, error: "Sprawa jest już zamknięta." };
+    if (progress?.guesses.some((guess) => guess.titleId === titleId)) {
+      return { ok: false, error: "Tego filmu użyto już w tej sprawie." };
     }
-    const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
-    if (!facts) return { ok: false, error: "Nie mamy danych o tym filmie. Wybierz inny." };
-    const correct = facts.id === day.facts.id;
+    const guess = await buildGuess(day, titleId, client, secret);
+    if (!guess) return { ok: false, error: "Wybierz film z listy podpowiedzi." };
+    const known = [...knownClues([guess], []).keys()];
+    await client.mutation(api.detective.recordGuess, {
+      secret,
+      date,
+      session,
+      titleId: guess.titleId,
+      tmdbId: guess.tmdbId,
+      correct: guess.correct,
+      known,
+    });
     return {
       ok: true,
       data: {
-        ...base,
-        poster: facts.poster,
-        correct,
-        feedback: correct ? solvedFeedback(day.facts) : compareMovies(facts, day.facts),
+        titleId: guess.titleId,
+        title: guess.title,
+        year: guess.year,
+        poster: guess.poster,
+        correct: guess.correct,
+        feedback: guess.feedback,
       },
     };
   });
 }
 
-export async function hintCase(date: string, known: string[]): Promise<DetectiveResult<DetectiveHint>> {
+export async function hintCase(date: string): Promise<DetectiveResult<DetectiveHint>> {
   return guard(async () => {
     if (!playable(date)) return { ok: false, error: CLOSED };
     const day = await ensureDay(date);
     if (!day) return { ok: false, error: CLOSED };
-    const hint = pickHint(day.facts, known);
+    const { client, secret } = connect();
+    const session = await playerSessionId();
+    const progress = await client.query(api.detective.getProgress, { secret, date, session });
+    const hint = pickHint(day.facts, progress?.known ?? []);
     if (!hint) return { ok: false, error: "Wszystkie poszlaki są już znane." };
+    await client.mutation(api.detective.recordHint, { secret, date, session, key: hint.key });
     return { ok: true, data: hint };
   });
 }
 
-export async function revealCase(
-  date: string,
-  titleIds: string[],
-  hints = 0,
-): Promise<DetectiveResult<DetectiveAnswer>> {
+export async function revealCase(date: string): Promise<DetectiveResult<DetectiveAnswer>> {
   return guard(async () => {
     const { client, secret } = connect();
     const day = await client.query(api.detective.getDay, { secret, date });
     if (!day) return { ok: false, error: CLOSED };
-    const spent = new Set(titleIds).size + Math.min(Math.max(0, Math.floor(hints)), CLUE_KEYS.length);
-    const finished = titleIds.includes(day.titleId as string) || spent >= DETECTIVE_ATTEMPTS;
+    if (!playable(date)) return { ok: false, error: CLOSED };
+    const session = await playerSessionId();
+    const progress = await client.query(api.detective.getProgress, { secret, date, session });
+    const spent = (progress?.guesses.length ?? 0) + (progress?.hints.length ?? 0);
+    const finished = progress?.solved || spent >= DETECTIVE_ATTEMPTS;
     if (!finished) return { ok: false, error: "Najpierw dokończ śledztwo." };
     const title = await client.query(api.detective.title, { secret, id: day.titleId as string });
     return {

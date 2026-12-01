@@ -38,7 +38,7 @@ const MARK_LABEL: Record<Mark, string> = {
   unknown: "brak danych",
 };
 
-const COLUMNS = ["Rok", "Gatunek", "Kraj", "Reżyseria", "Obsada", "Zarobki"];
+const COLUMNS = ["Rok", "Gatunek", "Studio", "Obsada", "Kraj", "Typ filmu", "Zarobki"];
 
 function list(values: string[], limit = 2) {
   if (!values.length) return "brak danych";
@@ -89,11 +89,8 @@ function GuessRow({ guess, fresh }: { guess: DetectiveGuess; fresh: boolean }) {
       <Cell label="Gatunek" mark={feedback.genres.mark}>
         {list(feedback.genres.value)}
       </Cell>
-      <Cell label="Kraj" mark={feedback.countries.mark}>
-        {list(feedback.countries.value.map((country) => SHORT_COUNTRY[country] ?? country))}
-      </Cell>
-      <Cell label="Reżyseria" mark={feedback.directors.mark}>
-        {list(feedback.directors.value, 1)}
+      <Cell label="Studio" mark={feedback.studios.mark}>
+        {list(feedback.studios.value, 2)}
       </Cell>
       <Cell label="Obsada" mark={feedback.cast.mark}>
         {feedback.cast.shared.length
@@ -101,6 +98,16 @@ function GuessRow({ guess, fresh }: { guess: DetectiveGuess; fresh: boolean }) {
           : feedback.cast.mark === "unknown"
             ? "brak danych"
             : "nikt wspólny"}
+      </Cell>
+      <Cell label="Kraj" mark={feedback.countries.mark}>
+        {list(feedback.countries.value.map((country) => SHORT_COUNTRY[country] ?? country))}
+      </Cell>
+      <Cell label="Typ filmu" mark={feedback.media.mark}>
+        {feedback.media.value === "animated"
+          ? "Animowany"
+          : feedback.media.value === "liveAction"
+            ? "Aktorski"
+            : "brak danych"}
       </Cell>
       <Cell label="Zarobki" mark={feedback.revenue.mark}>
         <span className="tabular">{money(feedback.revenue.value)}</span>
@@ -152,11 +159,7 @@ export function Detective() {
   };
 
   const finish = async (next: CaseState) => {
-    const result = await revealCase(
-      date,
-      next.guesses.map((guess) => guess.titleId),
-      next.hints.length,
-    );
+    const result = await revealCase(date);
     if (!result.ok) {
       setError(result.error);
       update(next);
@@ -173,8 +176,13 @@ export function Detective() {
       setError(opened.error);
       return;
     }
+    const restored = { ...state, guesses: opened.data.guesses, hints: opened.data.hints };
+    update(restored);
     setReady(true);
-    if (over && !state.answer) await finish(state);
+    const restoredOver =
+      restored.guesses.some((guess) => guess.correct) ||
+      restored.guesses.length + restored.hints.length >= DETECTIVE_ATTEMPTS;
+    if (restoredOver && !restored.answer) await finish(restored);
   });
 
   useEffect(() => {
@@ -202,7 +210,7 @@ export function Detective() {
     if (busy || over) return;
     setBusy(true);
     setError(null);
-    const result = await hintCase(date, [...known.keys()]);
+    const result = await hintCase(date);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

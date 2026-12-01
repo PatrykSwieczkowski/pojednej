@@ -1,6 +1,7 @@
 import { emptyGame, emptyStats, statusOf, type GameState, type Stats } from "./game";
 import { DETECTIVE_ATTEMPTS, type DetectiveAnswer, type DetectiveGuess, type DetectiveHint } from "./detective";
 import type { Mode } from "./search";
+import type { GridCellSummary, GridHit } from "./grid";
 
 const PREFIX = "pojednej:v1";
 
@@ -165,4 +166,26 @@ export function casePlayed(date: string): PlayedState {
   const won = state.guesses.some((guess) => guess.correct);
   const status = won ? "won" : used >= DETECTIVE_ATTEMPTS ? "lost" : "playing";
   return { status, attempts: used };
+}
+
+export type GridState = { hits: GridHit[]; attempts: number; used: string[]; summary: GridCellSummary[] | null };
+
+const emptyGrid = (): GridState => ({ hits: [], attempts: 0, used: [], summary: null });
+
+export function loadGrid(date: string) {
+  return read<GridState>(`grid:${date}`, emptyGrid);
+}
+
+export function saveGrid(date: string, state: GridState) {
+  write(`grid:${date}`, state);
+}
+
+export function gridPlayed(date: string): PlayedState {
+  const state = loadGrid(date);
+  if (!state.attempts) return null;
+  const done = state.attempts >= 9 || state.hits.length >= 9;
+  return {
+    status: done ? (state.hits.length === 9 ? "won" : "lost") : "playing",
+    attempts: state.attempts,
+  };
 }
