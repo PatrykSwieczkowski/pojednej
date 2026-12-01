@@ -28,6 +28,8 @@ vi.mock("@/lib/admin/plotWriter", () => ({ writePlotClues: writer.write }));
 
 const boards = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
 vi.mock("@/lib/gridBoard", () => ({ ensureBoard: boards.ensure, rerollBoard: boards.reroll }));
+const gridPool = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("@/lib/gridPool", () => ({ loadGridPool: gridPool.load }));
 const detective = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn(), facts: vi.fn() }));
 vi.mock("@/lib/detectiveBoard", () => ({
   ensureDetectiveDay: detective.ensure,
@@ -47,6 +49,7 @@ vi.mock("@/convex/_generated/api", () => ({
   api: {
     admin: new Proxy({}, { get: (_target, name) => `admin:${String(name)}` }),
     detective: new Proxy({}, { get: (_target, name) => `detective:${String(name)}` }),
+    grid: new Proxy({}, { get: (_target, name) => `grid:${String(name)}` }),
   },
 }));
 
@@ -469,6 +472,71 @@ describe("grid boards in the panel", () => {
     expect(await rerollGrid("2026-12-02")).toEqual({ ok: true, data: { date: "2026-12-02", ...board } });
     boards.reroll.mockRejectedValue(new ConvexError("Pula nie spełnia warunków planszy."));
     expect(await rerollGrid("2026-12-02")).toEqual({ ok: false, error: "Pula nie spełnia warunków planszy." });
+  });
+
+  it("returns compatible categories and saves a validated custom board", async () => {
+    const { gridBuilderData, setGridBoard } = await import("./actions");
+    expect(await gridBuilderData()).toEqual({ ok: false, error: "Sesja wygasła. Zaloguj się ponownie." });
+    await signIn();
+    const cast = [
+      { id: 10, name: "Tom Holland" },
+      { id: 11, name: "Zendaya" },
+    ];
+    const pool = Array.from({ length: 20 }, (_, index) => ({
+      id: index + 1,
+      title: `Film ${index + 1}`,
+      year: 2020 + (index % 3),
+      poster: null,
+      genres: ["akcja"],
+      countries: ["USA"],
+      directors: [],
+      cast,
+      studios: [{ name: "Marvel Studios", logo: "/marvel.png" }],
+      revenue: null,
+    }));
+    gridPool.load.mockResolvedValueOnce(pool).mockResolvedValueOnce(pool);
+    const options = await gridBuilderData();
+    expect(options).toMatchObject({
+      ok: true,
+      data: {
+        rows: expect.arrayContaining([expect.objectContaining({ label: expect.stringContaining("Tom Holland") })]),
+      },
+    });
+    expect(options).toMatchObject({
+      ok: true,
+      data: { cols: expect.arrayContaining([expect.objectContaining({ value: "Marvel" })]) },
+    });
+    expect(options).toMatchObject({
+      ok: true,
+      data: { cols: expect.not.arrayContaining([expect.objectContaining({ value: "1980" })]) },
+    });
+    const rows = [
+      { kind: "actor" as const, value: "10", label: "Tom Holland" },
+      { kind: "actor" as const, value: "11", label: "Zendaya" },
+    ];
+    const cols = [
+      { kind: "era" as const, value: "from-2020", label: "od 2020 r." },
+      { kind: "studio" as const, value: "Marvel", label: "Marvel" },
+    ];
+    mocks.mutation.mockResolvedValueOnce({
+      rows: [
+        { ...rows[0], label: "z udziałem: Tom Holland" },
+        { ...rows[1], label: "z udziałem: Zendaya" },
+      ],
+      cols: [
+        { ...cols[0], label: "od 2020 r." },
+        { ...cols[1], label: "studio: Marvel", image: "/marvel.png" },
+      ],
+    });
+    expect(await setGridBoard("2026-12-02", rows, cols)).toMatchObject({
+      ok: true,
+      data: {
+        date: "2026-12-02",
+        rows: expect.arrayContaining([expect.objectContaining({ label: "z udziałem: Tom Holland" })]),
+      },
+    });
+    expect(mocks.mutation).toHaveBeenCalledWith("grid:saveBoard", expect.objectContaining({ replace: true }));
+    expect(await setGridBoard("2026-11-30", rows, cols)).toMatchObject({ ok: false });
   });
 });
 
