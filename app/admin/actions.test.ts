@@ -28,11 +28,12 @@ vi.mock("@/lib/admin/plotWriter", () => ({ writePlotClues: writer.write }));
 
 const boards = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
 vi.mock("@/lib/gridBoard", () => ({ ensureBoard: boards.ensure, rerollBoard: boards.reroll }));
-const detective = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn() }));
+const detective = vi.hoisted(() => ({ ensure: vi.fn(), reroll: vi.fn(), facts: vi.fn() }));
 vi.mock("@/lib/detectiveBoard", () => ({
   ensureDetectiveDay: detective.ensure,
   rerollDetectiveDay: detective.reroll,
 }));
+vi.mock("@/lib/detectivePool", () => ({ loadTitleFacts: detective.facts }));
 vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), warsawDate: () => "2026-12-01" }));
 
 vi.mock("convex/browser", () => ({
@@ -472,11 +473,12 @@ describe("grid boards in the panel", () => {
 });
 
 describe("detective days in the panel", () => {
-  it("lists a week of answers and allows rerolling an upcoming case", async () => {
-    const { detectiveDays, rerollDetective } = await import("./actions");
+  it("lists a week of answers and allows changing an upcoming case", async () => {
+    const { detectiveDays, rerollDetective, setDetectiveFilm } = await import("./actions");
     expect(await detectiveDays(1)).toEqual({ ok: false, error: expect.stringContaining("Sesja") });
     await signIn();
     detective.ensure.mockImplementation(async (date: string) => ({
+      titleId: `title-${date}`,
       facts: { title: `Film ${date}`, year: 2000, poster: null, id: 1 },
     }));
     mocks.query.mockImplementation(async (name: string, args: { date?: string }) => {
@@ -486,15 +488,69 @@ describe("detective days in the panel", () => {
     expect(await detectiveDays(2)).toEqual({
       ok: true,
       data: [
-        { date: "2026-12-01", title: "Film 2026-12-01", year: 2000, poster: null, played: false },
-        { date: "2026-12-02", title: "Film 2026-12-02", year: 2000, poster: null, played: true },
+        {
+          date: "2026-12-01",
+          titleId: "title-2026-12-01",
+          title: "Film 2026-12-01",
+          year: 2000,
+          poster: null,
+          played: false,
+        },
+        {
+          date: "2026-12-02",
+          titleId: "title-2026-12-02",
+          title: "Film 2026-12-02",
+          year: 2000,
+          poster: null,
+          played: true,
+        },
       ],
     });
     expect(await rerollDetective("2026-11-30")).toMatchObject({ ok: false });
-    detective.reroll.mockResolvedValue({ facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" } });
+    detective.reroll.mockResolvedValue({
+      titleId: "matrix-id",
+      facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" },
+    });
     expect(await rerollDetective("2026-12-02")).toEqual({
       ok: true,
-      data: { date: "2026-12-02", title: "Matrix", year: 1999, poster: "/matrix.jpg", played: false },
+      data: {
+        date: "2026-12-02",
+        titleId: "matrix-id",
+        title: "Matrix",
+        year: 1999,
+        poster: "/matrix.jpg",
+        played: false,
+      },
+    });
+
+    mocks.query.mockImplementation(async (name: string) => {
+      if (name === "detective:hasProgress") return false;
+      if (name === "detective:title") {
+        return { _id: "matrix-id", title: "Matrix", originalTitle: "The Matrix", year: 1999 };
+      }
+      return null;
+    });
+    detective.facts.mockResolvedValue({ title: "Matrix", year: 1999, poster: "/matrix.jpg" });
+    mocks.mutation.mockResolvedValue({
+      titleId: "matrix-id",
+      facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" },
+    });
+    expect(await setDetectiveFilm("2026-12-03", "matrix-id")).toEqual({
+      ok: true,
+      data: {
+        date: "2026-12-03",
+        titleId: "matrix-id",
+        title: "Matrix",
+        year: 1999,
+        poster: "/matrix.jpg",
+        played: false,
+      },
+    });
+    expect(mocks.mutation).toHaveBeenCalledWith("detective:replaceDay", {
+      secret: SECRET,
+      date: "2026-12-03",
+      titleId: "matrix-id",
+      facts: { title: "Matrix", year: 1999, poster: "/matrix.jpg" },
     });
   });
 });

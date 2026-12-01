@@ -5,6 +5,7 @@ import { addDays, isIsoDate, warsawDate } from "@/lib/date";
 import type { Category } from "@/lib/grid";
 import { ensureBoard, rerollBoard } from "@/lib/gridBoard";
 import { ensureDetectiveDay, rerollDetectiveDay } from "@/lib/detectiveBoard";
+import { loadTitleFacts } from "@/lib/detectivePool";
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
 import { combineGameSources } from "@/lib/admin/games";
@@ -224,6 +225,7 @@ export async function rerollGrid(date: string) {
 
 export type DetectiveDay = {
   date: string;
+  titleId: string | null;
   title: string | null;
   year: number | null;
   poster: string | null;
@@ -240,6 +242,7 @@ export async function detectiveDays(days = 7) {
       const played = await client.query(api.detective.hasProgress, { secret, date });
       result.push({
         date,
+        titleId: day ? String(day.titleId) : null,
         title: day?.facts.title || null,
         year: day?.facts.year ?? null,
         poster: day?.facts.poster ?? null,
@@ -256,7 +259,42 @@ export async function rerollDetective(date: string) {
       throw new ConvexError("Można wylosować film tylko na dzisiejszą albo przyszłą sprawę.");
     const day = await rerollDetectiveDay(date);
     if (!day) throw new ConvexError("Nie udało się wybrać filmu. Sprawdź katalog filmów i spróbuj ponownie.");
-    return { date, title: day.facts.title, year: day.facts.year, poster: day.facts.poster, played: false };
+    return {
+      date,
+      titleId: String(day.titleId),
+      title: day.facts.title,
+      year: day.facts.year,
+      poster: day.facts.poster,
+      played: false,
+    };
+  });
+}
+
+export async function setDetectiveFilm(date: string, titleId: string) {
+  return run(async (secret, client) => {
+    if (!isIsoDate(date) || date < warsawDate())
+      throw new ConvexError("Można zmienić film tylko na dzisiejszą albo przyszłą sprawę.");
+    if (await client.query(api.detective.hasProgress, { secret, date })) {
+      throw new ConvexError("Ktoś już rozpoczął tę sprawę. Nie można zmienić filmu.");
+    }
+    const title = await client.query(api.detective.title, { secret, id: titleId });
+    if (!title) throw new ConvexError("Wybierz film z katalogu filmów.");
+    const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+    if (!facts) throw new ConvexError("Nie udało się pobrać danych tego filmu z TMDB. Wybierz inny film.");
+    const day = await client.mutation(api.detective.replaceDay, {
+      secret,
+      date,
+      titleId: title._id,
+      facts,
+    });
+    return {
+      date,
+      titleId: String(day.titleId),
+      title: day.facts.title,
+      year: day.facts.year,
+      poster: day.facts.poster,
+      played: false,
+    };
   });
 }
 
