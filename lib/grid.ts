@@ -219,7 +219,7 @@ const TRAITS: CategoryKind[] = [
   "oscar",
 ];
 
-export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board, minPerCell = MIN_PER_CELL): Board | null {
+export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Board | null {
   const categories = categoriesFrom(pool);
   const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
@@ -229,7 +229,7 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board, min
     for (const col of traits) {
       compatible.set(
         `${row.kind}:${row.value}|${col.kind}:${col.value}`,
-        cellAnswers(pool, row, col).length >= minPerCell,
+        cellAnswers(pool, row, col).length >= MIN_PER_CELL,
       );
     }
   }

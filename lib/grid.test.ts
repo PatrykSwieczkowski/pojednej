@@ -148,6 +148,8 @@ describe("making a board", () => {
     const rerolled = makeBoard(pool, "2026-12-01:reroll", reordered);
     expect(rerolled).not.toBeNull();
     expect(boardKey(rerolled!)).not.toBe(boardKey(current));
+    for (const row of rerolled!.rows)
+      for (const col of rerolled!.cols) expect(cellAnswers(pool, row, col).length).toBeGreaterThanOrEqual(3);
   });
 
   it("gives up without enough people or traits", () => {

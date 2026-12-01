@@ -96,12 +96,11 @@ describe("grid boards", () => {
     expect(await rerollBoard("2026-12-03")).toEqual(board);
     expect(data.make.mock.calls[0][1]).toMatch(/^2026-12-03:\d+$/);
     expect(data.mutation).toHaveBeenCalledWith("grid:saveBoard", expect.objectContaining({ replace: true }));
-    data.make.mockReturnValueOnce(null).mockReturnValueOnce(board);
-    expect(await rerollBoard("2026-12-03")).toEqual(board);
-    expect(data.make.mock.calls.at(-1)?.[1]).toMatch(/^2026-12-03:\d+$/);
-    expect(data.make.mock.calls.at(-1)?.[3]).toBe(1);
+    data.make.mockClear();
     data.make.mockReturnValue(null);
     await expect(rerollBoard("2026-12-03")).rejects.toThrow("Nie ma innej");
+    expect(data.make).toHaveBeenCalledTimes(1);
+    expect(data.make.mock.calls.at(-1)?.[1]).toMatch(/^2026-12-03:\d+$/);
     vi.stubEnv("ADMIN_SECRET", "");
     await expect(ensureBoard("2026-12-01", true)).rejects.toThrow("missing configuration");
   });
