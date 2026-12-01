@@ -460,6 +460,59 @@ a {
   padding: 14px 16px;
 }
 
+.dash-higher-lower-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.dash-higher-lower-title {
+  margin: 0;
+  color: #f4ece4;
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 0.9;
+  text-wrap: balance;
+  text-shadow: 0 3px 14px rgb(0 0 0 / 0.8);
+}
+
+.dash-higher-lower-description {
+  max-width: 34ch;
+  margin: 0;
+  color: #f1dfd4;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.9);
+}
+
+.dash-higher-lower-cta {
+  display: inline-flex;
+  min-height: 2.75rem;
+  margin-top: 4px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0 1.4rem;
+  color: var(--accent-ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: filter 150ms ease;
+}
+
+.dash-higher-lower-cta:hover {
+  filter: brightness(1.1);
+}
+
+.dash-higher-lower-cta:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
 .dash-meta {
   grid-area: meta;
 }
@@ -2607,6 +2660,10 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dash-higher-lower-cta {
+    transition: none;
+  }
+
   .dash-mini-art {
     transition: none;
   }

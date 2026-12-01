@@ -151,6 +151,32 @@ function ModeCard({ group, date }: { group: TitleMode; date?: string }) {
   );
 }
 
+function HigherLowerCard() {
+  return (
+    <article data-mode="duel" className="dash-card">
+      <Image
+        src="/cinema/lobby.png"
+        alt=""
+        aria-hidden="true"
+        fill
+        unoptimized
+        preload
+        draggable={false}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="dash-art"
+        style={{ objectPosition: "66% 40%" }}
+      />
+      <div className="dash-higher-lower-body">
+        <h2 className="dash-higher-lower-title font-display">Wyżej czy niżej</h2>
+        <p className="dash-higher-lower-description">Porównuj filmy pod względem wieku, czasu i zarobków.</p>
+        <Link href="/movies/higher-lower" className="dash-higher-lower-cta font-display">
+          Graj
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 type Mini = { key: string; mode: string; title: string; text: string; href: string; art: string; focus: string };
 
 const MINI_GAMES: Mini[] = [
@@ -189,15 +215,6 @@ const MINI_GAMES: Mini[] = [
     href: "/movies/grid",
     art: "/cinema/casting.png",
     focus: "60% 30%",
-  },
-  {
-    key: "duel",
-    mode: "duel",
-    title: "Wyżej czy niżej",
-    text: "Który film starszy, dłuższy, droższy? Bez limitu",
-    href: "/movies/higher-lower",
-    art: "/cinema/lobby.png",
-    focus: "66% 40%",
   },
 ];
 
@@ -266,14 +283,13 @@ function MiniCard({ game, date, available }: { game: Mini; date?: string; availa
 }
 
 function MiniGames({ date, available }: { date?: string; available?: Mode[] }) {
-  const games = MINI_GAMES.filter((game) => game.key !== "duel" || FEATURES.higherLower);
   return (
     <section aria-labelledby="mini-games" className="dash-minis">
       <h2 id="mini-games" className="dash-minis-heading font-display">
         Więcej gier z filmami
       </h2>
       <div className="dash-minis-grid">
-        {games.map((game) => (
+        {MINI_GAMES.map((game) => (
           <MiniCard key={game.key} game={game} date={date} available={available} />
         ))}
       </div>
@@ -325,7 +341,7 @@ function Layout({ date, countdown, available }: { date?: string; countdown: stri
       <div className="grid flex-1 auto-rows-fr gap-4 lg:grid-cols-3 lg:gap-5">
         <ModeCard group="movies" date={date} />
         <ModeCard group="games" date={date} />
-        <ModeCard group="music" date={date} />
+        <HigherLowerCard />
       </div>
       <MiniGames date={date} available={available} />
       {date && FEATURES.dailySummary && <DaySummary date={date} />}
