@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { modeValidator, titleModeValidator } from "./schema";
+import { modeValidator, sourceValidator, titleModeValidator } from "./schema";
 import { isIsoDate, puzzleNumber, warsawDate } from "../lib/date";
 import { cleanClues } from "../lib/hints";
 import { ALL_MODES, MODES, lineCount, titleMode } from "../lib/modes";
@@ -120,6 +120,7 @@ export const getPuzzle = query({
       lines: puzzle.lines ?? [],
       clues: puzzle.clues ?? {},
       poster: await storageUrl(ctx, puzzle.poster),
+      source: puzzle.source ?? null,
     };
   },
 });
@@ -131,6 +132,13 @@ export const generateUploadUrl = mutation({
     return await ctx.storage.generateUploadUrl();
   },
 });
+
+function cleanSource(source: { label: string; url: string } | undefined) {
+  if (!source) return undefined;
+  const label = source.label.trim();
+  if (!label || !/^https:\/\/[a-z]{2,3}\.wikipedia\.org\/wiki\/\S+$/.test(source.url)) return undefined;
+  return { label, url: source.url };
+}
 
 function cleanLines(lines: string[] | undefined, count: number) {
   const clean = (lines ?? []).map((line) => line.trim());
@@ -160,6 +168,7 @@ export const savePuzzle = mutation({
     lines: v.optional(v.array(v.string())),
     clues: v.optional(v.record(v.string(), v.string())),
     poster: v.optional(v.id("_storage")),
+    source: v.optional(sourceValidator),
   },
   handler: async (ctx, { secret, id, ...input }) => {
     assertSecret(secret);
@@ -167,6 +176,7 @@ export const savePuzzle = mutation({
       ...input,
       lines: MODES[input.mode].view === "lines" ? cleanLines(input.lines, lineCount(input.mode)) : undefined,
       clues: cleanClues(input.mode, input.clues),
+      source: MODES[input.mode].view === "lines" ? cleanSource(input.source) : undefined,
     };
     if (!isIsoDate(data.date)) throw new ConvexError("Podaj poprawną datę.");
     if (MODES[data.mode].view === "lines") {

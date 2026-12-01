@@ -3,6 +3,8 @@ import { v } from "convex/values";
 
 export const titleModeValidator = v.union(v.literal("movies"), v.literal("games"), v.literal("music"));
 
+export const sourceValidator = v.object({ label: v.string(), url: v.string() });
+
 export const duelKind = v.union(v.literal("live"), v.literal("animated"));
 
 export const duelSlot = v.object({
@@ -39,6 +41,7 @@ export default defineSchema({
     lines: v.optional(v.array(v.string())),
     clues: v.optional(v.record(v.string(), v.string())),
     poster: v.optional(v.id("_storage")),
+    source: v.optional(sourceValidator),
     sample: v.optional(v.boolean()),
   }).index("by_mode_date", ["mode", "date"]),
 

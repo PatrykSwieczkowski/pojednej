@@ -17,6 +17,7 @@ export type PuzzleResult = {
   platform?: string;
   artist?: string;
   poster: Frame | null;
+  source?: { label: string; url: string } | null;
 };
 
 export function ResultPanel({
@@ -94,6 +95,28 @@ export function ResultPanel({
           ) : (
             <p className="mt-1 font-display text-2xl font-bold" role="status">
               Odsłaniam tytuł
+            </p>
+          )}
+          {result?.source && (
+            <p className="mt-0.5 truncate text-xs text-text-soft">
+              Fabuła:{" "}
+              <a
+                href={result.source.url}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-text"
+              >
+                {result.source.label}
+              </a>
+              , licencja{" "}
+              <a
+                href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-text"
+              >
+                CC BY-SA
+              </a>
             </p>
           )}
           {extra && <div className="mt-0.5">{extra}</div>}

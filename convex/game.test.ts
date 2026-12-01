@@ -93,6 +93,7 @@ describe("guesses and results", () => {
     expect(won?.poster?.svg).toBe(true);
     const lost = await t.query(api.game.result, { ...args, attempts: [null, null, null, null, null, mis.id] });
     expect(lost?.title).toBe("Matrix");
+    expect(lost?.source).toBeNull();
     expect(await t.query(api.game.result, { ...args, date: "2026-10-01", attempts: [matrix.id] })).toBeNull();
   });
 });
@@ -184,7 +185,9 @@ describe("cast and plot", () => {
     expect((await t.query(api.game.checkGuess, { mode: "cast", date: day, titleId: matrix.id })).correct).toBe(true);
     expect((await t.query(api.game.checkGuess, { mode: "plot", date: day, titleId: mis.id })).correct).toBe(false);
     const plot = await t.query(api.game.puzzle, { mode: "plot", date: day, revealed: 1 });
-    expect(plot?.lines[0]).toBe("Gatunek: akcja, science fiction, thriller");
+    expect(plot?.lineTotal).toBe(7);
+    expect(plot?.lines).toHaveLength(2);
+    expect(plot?.lines[0]).toMatch(/^Gatunek: akcja, science fiction, thriller. Lata 2010./);
     expect(await t.query(api.game.available, { date: day })).toEqual(["movies", "cast", "plot", "games", "music"]);
     expect(await t.query(api.game.available, { date: addDays(day, -2) })).toEqual(["movies", "games", "music"]);
   });

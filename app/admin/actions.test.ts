@@ -23,6 +23,9 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
+const writer = vi.hoisted(() => ({ write: vi.fn() }));
+vi.mock("@/lib/admin/plotWriter", () => ({ writePlotClues: writer.write }));
+
 vi.mock("convex/browser", () => ({
   ConvexHttpClient: class {
     query = mocks.query;
@@ -367,5 +370,60 @@ describe("importCatalog", () => {
       ok: false,
       error: expect.stringContaining("Nie udało się pobrać"),
     });
+  });
+});
+
+describe("findStock with Claude", () => {
+  afterEach(() => {
+    delete process.env.TMDB_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("rewrites the plot in simple words when a Claude key is set and falls back when it fails", async () => {
+    await signIn();
+    process.env.TMDB_API_KEY = "abc";
+    const movie = {
+      id: 1,
+      title: "Matrix",
+      release_date: "1999-03-31",
+      overview: "Haker odkrywa, że świat, w którym żyje, jest komputerową symulacją maszyn.",
+      credits: { cast: [{ name: "Keanu Reeves", character: "Neo", order: 0 }] },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(new Response(JSON.stringify(url.includes("/search/") ? { results: [{ id: 1 }] } : movie))),
+      ),
+    );
+    const { findStock } = await import("./actions");
+    const plain = await findStock("movies", { title: "Matrix" });
+    expect(writer.write).not.toHaveBeenCalled();
+    expect(plain).toMatchObject({ ok: true, data: { rewritten: false } });
+
+    process.env.ANTHROPIC_API_KEY = "sk-test";
+    const clues = ["Prosta pierwsza wskazówka.", "Prosta druga wskazówka.", "Prosta trzecia.", "Prosta czwarta."];
+    writer.write.mockResolvedValueOnce(clues);
+    const rewritten = await findStock("movies", { title: "Matrix" });
+    expect(writer.write).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Matrix", heroes: ["Neo"], story: movie.overview }),
+    );
+    expect(rewritten.ok && rewritten.data?.lines?.plot.slice(1, 5)).toEqual(clues);
+    expect(rewritten).toMatchObject({ data: { rewritten: true } });
+
+    writer.write.mockRejectedValueOnce(new Error("overloaded"));
+    expect(await findStock("movies", { title: "Matrix" })).toMatchObject({ ok: true, data: { rewritten: false } });
+
+    writer.write.mockClear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          new Response(JSON.stringify(url.includes("/search/") ? { results: [{ id: 1 }] } : { id: 1, title: "X" })),
+        ),
+      ),
+    );
+    expect(await findStock("movies", { title: "X" })).toMatchObject({ ok: true, data: { rewritten: false } });
+    expect(writer.write).not.toHaveBeenCalled();
   });
 });
