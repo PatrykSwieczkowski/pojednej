@@ -15,6 +15,8 @@ const actions = vi.hoisted(() => ({
   importCatalog: vi.fn(),
   gridBoards: vi.fn(),
   rerollGrid: vi.fn(),
+  detectiveDays: vi.fn(),
+  rerollDetective: vi.fn(),
   findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
@@ -743,6 +745,7 @@ describe("LoginForm and AdminLayout", () => {
       </AdminLayout>,
     );
     expect(screen.getByText("treść panelu")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Detektyw" })).toHaveAttribute("href", "/admin/detective");
     expect(screen.getByRole("link", { name: "Tytuły gier" })).toHaveAttribute("data-active", "true");
     expect(sectionTitle("/admin")).toBe("Pulpit");
     expect(sectionTitle("/elsewhere")).toBe("Panel");
@@ -782,5 +785,30 @@ describe("GridBoards", () => {
     expect(await screen.findByText("gatunek: z1")).toBeInTheDocument();
     expect(screen.getByText(/Przelosowano planszę/)).toBeInTheDocument();
     expect(actions.rerollGrid).toHaveBeenLastCalledWith("2026-12-01");
+  });
+});
+
+describe("DetectiveDays", () => {
+  it("lists upcoming answers and prevents changing a started case", async () => {
+    const user = userEvent.setup();
+    const { DetectiveDays } = await import("./DetectiveDays");
+    actions.detectiveDays.mockReturnValue(
+      ok([
+        { date: "2026-12-01", title: "Matrix", year: 1999, poster: null, played: false },
+        { date: "2026-12-02", title: "Toy Story", year: 1995, poster: null, played: true },
+      ]),
+    );
+    actions.rerollDetective.mockReturnValue(
+      ok({ date: "2026-12-01", title: "Incepcja", year: 2010, poster: null, played: false }),
+    );
+    render(<DetectiveDays />);
+    expect(await screen.findByText("Matrix (1999)")).toBeInTheDocument();
+    expect(screen.getByText("Rozpoczęta")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "Losuj ponownie" });
+    expect(buttons[1]).toBeDisabled();
+    await user.click(buttons[0]);
+    expect(await screen.findByText("Incepcja (2010)")).toBeInTheDocument();
+    expect(screen.getByText(/Wylosowano film/)).toBeInTheDocument();
+    expect(actions.rerollDetective).toHaveBeenCalledWith("2026-12-01");
   });
 });

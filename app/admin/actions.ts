@@ -4,6 +4,7 @@ import { catalogStep, type CatalogMode } from "@/lib/admin/catalog";
 import { addDays, isIsoDate, warsawDate } from "@/lib/date";
 import type { Category } from "@/lib/grid";
 import { ensureBoard, rerollBoard } from "@/lib/gridBoard";
+import { ensureDetectiveDay, rerollDetectiveDay } from "@/lib/detectiveBoard";
 import type { ImportedTitle } from "@/lib/admin/titleList";
 import { findGame } from "@/lib/admin/igdb";
 import { combineGameSources } from "@/lib/admin/games";
@@ -217,8 +218,45 @@ export async function rerollGrid(date: string) {
     if (!isIsoDate(date) || date < warsawDate())
       throw new ConvexError("Można przelosować tylko dzisiejszą albo przyszłą planszę.");
     const board = await rerollBoard(date);
-    if (!board) throw new ConvexError("Nie udało się ułożyć nowej planszy. Spróbuj ponownie.");
     return { date, ...board };
+  });
+}
+
+export type DetectiveDay = {
+  date: string;
+  title: string | null;
+  year: number | null;
+  poster: string | null;
+  played: boolean;
+};
+
+export async function detectiveDays(days = 7) {
+  return run(async (secret, client) => {
+    const today = warsawDate();
+    const dates = Array.from({ length: days }, (_, index) => addDays(today, index));
+    const result: DetectiveDay[] = [];
+    for (const date of dates) {
+      const day = await ensureDetectiveDay(date, true);
+      const played = await client.query(api.detective.hasProgress, { secret, date });
+      result.push({
+        date,
+        title: day?.facts.title || null,
+        year: day?.facts.year ?? null,
+        poster: day?.facts.poster ?? null,
+        played,
+      });
+    }
+    return result;
+  });
+}
+
+export async function rerollDetective(date: string) {
+  return run(async () => {
+    if (!isIsoDate(date) || date < warsawDate())
+      throw new ConvexError("Można wylosować film tylko na dzisiejszą albo przyszłą sprawę.");
+    const day = await rerollDetectiveDay(date);
+    if (!day) throw new ConvexError("Nie udało się wybrać filmu. Sprawdź katalog filmów i spróbuj ponownie.");
+    return { date, title: day.facts.title, year: day.facts.year, poster: day.facts.poster, played: false };
   });
 }
 

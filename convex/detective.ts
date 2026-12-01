@@ -27,6 +27,18 @@ export const getProgress = query({
   },
 });
 
+export const hasProgress = query({
+  args: { secret: v.string(), date: v.string() },
+  handler: async (ctx, { secret, date }) => {
+    assertSecret(secret);
+    const progress = await ctx.db
+      .query("detectiveProgress")
+      .withIndex("by_date_session", (q) => q.eq("date", date))
+      .take(1);
+    return progress.length > 0;
+  },
+});
+
 export const recordGuess = mutation({
   args: {
     secret: v.string(),
@@ -135,6 +147,28 @@ export const createDay = mutation({
       .withIndex("by_date", (q) => q.eq("date", date))
       .unique();
     if (existing) return existing;
+    const id = await ctx.db.insert("detectiveDays", { date, titleId, facts });
+    return (await ctx.db.get(id))!;
+  },
+});
+
+export const replaceDay = mutation({
+  args: { secret: v.string(), date: v.string(), titleId: v.id("titles"), facts: factsValidator },
+  handler: async (ctx, { secret, date, titleId, facts }) => {
+    assertSecret(secret);
+    const progress = await ctx.db
+      .query("detectiveProgress")
+      .withIndex("by_date_session", (q) => q.eq("date", date))
+      .take(1);
+    if (progress.length) throw new ConvexError("Ktoś już rozpoczął tę sprawę, nie można zmienić filmu.");
+    const existing = await ctx.db
+      .query("detectiveDays")
+      .withIndex("by_date", (q) => q.eq("date", date))
+      .unique();
+    if (existing) {
+      await ctx.db.patch(existing._id, { titleId, facts });
+      return (await ctx.db.get(existing._id))!;
+    }
     const id = await ctx.db.insert("detectiveDays", { date, titleId, facts });
     return (await ctx.db.get(id))!;
   },

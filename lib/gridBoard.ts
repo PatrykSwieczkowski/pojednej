@@ -1,6 +1,8 @@
 import { ConvexHttpClient } from "convex/browser";
+import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import { warsawDate } from "@/lib/date";
+import { loadDetectiveCandidates } from "@/lib/detectiveCandidates";
 import { makeBoard, type Board } from "./grid";
 import { loadGridPool } from "./gridPool";
 
@@ -31,10 +33,30 @@ export async function ensureBoard(date: string, create: boolean): Promise<Board 
   return { rows: saved.rows, cols: saved.cols };
 }
 
-export async function rerollBoard(date: string) {
+async function generateBoard(seed: string): Promise<Board> {
+  if (!process.env.TMDB_API_KEY?.trim()) throw new ConvexError("Brak TMDB_API_KEY w konfiguracji hostingu.");
+  const candidates = await loadDetectiveCandidates();
+  if (!candidates.length) {
+    throw new ConvexError("Nie znaleziono filmów z katalogu. Zaimportuj filmy w panelu Baza tytułów → Tytuły filmów.");
+  }
+  const pool = await loadGridPool();
+  if (!pool.length) {
+    throw new ConvexError(
+      "Nie udało się pobrać szczegółów filmów z TMDB. Sprawdź klucz TMDB_API_KEY i spróbuj ponownie.",
+    );
+  }
+  const board = makeBoard(pool, seed);
+  if (!board) {
+    throw new ConvexError(
+      `Nie można ułożyć planszy z puli ${pool.length} filmów. Uzupełnij katalog filmów i spróbuj ponownie.`,
+    );
+  }
+  return board;
+}
+
+export async function rerollBoard(date: string): Promise<Board> {
   const { client, secret } = connect();
-  const board = makeBoard(await loadGridPool(), `${date}:${Date.now()}`);
-  if (!board) return null;
+  const board = await generateBoard(`${date}:${Date.now()}`);
   const saved = await client.mutation(api.grid.saveBoard, { secret, date, ...board, replace: true });
   return { rows: saved.rows, cols: saved.cols };
 }
