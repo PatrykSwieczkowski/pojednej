@@ -219,6 +219,65 @@ const TRAITS: CategoryKind[] = [
   "oscar",
 ];
 
+export type GridCategoryMatch = { row: string; col: string; answers: number };
+export type GridBuilderOptions = { rows: Category[]; cols: Category[]; matches: GridCategoryMatch[] };
+
+export function categoryKey(category: Category) {
+  return `${category.kind}:${category.value}`;
+}
+
+export function gridBuilderOptions(pool: MovieFacts[]): GridBuilderOptions {
+  const categories = categoriesFrom(pool);
+  const rows = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
+  const cols = categories.filter((category) => TRAITS.includes(category.kind));
+  const matches: GridCategoryMatch[] = [];
+  for (const row of rows) {
+    for (const col of cols) {
+      const answers = cellAnswers(pool, row, col).length;
+      if (answers >= MIN_PER_CELL) matches.push({ row: categoryKey(row), col: categoryKey(col), answers });
+    }
+  }
+  return { rows, cols, matches };
+}
+
+export function resolveGridBoard(pool: MovieFacts[], rows: Category[], cols: Category[]): Board | null {
+  if (rows.length !== GRID_SIZE || cols.length !== GRID_SIZE) return null;
+  const options = gridBuilderOptions(pool);
+  const rowMap = new Map(options.rows.map((category) => [categoryKey(category), category]));
+  const colMap = new Map(options.cols.map((category) => [categoryKey(category), category]));
+  const resolvedRows = rows.map((category) => rowMap.get(categoryKey(category)));
+  const resolvedCols = cols.map((category) => colMap.get(categoryKey(category)));
+  if (resolvedRows.some((category) => !category) || resolvedCols.some((category) => !category)) return null;
+  const canonicalRows = resolvedRows as Category[];
+  const canonicalCols = resolvedCols as Category[];
+  if (new Set(canonicalRows.map(categoryKey)).size !== GRID_SIZE) return null;
+  if (new Set(canonicalCols.map(categoryKey)).size !== GRID_SIZE) return null;
+  if (canonicalRows.some((row) => canonicalCols.some((col) => categoryKey(row) === categoryKey(col)))) return null;
+  if (
+    canonicalCols.some((col, index) =>
+      canonicalCols.some(
+        (other, otherIndex) => otherIndex !== index && col.kind !== "genre" && col.kind === other.kind,
+      ),
+    )
+  ) {
+    return null;
+  }
+  if (
+    canonicalCols.some((col) => col.kind === "animated" || col.kind === "liveAction") &&
+    canonicalCols.some((col) => col.kind === "animated" || col.kind === "liveAction") &&
+    canonicalCols[0].kind !== canonicalCols[1].kind
+  ) {
+    return null;
+  }
+  const matches = new Set(options.matches.map((match) => `${match.row}|${match.col}`));
+  if (
+    canonicalRows.some((row) => canonicalCols.some((col) => !matches.has(`${categoryKey(row)}|${categoryKey(col)}`)))
+  ) {
+    return null;
+  }
+  return { rows: canonicalRows, cols: canonicalCols };
+}
+
 export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Board | null {
   const categories = categoriesFrom(pool);
   const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
@@ -236,6 +295,8 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
   const random = seeded(seed);
   let selected: Board | null = null;
   let totalWeight = 0;
+  let selectedFallback: Board | null = null;
+  let fallbackWeight = 0;
   const consider = (cols: Category[]) => {
     const fitting = rowsPool.filter(
       (row) =>
@@ -243,13 +304,28 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
         cols.every((col) => compatible.get(`${row.kind}:${row.value}|${col.kind}:${col.value}`)),
     );
     if (fitting.length < GRID_SIZE) return;
+    const fittingActors = fitting.filter((row) => row.kind === "actor");
     const considerRows = (start: number, rows: Category[]) => {
       if (rows.length === GRID_SIZE) {
         const board = { rows, cols: [...cols] };
         if (exclude && boardKey(board) === boardKey(exclude)) return;
-        const weight = cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1;
-        totalWeight += weight;
-        if (random() * totalWeight < weight) selected = board;
+        const actorCount = rows.filter((row) => row.kind === "actor").length;
+        const preferred =
+          fittingActors.length >= GRID_SIZE
+            ? actorCount === GRID_SIZE
+            : fittingActors.length === 1
+              ? actorCount === 1
+              : true;
+        const weight =
+          (cols.some((col) => col.kind === "studio") ? 5 : 1) *
+          (cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1);
+        if (preferred) {
+          totalWeight += weight;
+          if (random() * totalWeight < weight) selected = board;
+        } else {
+          fallbackWeight += weight;
+          if (random() * fallbackWeight < weight) selectedFallback = board;
+        }
         return;
       }
       for (let index = start; index < fitting.length; index++) {
@@ -279,7 +355,7 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
     }
   };
   visit(0, []);
-  return selected;
+  return selected ?? selectedFallback;
 }
 
 export function boardKey(board: Board) {

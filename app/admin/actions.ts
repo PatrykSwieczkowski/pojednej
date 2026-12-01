@@ -2,8 +2,9 @@
 
 import { catalogStep, type CatalogMode } from "@/lib/admin/catalog";
 import { addDays, isIsoDate, warsawDate } from "@/lib/date";
-import type { Category } from "@/lib/grid";
+import { gridBuilderOptions as createGridBuilderOptions, resolveGridBoard, type Category } from "@/lib/grid";
 import { ensureBoard, rerollBoard } from "@/lib/gridBoard";
+import { loadGridPool } from "@/lib/gridPool";
 import { ensureDetectiveDay, rerollDetectiveDay } from "@/lib/detectiveBoard";
 import { loadTitleFacts } from "@/lib/detectivePool";
 import type { ImportedTitle } from "@/lib/admin/titleList";
@@ -220,6 +221,22 @@ export async function rerollGrid(date: string) {
       throw new ConvexError("Można przelosować tylko dzisiejszą albo przyszłą planszę.");
     const board = await rerollBoard(date);
     return { date, ...board };
+  });
+}
+
+export async function gridBuilderData() {
+  return run(async () => createGridBuilderOptions(await loadGridPool()));
+}
+
+export async function setGridBoard(date: string, rows: Category[], cols: Category[]) {
+  return run(async (secret, client) => {
+    if (!isIsoDate(date) || date < warsawDate()) {
+      throw new ConvexError("Można ustawić tylko dzisiejszą albo przyszłą planszę.");
+    }
+    const board = resolveGridBoard(await loadGridPool(), rows, cols);
+    if (!board) throw new ConvexError("Każda kratka musi mieć co najmniej 3 pasujące filmy.");
+    const saved = await client.mutation(api.grid.saveBoard, { secret, date, ...board, replace: true });
+    return { date, rows: saved.rows, cols: saved.cols };
   });
 }
 

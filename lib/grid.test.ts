@@ -8,9 +8,11 @@ import {
   cellAnswers,
   decadeLabel,
   decadeOf,
+  gridBuilderOptions,
   fits,
   gridShare,
   makeBoard,
+  resolveGridBoard,
   seeded,
   type Category,
 } from "./grid";
@@ -124,20 +126,75 @@ describe("grid categories", () => {
 });
 
 describe("making a board", () => {
+  it("offers only compatible categories and resolves canonical choices", () => {
+    const tom = star(10, "Tom Holland");
+    const coStar = star(11, "Zendaya");
+    const pool = Array.from({ length: 20 }, (_, index) =>
+      movie({
+        cast: [tom, coStar],
+        year: 2020 + (index % 3),
+        genres: ["akcja"],
+        studios: [{ id: 1, name: "Marvel Studios", logo: "/marvel.png" }],
+      }),
+    );
+    const options = gridBuilderOptions(pool);
+    const tomKey = "actor:10";
+    expect(options.rows.map((category) => category.value)).toContain("10");
+    expect(options.cols.map((category) => category.value)).toContain("Marvel");
+    expect(options.cols.some((category) => category.value === "1980")).toBe(false);
+    expect(options.matches).toContainEqual({ row: tomKey, col: "studio:Marvel", answers: 20 });
+    expect(
+      resolveGridBoard(
+        pool,
+        [
+          { kind: "actor", value: "10", label: "untrusted" },
+          { kind: "actor", value: "11", label: "untrusted" },
+        ],
+        [
+          { kind: "era", value: "from-2020", label: "untrusted" },
+          { kind: "studio", value: "Marvel", label: "untrusted" },
+        ],
+      ),
+    ).toMatchObject({
+      rows: [{ label: "z udziałem: Tom Holland" }, { label: "z udziałem: Zendaya" }],
+      cols: [{ value: "from-2020" }, { image: "/marvel.png" }],
+    });
+    expect(
+      resolveGridBoard(
+        pool,
+        [
+          { kind: "actor", value: "10", label: "Tom" },
+          { kind: "actor", value: "11", label: "Zendaya" },
+        ],
+        [
+          { kind: "decade", value: "1980", label: "lata 80." },
+          { kind: "studio", value: "Marvel", label: "studio: Marvel" },
+        ],
+      ),
+    ).toBeNull();
+  });
+
   it("puts people in rows and traits in columns with at least three answers per cell", () => {
     const pool = richPool();
     const board = makeBoard(pool, "2026-12-01")!;
     expect(board.rows).toHaveLength(2);
     expect(board.cols).toHaveLength(2);
-    expect(
-      board.rows.every((row) => row.kind === "actor" || row.kind === "animated" || row.kind === "liveAction"),
-    ).toBe(true);
+    expect(board.rows.every((row) => row.kind === "actor")).toBe(true);
     expect(board.cols.every((col) => !["actor", "director"].includes(col.kind))).toBe(true);
     expect(board.cols.filter((col) => col.kind === "genre").length).toBeLessThanOrEqual(2);
     for (const row of board.rows)
       for (const col of board.cols) expect(cellAnswers(pool, row, col).length).toBeGreaterThanOrEqual(3);
     expect(boardKey(makeBoard(pool, "2026-12-01")!)).toBe(boardKey(board));
     expect(boardKey(makeBoard(pool, "2026-12-01:reroll")!)).not.toBe(boardKey(board));
+  });
+
+  it("favors popular studios while keeping actors in the rows", () => {
+    const pool = richPool().map((film, index) => ({ ...film, studios: [{ id: index + 1, name: "Warner Bros." }] }));
+    const studioBoards = Array.from({ length: 16 }, (_, index) => makeBoard(pool, `studio-${index}`)!).filter((board) =>
+      board.cols.some((col) => col.kind === "studio"),
+    );
+    expect(studioBoards.length).toBeGreaterThanOrEqual(7);
+    expect(studioBoards.every((board) => board.rows.every((row) => row.kind === "actor"))).toBe(true);
   });
 
   it("never returns the current board when rerolling", () => {

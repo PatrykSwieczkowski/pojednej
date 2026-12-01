@@ -14,7 +14,9 @@ const actions = vi.hoisted(() => ({
   importTitles: vi.fn(),
   importCatalog: vi.fn(),
   gridBoards: vi.fn(),
+  gridBuilderData: vi.fn(),
   rerollGrid: vi.fn(),
+  setGridBoard: vi.fn(),
   detectiveDays: vi.fn(),
   rerollDetective: vi.fn(),
   setDetectiveFilm: vi.fn(),
@@ -759,6 +761,9 @@ describe("LoginForm and AdminLayout", () => {
 
 describe("GridBoards", () => {
   const genre = (value: string) => ({ kind: "genre" as const, value, label: `gatunek: ${value}` });
+  const actor = (value: string, label: string) => ({ kind: "actor" as const, value, label });
+  const period = { kind: "era" as const, value: "from-2020", label: "od 2020 r." };
+  const studio = { kind: "studio" as const, value: "Marvel", label: "studio: Marvel" };
   const board = (prefix: string) => ({
     rows: [genre(`${prefix}1`), genre(`${prefix}2`), genre(`${prefix}3`)],
     cols: [genre(`${prefix}4`), genre(`${prefix}5`), genre(`${prefix}6`)],
@@ -786,6 +791,40 @@ describe("GridBoards", () => {
     expect(await screen.findByText("gatunek: z1")).toBeInTheDocument();
     expect(screen.getByText(/Przelosowano planszę/)).toBeInTheDocument();
     expect(actions.rerollGrid).toHaveBeenLastCalledWith("2026-12-01");
+  });
+
+  it("filters categories by shared movies and saves a manual layout", async () => {
+    const user = userEvent.setup();
+    const rows = [actor("10", "z udziałem: Tom Holland"), actor("11", "z udziałem: Zendaya")];
+    const cols = [period, studio];
+    const gridOptions = {
+      rows,
+      cols: [...cols, { kind: "decade" as const, value: "1980", label: "lata 80." }],
+      matches: rows.flatMap((row) => [
+        { row: `actor:${row.value}`, col: "era:from-2020", answers: 12 },
+        { row: `actor:${row.value}`, col: "studio:Marvel", answers: 8 },
+      ]),
+    };
+    const selectedBoard = { date: today, rows, cols };
+    actions.gridBoards.mockReturnValue(ok([{ ...selectedBoard }]));
+    actions.gridBuilderData.mockReturnValue(ok(gridOptions));
+    actions.setGridBoard.mockReturnValue(ok(selectedBoard));
+    const { GridBoards } = await import("./GridBoards");
+    render(<GridBoards />);
+    await user.click(await screen.findByRole("button", { name: "Ustaw" }));
+    const firstRow = await screen.findByLabelText("Wiersz 1");
+    await user.selectOptions(firstRow, "");
+    await user.selectOptions(firstRow, "actor:10");
+    const firstColumn = screen.getByLabelText("Kolumna 1");
+    await user.selectOptions(screen.getByLabelText("Kolumna 2"), "");
+    expect(within(firstColumn).getByRole("option", { name: "Studio: Marvel" })).toBeInTheDocument();
+    expect(within(firstColumn).getByRole("option", { name: "Okres: od 2020 r." })).toBeInTheDocument();
+    expect(within(firstColumn).queryByRole("option", { name: "Dekada: lata 80." })).not.toBeInTheDocument();
+    await user.selectOptions(firstColumn, "studio:Marvel");
+    await user.selectOptions(screen.getByLabelText("Kolumna 2"), "era:from-2020");
+    await user.click(screen.getByRole("button", { name: "Zapisz układ" }));
+    expect(actions.setGridBoard).toHaveBeenCalledWith(today, rows, [studio, period]);
+    expect(await screen.findByText(/Zapisano układ planszy/)).toBeInTheDocument();
   });
 });
 
