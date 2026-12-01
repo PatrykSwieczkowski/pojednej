@@ -83,7 +83,14 @@ export async function openCase(
           (guess): guess is DetectiveGuess & { tmdbId: number } => guess !== null,
         )
       : [];
-    const guesses = savedGuesses.map(({ tmdbId: _tmdbId, ...guess }) => guess);
+    const guesses = savedGuesses.map(({ titleId, title, year, poster, correct, feedback }) => ({
+      titleId,
+      title,
+      year,
+      poster,
+      correct,
+      feedback,
+    }));
     const hints = progress
       ? progress.hints.flatMap((key) => {
           const value = hintValue(key, day.facts);
@@ -149,8 +156,17 @@ export async function guessMovie(date: string, titleId: string): Promise<Detecti
       correct: guess.correct,
       known,
     });
-    const { tmdbId: _tmdbId, ...result } = guess;
-    return { ok: true, data: result };
+    return {
+      ok: true,
+      data: {
+        titleId: guess.titleId,
+        title: guess.title,
+        year: guess.year,
+        poster: guess.poster,
+        correct: guess.correct,
+        feedback: guess.feedback,
+      },
+    };
   });
 }
 
