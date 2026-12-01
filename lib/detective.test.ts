@@ -3,6 +3,9 @@ import {
   DETECTIVE_ATTEMPTS,
   compareMovies,
   dayIndex,
+  hintValue,
+  knownClues,
+  pickHint,
   detectiveShare,
   money,
   solvedFeedback,
@@ -112,5 +115,74 @@ describe("detective helpers", () => {
       expect(dayIndex(date, 7)).toBeLessThan(7);
     }
     expect(dayIndex("2026-12-01", 0)).toBe(0);
+  });
+});
+
+describe("detective hints", () => {
+  it("reveals the next unknown clue in a fixed order and skips missing data", () => {
+    const answer = movie();
+    expect(pickHint(answer, [])).toEqual({ key: "year", value: "1999" });
+    expect(pickHint(answer, ["year"])).toEqual({ key: "genres", value: "akcja, sci-fi" });
+    expect(pickHint(answer, ["year", "genres"])).toEqual({
+      key: "directors",
+      value: "Lana Wachowski, Lilly Wachowski",
+    });
+    expect(pickHint(answer, ["year", "genres", "directors"])).toEqual({ key: "cast", value: "Keanu Reeves" });
+    expect(pickHint(answer, ["year", "genres", "directors", "cast"])).toEqual({
+      key: "countries",
+      value: "Stany Zjednoczone",
+    });
+    expect(pickHint(answer, ["year", "genres", "directors", "cast", "countries"])).toEqual({
+      key: "revenue",
+      value: "460 mln $",
+    });
+    expect(pickHint(answer, ["year", "genres", "directors", "cast", "countries", "revenue"])).toBeNull();
+    const bare = movie({ year: null, genres: [], countries: [], directors: [], cast: [], revenue: null });
+    expect(pickHint(bare, [])).toBeNull();
+    for (const key of ["year", "genres", "countries", "directors", "cast", "revenue"] as const) {
+      expect(hintValue(key, bare)).toBeNull();
+    }
+  });
+
+  it("collects facts known from hints and exact matches", () => {
+    const answer = movie();
+    const solvedRow = {
+      titleId: "t",
+      title: "Matrix",
+      year: 1999,
+      poster: null,
+      correct: true,
+      feedback: solvedFeedback(answer),
+    };
+    const known = knownClues([solvedRow], [{ key: "cast", value: "Keanu Reeves" }]);
+    expect(Object.fromEntries(known)).toEqual({
+      cast: "Keanu Reeves",
+      year: "1999",
+      genres: "akcja, sci-fi",
+      countries: "Stany Zjednoczone",
+      directors: "Lana Wachowski, Lilly Wachowski",
+      revenue: "460 mln $",
+    });
+    const miss = {
+      ...solvedRow,
+      correct: false,
+      feedback: compareMovies(
+        movie({ year: 1980, genres: ["dramat"], countries: ["Polska"], directors: ["X"], revenue: null }),
+        answer,
+      ),
+    };
+    expect(knownClues([miss], []).size).toBe(0);
+  });
+
+  it("marks hints in the shared score", () => {
+    const row = {
+      titleId: "t",
+      title: "M",
+      year: 1999,
+      poster: null,
+      correct: true,
+      feedback: solvedFeedback(movie()),
+    };
+    expect(detectiveShare(31, [row], true, 2).split("\n")[0]).toBe("pojednej.com 🕵️ Detektyw #31 3/8 💡2");
   });
 });

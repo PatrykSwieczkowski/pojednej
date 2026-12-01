@@ -5,7 +5,7 @@ import { compareMovies, solvedFeedback, type DetectiveGuess, type MovieFacts } f
 import { loadCase, loadCaseStats, saveCase } from "@/lib/storage";
 import { Detective } from "./Detective";
 
-const actions = vi.hoisted(() => ({ openCase: vi.fn(), guessMovie: vi.fn(), revealCase: vi.fn() }));
+const actions = vi.hoisted(() => ({ openCase: vi.fn(), guessMovie: vi.fn(), revealCase: vi.fn(), hintCase: vi.fn() }));
 
 vi.mock("@/app/movies/detective/actions", () => actions);
 vi.mock("convex/react", () => ({
@@ -91,7 +91,7 @@ describe("Detective", () => {
 
     await guess(user, "Matrix");
     expect(await screen.findByText("Sprawa rozwiązana w 2. próbie")).toBeInTheDocument();
-    expect(actions.revealCase).toHaveBeenCalledWith("2026-12-01", ["t1", "t2"]);
+    expect(actions.revealCase).toHaveBeenCalledWith("2026-12-01", ["t1", "t2"], 0);
     expect(screen.getByRole("heading", { name: /^Matrix/ })).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(loadCaseStats()).toMatchObject({ played: 1, won: 1, streak: 1, last: "2026-12-01" });
@@ -118,7 +118,7 @@ describe("Detective", () => {
     unmount();
 
     const lost = Array.from({ length: 8 }, (_, index) => ({ ...wrong, titleId: `x${index}` }));
-    saveCase("2026-12-01", { guesses: lost, answer: null, recorded: false });
+    saveCase("2026-12-01", { guesses: lost, hints: [], answer: null, recorded: false });
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
     render(<Detective />);
     expect(await screen.findByText("Sprawca się wymknął")).toBeInTheDocument();
@@ -136,5 +136,55 @@ describe("Detective", () => {
     await guess(user, "Matrix");
     expect(await screen.findByRole("alert")).toHaveTextContent("Najpierw dokończ");
     expect(screen.getByRole("status")).toHaveTextContent("Otwieram akta");
+  });
+
+  it("trades an attempt for a hint and turns the clue green", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    actions.hintCase
+      .mockResolvedValueOnce({ ok: false, error: "Wszystkie poszlaki są już znane." })
+      .mockResolvedValueOnce({ ok: true, data: { key: "year", value: "1999" } });
+    actions.guessMovie.mockResolvedValue({ ok: true, data: solved });
+    render(<Detective />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Podpowiedź/ })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: /Podpowiedź/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wszystkie poszlaki");
+    await user.click(screen.getByRole("button", { name: /Podpowiedź/ }));
+    expect(await screen.findByText("1999")).toBeInTheDocument();
+    expect(screen.getByText("1999").closest("li")).toHaveClass("is-known");
+    expect(actions.hintCase).toHaveBeenLastCalledWith("2026-12-01", []);
+    expect(screen.getByText("Zostało prób: 7 z 8")).toBeInTheDocument();
+    expect(loadCase("2026-12-01").hints).toEqual([{ key: "year", value: "1999" }]);
+    await guess(user, "Matrix");
+    expect(await screen.findByText("Sprawa rozwiązana w 2. próbie")).toBeInTheDocument();
+    expect(actions.revealCase).toHaveBeenLastCalledWith("2026-12-01", ["t2"], 1);
+    await user.click(screen.getByRole("button", { name: "Kopiuj wynik" }));
+    expect(writeText.mock.calls[0][0]).toMatch(/2\/8 💡1/);
+  });
+
+  it("does not offer a hint for the very last attempt and ends when hints use it up", async () => {
+    const six = Array.from({ length: 6 }, (_, index) => ({ ...wrong, titleId: `x${index}` }));
+    saveCase("2026-12-01", {
+      guesses: six,
+      hints: [{ key: "cast", value: "Keanu Reeves" }],
+      answer: null,
+      recorded: false,
+    });
+    const { unmount } = render(<Detective />);
+    await waitFor(() => expect(screen.getByText("Zostało prób: 1 z 8")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /Podpowiedź/ })).toBeDisabled();
+    unmount();
+    const user = userEvent.setup();
+    saveCase("2026-12-01", {
+      guesses: six.slice(0, 5),
+      hints: [{ key: "cast", value: "Keanu Reeves" }],
+      answer: null,
+      recorded: false,
+    });
+    actions.hintCase.mockResolvedValue({ ok: true, data: { key: "year", value: "1999" } });
+    render(<Detective />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Podpowiedź/ })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: /Podpowiedź/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Podpowiedź/ })).toBeDisabled());
   });
 });

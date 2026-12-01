@@ -25,7 +25,7 @@ vi.mock("@/lib/date", async (original) => ({ ...(await original<object>()), wars
 vi.mock("@/lib/detectiveCandidates", () => ({ loadDetectiveCandidates: data.candidates }));
 vi.mock("@/lib/detectivePool", () => ({ loadFacts: data.facts, loadTitleFacts: data.titleFacts }));
 
-const { guessMovie, openCase, revealCase } = await import("./actions");
+const { guessMovie, hintCase, openCase, revealCase } = await import("./actions");
 
 const facts = (id: number, overrides: Partial<MovieFacts> = {}): MovieFacts => ({
   id,
@@ -153,6 +153,9 @@ describe("revealCase", () => {
     });
     const eight = Array.from({ length: 8 }, (_, index) => `t${index}`);
     expect(await revealCase("2026-12-01", eight)).toMatchObject({ ok: true });
+    expect(await revealCase("2026-12-01", eight.slice(0, 6), 2)).toMatchObject({ ok: true });
+    expect(await revealCase("2026-12-01", eight.slice(0, 2), 99)).toMatchObject({ ok: true });
+    expect(await revealCase("2026-12-01", eight.slice(0, 1), 6)).toMatchObject({ ok: false });
     queries((name) => (name === "detective:getDay" ? day : null));
     expect(await revealCase("2026-12-01", ["answer"])).toMatchObject({
       ok: true,
@@ -160,5 +163,19 @@ describe("revealCase", () => {
     });
     queries(() => null);
     expect(await revealCase("2026-12-01", ["answer"])).toMatchObject({ ok: false });
+  });
+});
+
+describe("hintCase", () => {
+  it("gives the next unknown clue of today's movie", async () => {
+    queries((name) => (name === "detective:getDay" ? day : null));
+    expect(await hintCase("2026-12-01", [])).toEqual({ ok: true, data: { key: "year", value: "1999" } });
+    expect(await hintCase("2026-12-01", ["year", "genres", "directors", "cast", "countries", "revenue"])).toEqual({
+      ok: false,
+      error: "Wszystkie poszlaki są już znane.",
+    });
+    expect(await hintCase("2026-11-01", [])).toMatchObject({ ok: false });
+    queries(() => null);
+    expect(await hintCase("2026-11-30", [])).toMatchObject({ ok: false });
   });
 });

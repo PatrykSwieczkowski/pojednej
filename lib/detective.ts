@@ -113,8 +113,9 @@ const SQUARE: Record<Mark, string> = {
   unknown: "⬜",
 };
 
-export function detectiveShare(number: number, guesses: DetectiveGuess[], won: boolean) {
-  const score = won ? `${guesses.length}/${DETECTIVE_ATTEMPTS}` : `X/${DETECTIVE_ATTEMPTS}`;
+export function detectiveShare(number: number, guesses: DetectiveGuess[], won: boolean, hints = 0) {
+  const used = guesses.length + hints;
+  const score = `${won ? used : "X"}/${DETECTIVE_ATTEMPTS}${hints ? ` 💡${hints}` : ""}`;
   const rows = guesses.map((guess) => CLUE_KEYS.map((key) => SQUARE[guess.feedback[key].mark]).join(""));
   return [`pojednej.com 🕵️ Detektyw #${number} ${score}`, ...rows].join("\n");
 }
@@ -126,4 +127,60 @@ export function dayIndex(date: string, size: number) {
     hash = Math.imul(hash, 16777619);
   }
   return size ? (hash >>> 0) % size : 0;
+}
+
+export type ClueKey = (typeof CLUE_KEYS)[number];
+
+export type DetectiveHint = { key: ClueKey; value: string };
+
+export const CLUE_LABEL: Record<ClueKey, string> = {
+  year: "Rok",
+  genres: "Gatunek",
+  countries: "Kraj",
+  directors: "Reżyseria",
+  cast: "Obsada",
+  revenue: "Zarobki",
+};
+
+const HINT_ORDER: ClueKey[] = ["year", "genres", "directors", "cast", "countries", "revenue"];
+
+export function hintValue(key: ClueKey, answer: MovieFacts) {
+  switch (key) {
+    case "year":
+      return answer.year ? String(answer.year) : null;
+    case "genres":
+      return answer.genres.length ? answer.genres.join(", ") : null;
+    case "countries":
+      return answer.countries.length ? answer.countries.join(", ") : null;
+    case "directors":
+      return answer.directors.length ? answer.directors.join(", ") : null;
+    case "cast":
+      return answer.cast[0]?.name ?? null;
+    case "revenue":
+      return answer.revenue ? money(answer.revenue) : null;
+  }
+}
+
+export function pickHint(answer: MovieFacts, known: string[]): DetectiveHint | null {
+  for (const key of HINT_ORDER) {
+    if (known.includes(key)) continue;
+    const value = hintValue(key, answer);
+    if (value) return { key, value };
+  }
+  return null;
+}
+
+export function knownClues(guesses: DetectiveGuess[], hints: DetectiveHint[]) {
+  const known = new Map<ClueKey, string>();
+  for (const hint of hints) known.set(hint.key, hint.value);
+  for (const guess of guesses) {
+    const { feedback } = guess;
+    if (feedback.year.mark === "match" && feedback.year.value) known.set("year", String(feedback.year.value));
+    if (feedback.genres.mark === "match") known.set("genres", feedback.genres.value.join(", "));
+    if (feedback.countries.mark === "match") known.set("countries", feedback.countries.value.join(", "));
+    if (feedback.directors.mark === "match") known.set("directors", feedback.directors.value.join(", "));
+    if (feedback.revenue.mark === "match" && feedback.revenue.value)
+      known.set("revenue", money(feedback.revenue.value));
+  }
+  return known;
 }
