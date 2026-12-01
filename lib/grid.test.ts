@@ -92,24 +92,12 @@ describe("grid categories", () => {
   it("builds categories only from people and traits that show up often enough", () => {
     const categories = categoriesFrom(richPool());
     const kinds = new Set(categories.map((category) => category.kind));
-    expect(kinds).toEqual(new Set(["actor", "director", "decade", "genre", "country", "money", "oscar"]));
+    expect(kinds).toEqual(new Set(["actor", "liveAction", "decade", "genre", "country", "money", "oscar"]));
     expect(categories).toContainEqual({
       kind: "actor",
       value: "1",
       label: "z udziałem: Hugh Jackman",
       image: "https://image.tmdb.org/t/p/w185/hugh.jpg",
-    });
-    expect(categories).toContainEqual({
-      kind: "director",
-      value: "James Cameron",
-      label: "reżyseria: James Cameron",
-      image: "https://image.tmdb.org/t/p/w185/cameron.jpg",
-    });
-    expect(categories).toContainEqual({
-      kind: "director",
-      value: "Ridley Scott",
-      label: "reżyseria: Ridley Scott",
-      image: null,
     });
     expect(categories).toContainEqual({ kind: "actor", value: "2", label: "z udziałem: Zoe Saldaña", image: null });
     expect(categories).toContainEqual({ kind: "oscar", value: "won", label: "zdobył Oscara" });
@@ -139,7 +127,9 @@ describe("making a board", () => {
   it("puts people in rows and traits in columns with at least three answers per cell", () => {
     const pool = richPool();
     const board = makeBoard(pool, "2026-12-01")!;
-    expect(board.rows.every((row) => row.kind === "actor" || row.kind === "director")).toBe(true);
+    expect(
+      board.rows.every((row) => row.kind === "actor" || row.kind === "animated" || row.kind === "liveAction"),
+    ).toBe(true);
     expect(board.cols.every((col) => !["actor", "director"].includes(col.kind))).toBe(true);
     expect(board.cols.filter((col) => col.kind === "genre").length).toBeLessThanOrEqual(2);
     for (const row of board.rows)
@@ -150,8 +140,10 @@ describe("making a board", () => {
 
   it("never returns the current board when rerolling", () => {
     const pool = richPool();
-    const current = makeBoard(pool, "2026-12-01")!;
-    const rerolled = makeBoard(pool, "2026-12-01", current);
+    const current = makeBoard(pool, "2026-12-01:reroll")!;
+    const reordered = { rows: [...current.rows].reverse(), cols: [...current.cols].reverse() };
+    expect(boardKey(reordered)).toBe(boardKey(current));
+    const rerolled = makeBoard(pool, "2026-12-01:reroll", reordered);
     expect(rerolled).not.toBeNull();
     expect(boardKey(rerolled!)).not.toBe(boardKey(current));
   });

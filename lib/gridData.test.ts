@@ -36,6 +36,7 @@ const board = {
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "http://127.0.0.1:3210");
   vi.stubEnv("ADMIN_SECRET", "secret-for-tests-only");
+  vi.stubEnv("TMDB_API_KEY", "tmdb-test-key");
 });
 
 afterEach(() => {
@@ -79,14 +80,24 @@ describe("grid boards", () => {
   });
 
   it("rerolls with a fresh seed and replaces the board", async () => {
-    data.candidates.mockResolvedValue([]);
+    data.query.mockResolvedValue({ ...board, date: "2026-12-03" });
+    data.candidates.mockResolvedValue([{ tmdbId: 1, titleId: "t1" }]);
+    data.facts.mockResolvedValue({
+      id: 1,
+      title: "Film",
+      year: 2000,
+      poster: null,
+      genres: [],
+      countries: [],
+      cast: [],
+    });
     data.make.mockReturnValue(board);
     data.mutation.mockResolvedValue({ ...board, date: "2026-12-03" });
     expect(await rerollBoard("2026-12-03")).toEqual(board);
     expect(data.make.mock.calls[0][1]).toMatch(/^2026-12-03:\d+$/);
     expect(data.mutation).toHaveBeenCalledWith("grid:saveBoard", expect.objectContaining({ replace: true }));
     data.make.mockReturnValue(null);
-    expect(await rerollBoard("2026-12-03")).toBeNull();
+    await expect(rerollBoard("2026-12-03")).rejects.toThrow("Nie ma innej");
     vi.stubEnv("ADMIN_SECRET", "");
     await expect(ensureBoard("2026-12-01", true)).rejects.toThrow("missing configuration");
   });

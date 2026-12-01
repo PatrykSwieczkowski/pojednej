@@ -174,10 +174,6 @@ export function seeded(seed: string) {
   };
 }
 
-function pick<T>(items: T[], random: () => number) {
-  return items[Math.floor(random() * items.length)];
-}
-
 const ROW_CATEGORIES: CategoryKind[] = ["actor", "animated", "liveAction"];
 const TRAITS: CategoryKind[] = ["animated", "liveAction", "studio", "decade", "genre", "country", "money", "oscar"];
 
@@ -205,21 +201,22 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
         cols.every((col) => compatible.get(`${row.kind}:${row.value}|${col.kind}:${col.value}`)),
     );
     if (fitting.length < GRID_SIZE) return;
-    const rows: Category[] = [];
-    while (rows.length < GRID_SIZE) {
-      const selectedActors = rows.filter((row) => row.kind === "actor").length;
-      const available = fitting.filter(
-        (person) => !rows.includes(person) && (person.kind !== "actor" || selectedActors < 2),
-      );
-      if (!available.length) break;
-      rows.push(pick(available, random));
-    }
-    if (rows.length !== GRID_SIZE) return;
-    const board = { rows, cols: [...cols] };
-    if (exclude && boardKey(board) === boardKey(exclude)) return;
-    const weight = cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1;
-    totalWeight += weight;
-    if (random() * totalWeight < weight) selected = board;
+    const considerRows = (start: number, rows: Category[]) => {
+      if (rows.length === GRID_SIZE) {
+        const board = { rows, cols: [...cols] };
+        if (exclude && boardKey(board) === boardKey(exclude)) return;
+        const weight = cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1;
+        totalWeight += weight;
+        if (random() * totalWeight < weight) selected = board;
+        return;
+      }
+      for (let index = start; index < fitting.length; index++) {
+        const category = fitting[index];
+        if (category.kind === "actor" && rows.filter((row) => row.kind === "actor").length >= 2) continue;
+        considerRows(index + 1, [...rows, category]);
+      }
+    };
+    considerRows(0, []);
   };
   const visit = (start: number, cols: Category[]) => {
     if (cols.length === GRID_SIZE) {
@@ -244,7 +241,12 @@ export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Bo
 }
 
 export function boardKey(board: Board) {
-  return [...board.rows, ...board.cols].map((category) => `${category.kind}:${category.value}`).join("|");
+  const key = (categories: Category[]) =>
+    categories
+      .map((category) => `${category.kind}:${category.value}`)
+      .sort()
+      .join("|");
+  return `${key(board.rows)}||${key(board.cols)}`;
 }
 
 const KIND_LABEL: Record<CategoryKind, string> = {
