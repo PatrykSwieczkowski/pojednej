@@ -17,6 +17,7 @@ const actions = vi.hoisted(() => ({
   rerollGrid: vi.fn(),
   detectiveDays: vi.fn(),
   rerollDetective: vi.fn(),
+  setDetectiveFilm: vi.fn(),
   findStock: vi.fn(),
   saveTitle: vi.fn(),
   deleteTitle: vi.fn(),
@@ -794,12 +795,12 @@ describe("DetectiveDays", () => {
     const { DetectiveDays } = await import("./DetectiveDays");
     actions.detectiveDays.mockReturnValue(
       ok([
-        { date: "2026-12-01", title: "Matrix", year: 1999, poster: null, played: false },
-        { date: "2026-12-02", title: "Toy Story", year: 1995, poster: null, played: true },
+        { date: "2026-12-01", titleId: "t-matrix", title: "Matrix", year: 1999, poster: null, played: false },
+        { date: "2026-12-02", titleId: "t-toy-story", title: "Toy Story", year: 1995, poster: null, played: true },
       ]),
     );
     actions.rerollDetective.mockReturnValue(
-      ok({ date: "2026-12-01", title: "Incepcja", year: 2010, poster: null, played: false }),
+      ok({ date: "2026-12-01", titleId: "t-inception", title: "Incepcja", year: 2010, poster: null, played: false }),
     );
     render(<DetectiveDays />);
     expect(await screen.findByText("Matrix (1999)")).toBeInTheDocument();
@@ -810,5 +811,15 @@ describe("DetectiveDays", () => {
     expect(await screen.findByText("Incepcja (2010)")).toBeInTheDocument();
     expect(screen.getByText(/Wylosowano film/)).toBeInTheDocument();
     expect(actions.rerollDetective).toHaveBeenCalledWith("2026-12-01");
+    actions.setDetectiveFilm.mockReturnValue(
+      ok({ date: "2026-12-01", titleId: "t-matrix", title: "Matrix", year: 1999, poster: null, played: false }),
+    );
+    await user.click(screen.getAllByRole("button", { name: "Zmień film" })[0]);
+    await user.type(screen.getByRole("textbox"), "Matrix");
+    await user.click(await screen.findByRole("button", { name: /Matrix/ }));
+    await user.click(screen.getByRole("button", { name: "Ustaw film" }));
+    expect(await screen.findByText("Matrix (1999)")).toBeInTheDocument();
+    expect(screen.getByText(/Ustawiono film/)).toBeInTheDocument();
+    expect(actions.setDetectiveFilm).toHaveBeenCalledWith("2026-12-01", "t-matrix");
   });
 });
