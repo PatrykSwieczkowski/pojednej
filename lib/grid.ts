@@ -181,7 +181,7 @@ function pick<T>(items: T[], random: () => number) {
 const ROW_CATEGORIES: CategoryKind[] = ["actor", "animated", "liveAction"];
 const TRAITS: CategoryKind[] = ["animated", "liveAction", "studio", "decade", "genre", "country", "money", "oscar"];
 
-export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
+export function makeBoard(pool: MovieFacts[], seed: string, exclude?: Board): Board | null {
   const categories = categoriesFrom(pool);
   const rowsPool = categories.filter((category) => ROW_CATEGORIES.includes(category.kind));
   const traits = categories.filter((category) => TRAITS.includes(category.kind));
@@ -215,9 +215,11 @@ export function makeBoard(pool: MovieFacts[], seed: string): Board | null {
       rows.push(pick(available, random));
     }
     if (rows.length !== GRID_SIZE) return;
+    const board = { rows, cols: [...cols] };
+    if (exclude && boardKey(board) === boardKey(exclude)) return;
     const weight = cols.some((col) => col.kind === "money") ? 1 - MONEY_SKIP : 1;
     totalWeight += weight;
-    if (random() * totalWeight < weight) selected = { rows, cols: [...cols] };
+    if (random() * totalWeight < weight) selected = board;
   };
   const visit = (start: number, cols: Category[]) => {
     if (cols.length === GRID_SIZE) {

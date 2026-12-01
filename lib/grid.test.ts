@@ -148,6 +148,14 @@ describe("making a board", () => {
     expect(boardKey(makeBoard(pool, "2026-12-01:reroll")!)).not.toBe(boardKey(board));
   });
 
+  it("never returns the current board when rerolling", () => {
+    const pool = richPool();
+    const current = makeBoard(pool, "2026-12-01")!;
+    const rerolled = makeBoard(pool, "2026-12-01", current);
+    expect(rerolled).not.toBeNull();
+    expect(boardKey(rerolled!)).not.toBe(boardKey(current));
+  });
+
   it("gives up without enough people or traits", () => {
     expect(makeBoard([movie()], "2026-12-01")).toBeNull();
     const onlyPeople = Array.from({ length: 6 }, () => movie({ cast: [star(1, "A")], year: null, genres: [] }));
