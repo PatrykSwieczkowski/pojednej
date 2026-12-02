@@ -2,6 +2,7 @@ import { MODES } from "@/lib/modes";
 import type { Mode, TitleMode } from "@/lib/search";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { useLocale } from "@/lib/i18n";
 
 export type SceneName = "cinema" | "room" | "music" | "desk";
 
@@ -37,9 +38,21 @@ export function CinemaHall({
   strip: ReactNode;
   ticket: ReactNode;
 }) {
+  const locale = useLocale();
   const art = SCENES[scene];
+  const label =
+    locale === "en"
+      ? (
+          {
+            cinema: "Movie theater",
+            room: "Gamer's room with an old computer",
+            music: "Room with a record player",
+            desk: "Screenwriter's desk with a typewriter",
+          } as const
+        )[scene]
+      : art.label;
   return (
-    <section className="cinema" data-scene={scene} data-lights={lights} aria-label={art.label}>
+    <section className="cinema" data-scene={scene} data-lights={lights} aria-label={label}>
       <div className="cinema-view">
         <div className="cinema-scene">
           <Image

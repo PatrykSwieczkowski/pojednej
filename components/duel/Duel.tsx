@@ -9,18 +9,28 @@ import { api } from "@/convex/_generated/api";
 import { DUEL_KINDS, DUEL_KIND_KEYS, type DuelKind } from "@/lib/duel";
 import type { PublicRound } from "@/lib/duelGame";
 import { NAME_MAX } from "@/lib/duelName";
+import { prepareDuelPoolsInBackground } from "@/lib/duelWarmup";
 import { loadDuelBest, loadDuelKind, saveDuelBest, saveDuelKind } from "@/lib/storage";
 import { Modal } from "../modals/Modal";
+import { tr, useLocale } from "@/lib/i18n";
 
 type Pick = { index: number; correct: boolean; values: [string, string] };
 
 export const NEXT_ROUND_MS = 1300;
 
 function Leaderboard({ kind, highlight }: { kind: DuelKind; highlight: string | null }) {
+  const locale = useLocale();
   const rows = useQuery(api.duel.leaderboard, { kind });
-  if (rows === undefined) return <p className="duel-board-empty">Wczytuję ranking</p>;
+  if (rows === undefined)
+    return <p className="duel-board-empty">{locale === "en" ? "Loading leaderboard" : "Wczytuję ranking"}</p>;
   if (rows.length === 0)
-    return <p className="duel-board-empty">Ranking jest pusty. Zdobądź punkt i wpisz się pierwszy.</p>;
+    return (
+      <p className="duel-board-empty">
+        {locale === "en"
+          ? "The leaderboard is empty. Score a point and be the first to join."
+          : "Ranking jest pusty. Zdobądź punkt i wpisz się pierwszy."}
+      </p>
+    );
   return (
     <ol className="duel-board">
       {rows.map((row, index) => (
@@ -35,6 +45,7 @@ function Leaderboard({ kind, highlight }: { kind: DuelKind; highlight: string | 
 }
 
 export function Duel() {
+  const locale = useLocale();
   const [kind, setKind] = useState<DuelKind>(() => loadDuelKind());
   const [runId, setRunId] = useState<string | null>(null);
   const [round, setRound] = useState<PublicRound | null>(null);
@@ -77,7 +88,8 @@ export function Duel() {
   };
 
   const startOnMount = useEffectEvent(() => {
-    void start();
+    setBusy(true);
+    void prepareDuelPoolsInBackground().then(() => start());
   });
   useEffect(() => {
     const id = window.setTimeout(() => startOnMount(), 0);
@@ -149,8 +161,8 @@ export function Duel() {
 
   const head = (
     <div className="duel-head">
-      <h1 className="duel-title">Wyżej czy niżej</h1>
-      <div className="duel-kinds" role="radiogroup" aria-label="Rodzaj filmów">
+      <h1 className="duel-title">{locale === "en" ? "Higher or lower" : "Wyżej czy niżej"}</h1>
+      <div className="duel-kinds" role="radiogroup" aria-label={locale === "en" ? "Movie type" : "Rodzaj filmów"}>
         {DUEL_KIND_KEYS.map((key) => (
           <button
             key={key}
@@ -160,19 +172,19 @@ export function Duel() {
             disabled={busy && key !== kind}
             onClick={() => switchKind(key)}
           >
-            {DUEL_KINDS[key].label}
+            {tr(DUEL_KINDS[key].label, locale)}
           </button>
         ))}
       </div>
       <p className="duel-score">
         <span>
-          Wynik <b className="tabular">{score}</b>
+          {locale === "en" ? "Score" : "Wynik"} <b className="tabular">{score}</b>
         </span>
         <span>
-          Rekord <b className="tabular">{Math.max(best, score)}</b>
+          {locale === "en" ? "Best" : "Rekord"} <b className="tabular">{Math.max(best, score)}</b>
         </span>
         <button type="button" onClick={() => setBoardOpen(true)} className="duel-board-open">
-          Ranking
+          {locale === "en" ? "Leaderboard" : "Ranking"}
         </button>
       </p>
     </div>
@@ -181,7 +193,7 @@ export function Duel() {
   const board = (
     <Modal
       open={boardOpen}
-      title={`Najlepsi gracze: ${DUEL_KINDS[kind].label.toLowerCase()}`}
+      title={`${locale === "en" ? "Top players" : "Najlepsi gracze"}: ${tr(DUEL_KINDS[kind].label, locale).toLowerCase()}`}
       onClose={() => setBoardOpen(false)}
     >
       <Leaderboard kind={kind} highlight={saved} />
@@ -195,14 +207,14 @@ export function Duel() {
         {head}
         {error ? (
           <>
-            <p className="duel-empty">{error}</p>
+            <p className="duel-empty">{tr(error, locale)}</p>
             <button type="button" onClick={() => void start()} className="duel-again">
-              Spróbuj ponownie
+              {locale === "en" ? "Try again" : "Spróbuj ponownie"}
             </button>
           </>
         ) : (
           <p className="duel-empty" role="status">
-            Losuję filmy
+            {locale === "en" ? "Picking movies" : "Losuję filmy"}
           </p>
         )}
         {board}
@@ -217,16 +229,20 @@ export function Duel() {
       {over ? (
         <section className="duel-over" aria-labelledby="duel-over-title">
           <h2 id="duel-over-title" className="duel-over-title">
-            Koniec gry
+            {locale === "en" ? "Game over" : "Koniec gry"}
           </h2>
           <p>
-            Wynik: <b className="tabular">{score}</b>
-            {record && <span className="duel-record"> To nowy rekord!</span>}
+            {locale === "en" ? "Score:" : "Wynik:"} <b className="tabular">{score}</b>
+            {record && (
+              <span className="duel-record"> {locale === "en" ? "New personal best!" : "To nowy rekord!"}</span>
+            )}
           </p>
           {ranked && !saved && (
             <form onSubmit={submitName} className="duel-name-form">
               <label htmlFor="duel-name" className="duel-name-label">
-                Jesteś w top 10! Wpisz nick do rankingu
+                {locale === "en"
+                  ? "You're in the top 10! Add a nickname to the leaderboard"
+                  : "Jesteś w top 10! Wpisz nick do rankingu"}
               </label>
               <input
                 id="duel-name"
@@ -238,35 +254,39 @@ export function Duel() {
                 className="duel-name-input"
               />
               <button type="submit" disabled={busy} className="duel-again">
-                Zapisz
+                {locale === "en" ? "Save" : "Zapisz"}
               </button>
               {nameError && (
                 <p role="alert" className="duel-name-error">
-                  {nameError}
+                  {tr(nameError, locale)}
                 </p>
               )}
             </form>
           )}
-          {saved && <p className="duel-record">Twój nick jest w rankingu.</p>}
+          {saved && (
+            <p className="duel-record">
+              {locale === "en" ? "Your nickname is on the leaderboard." : "Twój nick jest w rankingu."}
+            </p>
+          )}
           <div className="duel-actions">
             <button ref={again} type="button" disabled={busy} onClick={() => void start()} className="duel-again">
-              Zagraj jeszcze raz
+              {locale === "en" ? "Play again" : "Zagraj jeszcze raz"}
             </button>
             <Link href="/" className="duel-link">
-              Wróć na pulpit
+              {locale === "en" ? "Back to dashboard" : "Wróć na pulpit"}
             </Link>
           </div>
         </section>
       ) : (
         <p className="duel-question" aria-live="polite">
-          {round.question}
+          {tr(round.question, locale)}
         </p>
       )}
       {error && (
         <p role="alert" className="duel-error">
-          {error}{" "}
+          {tr(error, locale)}{" "}
           <button type="button" onClick={() => void start()} className="duel-error-restart">
-            Zacznij nową grę
+            {locale === "en" ? "Start a new game" : "Zacznij nową grę"}
           </button>
         </p>
       )}
@@ -280,13 +300,13 @@ export function Duel() {
                 type="button"
                 data-slot={index}
                 onClick={() => void choose(index)}
-                aria-label={movie.title}
+                aria-label={locale === "en" ? (movie.englishTitle ?? movie.title) : movie.title}
                 aria-disabled={pick !== null || busy}
                 className={`duel-card ${state}`}
               >
                 <span className="duel-poster">
                   <Image
-                    src={movie.poster}
+                    src={locale === "en" ? (movie.englishPoster ?? movie.poster) : movie.poster}
                     alt=""
                     fill
                     unoptimized
@@ -300,12 +320,13 @@ export function Duel() {
           })}
           {round.pair.map((movie, index) => (
             <span key={movie.id} aria-hidden="true" data-slot={index} className="duel-name">
-              {movie.title}
+              {locale === "en" ? (movie.englishTitle ?? movie.title) : movie.title}
             </span>
           ))}
           {pick?.correct && (
             <p className="duel-verdict" role="status">
-              Dobrze!<span className="sr-only"> Kolejna para za chwilę</span>
+              {locale === "en" ? "Correct!" : "Dobrze!"}
+              <span className="sr-only"> {locale === "en" ? "Next pair coming up" : "Kolejna para za chwilę"}</span>
             </p>
           )}
         </div>

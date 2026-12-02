@@ -64,12 +64,12 @@ export function saveSettings(settings: Settings) {
   write("settings", settings);
 }
 
-export function hasSeenHelp() {
-  return read<{ seen: boolean }>("help", () => ({ seen: false })).seen;
+export function hasSeenHelp(topic?: string) {
+  return read<{ seen: boolean }>(topic ? `help:${topic}` : "help", () => ({ seen: false })).seen;
 }
 
-export function markHelpSeen() {
-  write("help", { seen: true });
+export function markHelpSeen(topic?: string) {
+  write(topic ? `help:${topic}` : "help", { seen: true });
 }
 
 export const settingsScript = `(function(){try{var s=JSON.parse(localStorage.getItem("${PREFIX}:settings")||"{}");var d=document.documentElement;var t=s.theme==="light"?"light":s.theme==="system"&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";d.dataset.theme=t;if(s.motion==="reduced"||s.motion==="full")d.dataset.motion=s.motion;}catch(e){document.documentElement.dataset.theme="dark";}})();`;

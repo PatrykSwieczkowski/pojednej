@@ -6,8 +6,10 @@ const CLOSE_MONEY = 0.5;
 export type MovieFacts = {
   id: number;
   title: string;
+  englishTitle?: string;
   year: number | null;
   poster: string | null;
+  englishPoster?: string | null;
   genres: string[];
   countries: string[];
   directors: string[];
@@ -35,13 +37,22 @@ export type Feedback = {
 export type DetectiveGuess = {
   titleId: string;
   title: string;
+  englishTitle?: string;
   year: number | null;
   poster: string | null;
+  englishPoster?: string | null;
   correct: boolean;
   feedback: Feedback;
 };
 
-export type DetectiveAnswer = { title: string; year: number | null; poster: string | null; facts: MovieFacts };
+export type DetectiveAnswer = {
+  title: string;
+  englishTitle?: string;
+  year: number | null;
+  poster: string | null;
+  englishPoster?: string | null;
+  facts: MovieFacts;
+};
 
 export const CLUE_KEYS = ["year", "genres", "studios", "cast", "countries", "media", "revenue"] as const;
 
@@ -148,11 +159,17 @@ const SQUARE: Record<Mark, string> = {
   unknown: "⬜",
 };
 
-export function detectiveShare(number: number, guesses: DetectiveGuess[], won: boolean, hints = 0) {
+export function detectiveShare(
+  number: number,
+  guesses: DetectiveGuess[],
+  won: boolean,
+  hints = 0,
+  locale: "pl" | "en" = "pl",
+) {
   const used = guesses.length + hints;
   const score = `${won ? used : "X"}/${DETECTIVE_ATTEMPTS}${hints ? ` 💡${hints}` : ""}`;
   const rows = guesses.map((guess) => CLUE_KEYS.map((key) => SQUARE[guess.feedback[key].mark]).join(""));
-  return [`pojednej.com 🕵️ Detektyw #${number} ${score}`, ...rows].join("\n");
+  return [`pojednej.com 🕵️ ${locale === "en" ? "Detective" : "Detektyw"} #${number} ${score}`, ...rows].join("\n");
 }
 
 export function dayIndex(date: string, size: number) {

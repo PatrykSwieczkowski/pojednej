@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createIndex, formatTitle, normalize, search, type TitleEntry } from "@/lib/search";
 import { ForwardIcon } from "../icons";
+import { tr, useLocale } from "@/lib/i18n";
 
 export function GuessInput({
   titles,
@@ -23,6 +24,7 @@ export function GuessInput({
   onSkip?: () => void;
   skipLabel?: string;
 }) {
+  const locale = useLocale();
   const index = useMemo(() => createIndex(titles ?? []), [titles]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<TitleEntry | null>(null);
@@ -41,7 +43,7 @@ export function GuessInput({
 
   const choose = (entry: TitleEntry) => {
     setSelected(entry);
-    setQuery(formatTitle(entry));
+    setQuery(formatTitle(entry, locale));
     setOpen(false);
     setHint("");
     inputRef.current?.focus();
@@ -59,22 +61,27 @@ export function GuessInput({
     if (disabled) return;
     let entry = selected;
     if (!entry) {
-      const exact = results.filter((result) => normalize(result.title) === normalize(query));
+      const exact = results.filter(
+        (result) =>
+          normalize(result.title) === normalize(query) ||
+          (result.originalTitle && normalize(result.originalTitle) === normalize(query)) ||
+          (result.englishTitle && normalize(result.englishTitle) === normalize(query)),
+      );
       if (exact.length === 1) entry = exact[0];
     }
     if (!entry) {
       setHint(
         query.trim()
-          ? "Wybierz tytuł z listy podpowiedzi."
+          ? tr("Wybierz tytuł z listy podpowiedzi.", locale)
           : onSkip
-            ? "Wpisz tytuł albo pomiń kadr."
-            : "Wpisz tytuł filmu.",
+            ? tr("Wpisz tytuł albo pomiń kadr.", locale)
+            : tr("Wpisz tytuł filmu.", locale),
       );
       setOpen(true);
       return;
     }
     if (excluded.has(entry.id)) {
-      setHint("Ten tytuł już padł. Spróbuj innego.");
+      setHint(tr("Ten tytuł już padł. Spróbuj innego.", locale));
       return;
     }
     onGuess(entry);
@@ -105,11 +112,13 @@ export function GuessInput({
         <ul
           id={listId}
           role="listbox"
-          aria-label="Podpowiedzi tytułów"
+          aria-label={tr("Podpowiedzi tytułów", locale)}
           className="absolute inset-x-0 bottom-full mb-2 max-h-[min(50dvh,22rem)] overflow-y-auto rounded-xl border border-line bg-raised p-1.5 shadow-(--shadow)"
         >
           {results.map((entry, position) => {
-            const original = entry.originalTitle && entry.originalTitle !== entry.title ? entry.originalTitle : null;
+            const alternate = entry.originalTitle && entry.originalTitle !== entry.title ? entry.originalTitle : null;
+            const primary = locale === "en" ? (entry.englishTitle ?? entry.title) : entry.title;
+            const secondary = locale === "en" ? null : alternate;
             return (
               <li
                 key={entry.id}
@@ -124,11 +133,11 @@ export function GuessInput({
                 }`}
               >
                 <span className="block font-bold">
-                  {entry.title} <span className="tabular font-normal opacity-80">({entry.year})</span>
+                  {primary} <span className="tabular font-normal opacity-80">({entry.year})</span>
                 </span>
-                {(original || entry.platform) && (
+                {(secondary || entry.platform) && (
                   <span className={`block text-sm ${position === active ? "opacity-80" : "text-text-soft"}`}>
-                    {[original, entry.platform].filter(Boolean).join(", ")}
+                    {[secondary, entry.platform].filter(Boolean).join(", ")}
                   </span>
                 )}
               </li>
@@ -151,7 +160,7 @@ export function GuessInput({
           aria-describedby={hint ? hintId : undefined}
           value={query}
           disabled={disabled}
-          placeholder={titles ? placeholder : "Wczytuję tytuły"}
+          placeholder={titles ? placeholder : tr("Wczytuję tytuły", locale)}
           enterKeyHint="go"
           spellCheck={false}
           autoCapitalize="off"
@@ -173,7 +182,7 @@ export function GuessInput({
           disabled={disabled}
           className="h-12 shrink-0 rounded-full bg-accent px-5 font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
-          Zgadnij
+          {tr("Zgadnij", locale)}
         </button>
         {onSkip && (
           <button
@@ -188,7 +197,7 @@ export function GuessInput({
             title={skipLabel}
             className="grid h-12 shrink-0 place-items-center gap-1 rounded-full border-2 border-line px-3.5 font-display text-lg font-bold text-text-soft transition-colors hover:border-text-soft hover:text-text disabled:opacity-60 sm:flex sm:px-4"
           >
-            <span className="hidden sm:inline">Pomiń</span>
+            <span className="hidden sm:inline">{tr("Pomiń", locale)}</span>
             <ForwardIcon size={20} className="sm:hidden" />
           </button>
         )}

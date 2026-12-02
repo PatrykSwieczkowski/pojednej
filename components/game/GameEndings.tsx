@@ -7,6 +7,7 @@ import { formatCountdown, nextWarsawMidnight } from "@/lib/date";
 import { MAX_ATTEMPTS, type Attempt } from "@/lib/game";
 import { useNow } from "@/lib/hooks";
 import { Squares, days, useEnding, type EndingProps } from "./Ending";
+import { useLocale } from "@/lib/i18n";
 
 const pixel = VT323({ subsets: ["latin", "latin-ext"], weight: "400", display: "swap" });
 
@@ -52,30 +53,44 @@ function Menu({
   className: string;
   children?: ReactNode;
 }) {
+  const locale = useLocale();
   return (
-    <nav aria-label="Co dalej" className={className} onKeyDown={moveFocus}>
+    <nav aria-label={locale === "en" ? "What's next" : "Co dalej"} className={className} onKeyDown={moveFocus}>
       {next && (
         <Link ref={primaryRef} href={next.href} className="ge-option">
-          Graj dalej: {next.label}
+          {locale === "en" ? "Play next: " : "Graj dalej: "}
+          {next.label}
         </Link>
       )}
       {children}
       <Link ref={next ? undefined : primaryRef} href={archiveHref} className="ge-option">
         {archiveLabel}
       </Link>
-      <button type="button" onClick={onClose} aria-label="Wróć do zagadki" className="ge-option">
-        Wróć do zrzutów
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={locale === "en" ? "Back to puzzle" : "Wróć do zagadki"}
+        className="ge-option"
+      >
+        {locale === "en" ? "Back to the game" : "Wróć do zrzutów"}
       </button>
     </nav>
   );
 }
 
-function archiveOption(count: number | null, archive: boolean, label: string) {
+function archiveOption(count: number | null, archive: boolean, label: string, locale: "pl" | "en") {
   if (archive || count === null) return label;
-  return count ? `Archiwum (czeka: ${count})` : "Archiwum";
+  return locale === "en"
+    ? count
+      ? `Archive (${count} waiting)`
+      : "Archive"
+    : count
+      ? `Archiwum (czeka: ${count})`
+      : "Archiwum";
 }
 
 export function ArcadeEnding(props: EndingProps) {
+  const locale = useLocale();
   const { primary, info } = useEnding(props);
   const { result, attempts, streak, archive, next, beat, onClose } = props;
   return (
@@ -91,25 +106,25 @@ export function ArcadeEnding(props: EndingProps) {
           {info.heading}
         </h2>
         <p aria-hidden="true" className={`ge-arcade-headline ${info.won ? "" : "is-over"}`}>
-          {info.won ? "Poziom ukończony" : "Game over"}
+          {locale === "en" ? (info.won ? "Level complete" : "Game over") : info.won ? "Poziom ukończony" : "Game over"}
         </p>
-        <p className="ge-arcade-title">{result?.title ?? "Wczytywanie"}</p>
+        <p className="ge-arcade-title">{result?.title ?? (locale === "en" ? "Loading" : "Wczytywanie")}</p>
         {result && <p className="ge-arcade-year">{result.year}</p>}
         <dl className="ge-arcade-stats">
           <div>
-            <dt>Próba</dt>
+            <dt>{locale === "en" ? "Attempts" : "Próba"}</dt>
             <dd>{info.won ? `${attempts.length} / ${MAX_ATTEMPTS}` : `- / ${MAX_ATTEMPTS}`}</dd>
           </div>
           {!archive && streak > 0 && (
             <div>
-              <dt>Seria</dt>
-              <dd>{days(streak)}</dd>
+              <dt>{locale === "en" ? "Streak" : "Seria"}</dt>
+              <dd>{days(streak, locale)}</dd>
             </div>
           )}
           {info.won && beat != null && (
             <div>
-              <dt>Lepiej niż</dt>
-              <dd>{beat}% graczy</dd>
+              <dt>{locale === "en" ? "Better than" : "Lepiej niż"}</dt>
+              <dd>{locale === "en" ? `${beat}% of players` : `${beat}% graczy`}</dd>
             </div>
           )}
         </dl>
@@ -117,7 +132,7 @@ export function ArcadeEnding(props: EndingProps) {
         <Menu
           primaryRef={primary}
           next={next}
-          archiveLabel={archiveOption(info.waitingCount, archive, info.archiveLabel)}
+          archiveLabel={archiveOption(info.waitingCount, archive, info.archiveLabel, locale)}
           archiveHref={info.archiveHref}
           onClose={onClose}
           className="ge-menu"

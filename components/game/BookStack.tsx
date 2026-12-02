@@ -2,6 +2,7 @@
 
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import { AttemptMark } from "./Ticket";
+import { useLocale } from "@/lib/i18n";
 
 const CROP = { y: 106, height: 150 };
 const BOOKS = [
@@ -50,8 +51,12 @@ export function BookStack({
   status: GameStatus;
   endedLabel: string;
 }) {
+  const locale = useLocale();
   return (
-    <section aria-label={`Stos książek: ${show} numer ${number}`} className="book-stack">
+    <section
+      aria-label={`${locale === "en" ? "Book stack" : "Stos książek"}: ${show} ${locale === "en" ? "number" : "numer"} ${number}`}
+      className="book-stack"
+    >
       <p {...spine(0)} className="book-spine book-stack-head font-display font-black whitespace-nowrap">
         {show} <span className="tabular">#{number}</span>
       </p>
@@ -62,7 +67,7 @@ export function BookStack({
             status === "won" ? "border-[#14582f] text-[#14582f]" : "border-[#8c1d17] text-[#8c1d17]"
           }`}
         >
-          {status === "won" ? "WYGRANA" : endedLabel}
+          {status === "won" ? (locale === "en" ? "WON" : "WYGRANA") : endedLabel}
         </p>
       )}
       <ol>
@@ -87,7 +92,7 @@ export function BookStack({
                   </span>
                 </>
               ) : (
-                <span className="sr-only">jeszcze wolna</span>
+                <span className="sr-only">{locale === "en" ? "empty" : "jeszcze wolna"}</span>
               )}
             </li>
           );

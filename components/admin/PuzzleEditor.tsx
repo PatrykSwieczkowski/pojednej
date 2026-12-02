@@ -269,6 +269,7 @@ export function PuzzleEditor({ mode, id, initialDate }: { mode: Mode; id?: strin
     const result = await findStock("movies", {
       title: entry.title,
       originalTitle: entry.originalTitle,
+      englishTitle: entry.englishTitle,
       year: entry.year,
     });
     setLinesState("idle");

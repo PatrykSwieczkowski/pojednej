@@ -262,6 +262,7 @@ export const listTitles = query({
         id: title._id,
         title: title.title,
         originalTitle: title.originalTitle,
+        englishTitle: title.englishTitle,
         year: title.year,
         platform: title.platform,
         artist: title.artist,
@@ -274,6 +275,8 @@ export const listTitles = query({
 const titleFields = {
   title: v.string(),
   originalTitle: v.optional(v.string()),
+  englishTitle: v.optional(v.string()),
+  englishPoster: v.optional(v.string()),
   year: v.number(),
   platform: v.optional(v.string()),
   artist: v.optional(v.string()),
@@ -282,6 +285,8 @@ const titleFields = {
 function cleanTitle(fields: {
   title: string;
   originalTitle?: string;
+  englishTitle?: string;
+  englishPoster?: string;
   year: number;
   platform?: string;
   artist?: string;
@@ -292,12 +297,17 @@ function cleanTitle(fields: {
     throw new ConvexError("Podaj rok między 1880 a 2100.");
   }
   const originalTitle = fields.originalTitle?.trim();
+  const englishTitle = fields.englishTitle?.trim();
+  const englishPoster = fields.englishPoster?.trim();
   const platform = fields.platform?.trim();
   const artist = fields.artist?.trim();
   return {
     title,
     year: fields.year,
     originalTitle: originalTitle && originalTitle !== title ? originalTitle : undefined,
+    englishTitle: englishTitle || undefined,
+    englishPoster:
+      englishPoster && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(englishPoster) ? englishPoster : undefined,
     platform: platform || undefined,
     artist: artist || undefined,
   };
@@ -318,7 +328,11 @@ export const saveTitle = mutation({
     if (!id) return await ctx.db.insert("titles", { mode, ...clean });
     const existing = await ctx.db.get(id);
     if (!existing) throw new ConvexError("Ten tytuł już nie istnieje.");
-    await ctx.db.replace(id, { mode: existing.mode, ...clean });
+    await ctx.db.replace(id, {
+      mode: existing.mode,
+      ...clean,
+      englishPoster: clean.englishPoster ?? existing.englishPoster,
+    });
     return id;
   },
 });
@@ -332,22 +346,37 @@ export const importTitles = mutation({
       .query("titles")
       .withIndex("by_mode", (q) => q.eq("mode", mode))
       .collect();
-    const names = (row: { title: string; originalTitle?: string; artist?: string }) =>
-      [row.title, row.originalTitle]
+    const names = (row: { title: string; originalTitle?: string; englishTitle?: string; artist?: string }) =>
+      [row.title, row.originalTitle, row.englishTitle]
         .filter(Boolean)
         .map((name) => `${name!.normalize("NFC").trim().toLowerCase()}|${row.artist?.trim().toLowerCase() ?? ""}`);
     const seen = new Set(existing.flatMap((row) => names(row).map((name) => `${name}|${row.year}`)));
     let added = 0;
+    let updated = 0;
     for (const fields of titles) {
       const clean = cleanTitle(fields);
       const own = names(clean);
       const near = [clean.year - 1, clean.year, clean.year + 1];
+      const match = existing.find((row) =>
+        own.some((name) => near.some((year) => row.year === year && names(row).includes(name))),
+      );
+      if (match) {
+        const englishTitle = clean.englishTitle || match.englishTitle;
+        const englishPoster = clean.englishPoster || match.englishPoster;
+        if (englishTitle !== match.englishTitle || englishPoster !== match.englishPoster) {
+          await ctx.db.patch(match._id, { englishTitle, englishPoster });
+          match.englishTitle = englishTitle;
+          match.englishPoster = englishPoster;
+          updated++;
+        }
+        continue;
+      }
       if (own.some((name) => near.some((year) => seen.has(`${name}|${year}`)))) continue;
       own.forEach((name) => seen.add(`${name}|${clean.year}`));
       await ctx.db.insert("titles", { mode, ...clean });
       added++;
     }
-    return { added, skipped: titles.length - added };
+    return { added, updated, skipped: titles.length - added - updated };
   },
 });
 

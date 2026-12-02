@@ -25,7 +25,7 @@ export type TmdbMovie = {
   story: WikiPlot | null;
 };
 
-export type MovieQuery = { title: string; originalTitle?: string; year?: number };
+export type MovieQuery = { title: string; originalTitle?: string; englishTitle?: string; year?: number };
 
 type Fetcher = typeof fetch;
 
@@ -124,7 +124,9 @@ export function toMovie(details: DetailsResponse): TmdbMovie {
 
 export async function findMovieId(key: string, query: MovieQuery, fetcher: Fetcher = fetch) {
   const names = [
-    ...new Set([query.originalTitle, query.title].filter((name): name is string => Boolean(name?.trim()))),
+    ...new Set(
+      [query.originalTitle, query.englishTitle, query.title].filter((name): name is string => Boolean(name?.trim())),
+    ),
   ];
   let id: number | null = null;
   for (const name of names) {

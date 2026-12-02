@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { CloseIcon } from "../icons";
+import { tr, useLocale } from "@/lib/i18n";
 
 export function Modal({
   open,
@@ -14,6 +15,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -42,7 +44,7 @@ export function Modal({
           type="button"
           onClick={onClose}
           className="grid size-11 place-items-center rounded-full text-text-soft transition-colors hover:bg-ground hover:text-text"
-          aria-label="Zamknij"
+          aria-label={tr("Zamknij", locale)}
         >
           <CloseIcon />
         </button>

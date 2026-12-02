@@ -1,4 +1,5 @@
 import { FEATURES } from "@/lib/features";
+import { useLocale } from "@/lib/i18n";
 
 export type Distribution = {
   counts: number[];
@@ -6,7 +7,8 @@ export type Distribution = {
   mistake?: { title: string; percent: number } | null;
 };
 
-export function playersLabel(count: number) {
+export function playersLabel(count: number, locale: "pl" | "en" = "pl") {
+  if (locale === "en") return `${count} ${count === 1 ? "player" : "players"}`;
   const tens = count % 100;
   const ones = count % 10;
   if (count === 1) return "1 gracz";
@@ -14,11 +16,18 @@ export function playersLabel(count: number) {
   return `${count} graczy`;
 }
 
-function describe(index: number, percent: number) {
-  return index === 6 ? `Nie trafili: ${percent}%` : `W ${index + 1}. próbie: ${percent}%`;
+function describe(index: number, percent: number, locale: "pl" | "en") {
+  return locale === "en"
+    ? index === 6
+      ? `Missed: ${percent}%`
+      : `Attempt ${index + 1}: ${percent}%`
+    : index === 6
+      ? `Nie trafili: ${percent}%`
+      : `W ${index + 1}. próbie: ${percent}%`;
 }
 
 export function OthersChart({ distribution, mine }: { distribution: Distribution; mine: number }) {
+  const locale = useLocale();
   const { counts, total } = distribution;
   if (total === 0) return null;
   const percents = counts.map((count) => Math.round((count / total) * 100));
@@ -28,20 +37,25 @@ export function OthersChart({ distribution, mine }: { distribution: Distribution
     <div className="mt-2.5 border-t border-line pt-2">
       <div className="flex items-baseline justify-between gap-3 text-xs text-text-soft">
         <p className="shrink-0">
-          Jak poszło innym <span className="tabular">({playersLabel(total)})</span>
+          {locale === "en" ? "How others did" : "Jak poszło innym"}{" "}
+          <span className="tabular">({playersLabel(total, locale)})</span>
         </p>
         {FEATURES.topMistake && distribution.mistake && (
           <p className="min-w-0 truncate text-right">
-            Najczęściej mylono z: <span className="font-bold text-text">{distribution.mistake.title}</span>{" "}
+            {locale === "en" ? "Most common wrong answer:" : "Najczęściej mylono z:"}{" "}
+            <span className="font-bold text-text">{distribution.mistake.title}</span>{" "}
             <span className="tabular">({distribution.mistake.percent}%)</span>
           </p>
         )}
       </div>
-      <ol aria-label="Rozkład wyników wszystkich graczy" className="mt-1.5 grid grid-cols-7 gap-1.5">
+      <ol
+        aria-label={locale === "en" ? "All players' results" : "Rozkład wyników wszystkich graczy"}
+        className="mt-1.5 grid grid-cols-7 gap-1.5"
+      >
         {percents.map((percent, index) => {
           const own = index === mine;
           return (
-            <li key={index} title={describe(index, percent)} className="min-w-0">
+            <li key={index} title={describe(index, percent, locale)} className="min-w-0">
               <span aria-hidden="true" className="tabular block text-center text-[11px] leading-none font-bold">
                 {percent}%
               </span>
@@ -57,7 +71,7 @@ export function OthersChart({ distribution, mine }: { distribution: Distribution
               >
                 {index === 6 ? "✕" : index + 1}
               </span>
-              <span className="sr-only">{`${describe(index, percent)}${own ? ", to Twój wynik" : ""}`}</span>
+              <span className="sr-only">{`${describe(index, percent, locale)}${own ? (locale === "en" ? ", your result" : ", to Twój wynik") : ""}`}</span>
             </li>
           );
         })}

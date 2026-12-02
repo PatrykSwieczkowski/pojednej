@@ -35,8 +35,10 @@ export type GridHit = {
   correct: boolean;
   tmdbId: number | null;
   title: string;
+  englishTitle?: string;
   year: number;
   poster: string | null;
+  englishPoster?: string | null;
 };
 
 export type GridPick = { cell: number; tmdbId: number };
@@ -393,7 +395,13 @@ export function categoryParts(category: Category) {
   return { kind: KIND_LABEL[category.kind], text: split >= 0 ? category.label.slice(split + 2) : category.label };
 }
 
-export function gridShare(number: number, filled: boolean[], attempts: number, size = GRID_SIZE) {
+export function gridShare(
+  number: number,
+  filled: boolean[],
+  attempts: number,
+  size = GRID_SIZE,
+  locale: "pl" | "en" = "pl",
+) {
   const rows = Array.from({ length: size }, (_, row) =>
     filled
       .slice(row * size, row * size + size)
@@ -401,5 +409,8 @@ export function gridShare(number: number, filled: boolean[], attempts: number, s
       .join(""),
   );
   const score = filled.filter(Boolean).length;
-  return [`pojednej.com 🎞️ Siatka #${number} ${score}/${size * size} (${attempts} prób)`, ...rows].join("\n");
+  return [
+    `pojednej.com 🎞️ ${locale === "en" ? "Movie Grid" : "Siatka"} #${number} ${score}/${size * size} (${attempts} ${locale === "en" ? "guesses" : "prób"})`,
+    ...rows,
+  ].join("\n");
 }

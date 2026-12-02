@@ -3,7 +3,7 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
-import { formatCountdown, formatPolishDate, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
+import { formatCountdown, nextWarsawMidnight, puzzleNumber } from "@/lib/date";
 import {
   addAttempt,
   recordResult,
@@ -36,6 +36,7 @@ import type { Distribution } from "./OthersChart";
 import { ResultPanel } from "./ResultPanel";
 import { StickyNote } from "./StickyNote";
 import { Ticket } from "./Ticket";
+import { modeCopy, tr, useLocale } from "@/lib/i18n";
 
 function Countdown({
   label,
@@ -86,7 +87,8 @@ export function Game({
   onDayChange?: () => void;
   onStats?: () => void;
 }) {
-  const copy = MODES[mode];
+  const locale = useLocale();
+  const copy = modeCopy(mode, locale);
   const group = copy.group;
   const lineView = copy.view === "lines";
   const unit = mode === "music" ? "linijkę" : lineView ? "wskazówkę" : "kadr";
@@ -206,11 +208,12 @@ export function Game({
     else setActive(Math.min(next.attempts.length, 6) - 1);
     if (attempt.kind === "correct" && FEATURES.celebration) setCelebrate(true);
     if (nextStatus !== "playing" && FEATURES.endScreen) setFinishedNow(true);
-    if (attempt.kind === "correct") setAnnouncement(`Brawo, to ${attempt.label}.`);
-    else if (nextStatus === "lost") setAnnouncement("Koniec prób. Odsłaniam tytuł.");
+    if (attempt.kind === "correct")
+      setAnnouncement(`${locale === "en" ? "Correct, it's" : "Brawo, to"} ${attempt.label}.`);
+    else if (nextStatus === "lost") setAnnouncement(tr("Koniec prób. Odsłaniam tytuł.", locale));
     else
       setAnnouncement(
-        `${attempt.kind === "skip" ? "Pominięto" : "Źle"}. Odsłonięto ${unit} ${lineView ? shownLines(mode, nextRevealed, lineTotal) : nextRevealed}.`,
+        `${attempt.kind === "skip" ? (locale === "en" ? "Skipped" : "Pominięto") : locale === "en" ? "Incorrect" : "Źle"}. ${locale === "en" ? "Revealed" : "Odsłonięto"} ${locale === "en" ? (lineView ? "clue" : "frame") : unit} ${lineView ? shownLines(mode, nextRevealed, lineTotal) : nextRevealed}.`,
       );
   };
 
@@ -218,14 +221,14 @@ export function Game({
     setPending(true);
     try {
       const { correct } = await convex.query(api.game.checkGuess, { mode, date, titleId: entry.id });
-      const label = formatTitle(entry);
+      const label = formatTitle(entry, locale);
       commit(correct ? { kind: "correct", titleId: entry.id, label } : { kind: "wrong", titleId: entry.id, label });
       if (!correct) {
         setShakeKey((value) => value + 1);
         if (FEATURES.vibration) navigator.vibrate?.(90);
       }
     } catch {
-      setAnnouncement("Nie udało się sprawdzić odpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
+      setAnnouncement(tr("Nie udało się sprawdzić odpowiedzi. Sprawdź połączenie i spróbuj ponownie.", locale));
     } finally {
       setPending(false);
     }
@@ -247,9 +250,9 @@ export function Game({
         saveGame(mode, date, next, archive);
         return next;
       });
-      setAnnouncement(`Podpowiedź. ${hint.label}: ${hint.value}.`);
+      setAnnouncement(`${locale === "en" ? "Hint" : "Podpowiedź"}. ${tr(hint.label, locale)}: ${hint.value}.`);
     } catch {
-      setAnnouncement("Nie udało się wczytać podpowiedzi. Sprawdź połączenie i spróbuj ponownie.");
+      setAnnouncement(tr("Nie udało się wczytać podpowiedzi. Sprawdź połączenie i spróbuj ponownie.", locale));
     } finally {
       setHintBusy(false);
     }
@@ -266,11 +269,13 @@ export function Game({
   if (puzzle === null) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="font-display text-5xl font-black">{archive ? "Nie ma takiej zagadki" : copy.missing}</h1>
+        <h1 className="font-display text-5xl font-black">
+          {archive ? tr("Nie ma takiej zagadki", locale) : copy.missing}
+        </h1>
         <p className="mt-4 text-text-soft">
           {archive
-            ? "Ta zagadka nie istnieje albo nie została jeszcze opublikowana."
-            : "Nie ma zagadki na dziś. Zajrzyj trochę później."}
+            ? tr("Ta zagadka nie istnieje albo nie została jeszcze opublikowana.", locale)
+            : tr("Nie ma zagadki na dziś. Zajrzyj trochę później.", locale)}
         </p>
       </div>
     );
@@ -278,7 +283,7 @@ export function Game({
 
   const frames: Frame[] = status === "playing" ? known.slice(0, revealed) : (result?.frames ?? known);
   const shownFrame = frames[active] || frames.length === 0 ? active : frames.length - 1;
-  const share = shareText(mode, number, game, archive);
+  const share = shareText(mode, number, game, archive, locale);
   const nextMode =
     FEATURES.nextMode && !archive && status !== "playing"
       ? RELEASED_MODES.find((other) => {
@@ -301,7 +306,7 @@ export function Game({
           attempts: game.attempts,
           result,
           streak: archive ? 0 : visibleStreak(loadStats(mode), number),
-          next: nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined,
+          next: nextMode ? { href: MODES[nextMode].path, label: modeCopy(nextMode, locale).label } : undefined,
           beat: status === "won" ? beatPercent(others, game.attempts.length) : null,
           onClose: () => setEndOpen(false),
         }
@@ -322,20 +327,20 @@ export function Game({
       }`}
     >
       <h1 className="sr-only">
-        pojednej.com, {copy.label}, {copy.show.toLowerCase()} numer {number}
+        pojednej.com, {copy.label}, {copy.show.toLowerCase()} {locale === "en" ? "number" : "numer"} {number}
       </h1>
       <CinemaHall
         scene={sceneOf(mode)}
         lights={status === "playing" ? "dim" : "up"}
         note={
           loading && slow
-            ? "Wolne połączenie, wciąż wczytuję zagadkę"
+            ? tr("Wolne połączenie, wciąż wczytuję zagadkę", locale)
             : puzzle?.sample
               ? music
-                ? "Przykładowa zagadka z tekstem zastępczym"
+                ? tr("Przykładowa zagadka z tekstem zastępczym", locale)
                 : lineView
-                  ? "Przykładowa zagadka"
-                  : "Przykładowa zagadka z kadrami zastępczymi"
+                  ? tr("Przykładowa zagadka", locale)
+                  : tr("Przykładowa zagadka z kadrami zastępczymi", locale)
               : undefined
         }
         overlay={!ending ? undefined : group === "games" ? <ArcadeEnding {...ending} /> : <CurtainEnding {...ending} />}
@@ -366,7 +371,12 @@ export function Game({
           <AttemptsBoard
             show={copy.show}
             number={number}
-            dateLabel={formatPolishDate(date)}
+            dateLabel={new Intl.DateTimeFormat(locale === "en" ? "en-US" : "pl-PL", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "Europe/Warsaw",
+            }).format(new Date(`${date}T12:00:00Z`))}
             attempts={game.attempts}
             status={status}
             endedLabel={copy.ended}
@@ -392,7 +402,7 @@ export function Game({
             shakeKey={shakeKey}
             onGuess={guess}
             onSkip={() => commit({ kind: "skip" })}
-            skipLabel={`Pomiń ${unit}`}
+            skipLabel={`${locale === "en" ? "Skip" : "Pomiń"} ${locale === "en" ? (lineView ? "clue" : "frame") : unit}`}
           />
         ) : (
           <ResultPanel
@@ -402,7 +412,7 @@ export function Game({
             share={share}
             onStats={onStats}
             others={others}
-            next={nextMode ? { href: MODES[nextMode].path, label: MODES[nextMode].label } : undefined}
+            next={nextMode ? { href: MODES[nextMode].path, label: modeCopy(nextMode, locale).label } : undefined}
             extra={
               !archive ? (
                 <div

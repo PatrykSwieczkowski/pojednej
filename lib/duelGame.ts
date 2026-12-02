@@ -1,6 +1,14 @@
 import { QUESTIONS, formatValue, nextRound, valueOf, type DuelMovie, type DuelQuestion } from "./duel";
 
-export type Slot = { id: number; title: string; poster: string; value: number; label: string };
+export type Slot = {
+  id: number;
+  title: string;
+  englishTitle?: string;
+  poster: string;
+  englishPoster?: string;
+  value: number;
+  label: string;
+};
 
 export type RunState = {
   score: number;
@@ -10,7 +18,7 @@ export type RunState = {
   over: boolean;
 };
 
-export type PublicMovie = { id: number; title: string; poster: string };
+export type PublicMovie = { id: number; title: string; englishTitle?: string; poster: string; englishPoster?: string };
 
 export type PublicRound = { question: string; pair: [PublicMovie, PublicMovie] };
 
@@ -26,7 +34,9 @@ function slot(question: DuelQuestion, movie: DuelMovie): Slot {
   return {
     id: movie.id,
     title: movie.title,
+    ...(movie.englishTitle ? { englishTitle: movie.englishTitle } : {}),
     poster: movie.poster,
+    ...(movie.englishPoster ? { englishPoster: movie.englishPoster } : {}),
     value: valueOf(question, movie) ?? 0,
     label: formatValue(question, movie),
   };
@@ -52,8 +62,20 @@ export function reveal(state: RunState): PublicRound {
   return {
     question: QUESTIONS[state.question].text,
     pair: [
-      { id: a.id, title: a.title, poster: a.poster },
-      { id: b.id, title: b.title, poster: b.poster },
+      {
+        id: a.id,
+        title: a.title,
+        ...(a.englishTitle ? { englishTitle: a.englishTitle } : {}),
+        poster: a.poster,
+        ...(a.englishPoster ? { englishPoster: a.englishPoster } : {}),
+      },
+      {
+        id: b.id,
+        title: b.title,
+        ...(b.englishTitle ? { englishTitle: b.englishTitle } : {}),
+        poster: b.poster,
+        ...(b.englishPoster ? { englishPoster: b.englishPoster } : {}),
+      },
     ],
   };
 }

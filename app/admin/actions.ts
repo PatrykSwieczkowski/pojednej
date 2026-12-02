@@ -155,6 +155,7 @@ export type TitleInput = {
   mode: TitleMode;
   title: string;
   originalTitle?: string;
+  englishTitle?: string;
   year: number;
   platform?: string;
   artist?: string;
@@ -293,7 +294,7 @@ export async function setDetectiveFilm(date: string, titleId: string) {
       throw new ConvexError("Można zmienić film tylko na dzisiejszą albo przyszłą sprawę.");
     const title = await client.query(api.detective.title, { secret, id: titleId });
     if (!title) throw new ConvexError("Wybierz film z katalogu filmów.");
-    const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+    const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year, title.englishTitle);
     if (!facts) throw new ConvexError("Nie udało się pobrać danych tego filmu z TMDB. Wybierz inny film.");
     const day = await client.mutation(api.detective.replaceDay, {
       secret,

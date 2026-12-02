@@ -38,7 +38,7 @@ describe("Duel", () => {
         correct: true,
         values: ["1980", "1990"],
         score: 1,
-        next: round(3, 4, "Który film trwa dłużej?"),
+        next: round(3, 4, "Który film jest starszy?"),
         ranked: false,
       },
     });
@@ -58,7 +58,7 @@ describe("Duel", () => {
     await act(async () => {
       vi.advanceTimersByTime(NEXT_ROUND_MS);
     });
-    expect(screen.getByText("Który film trwa dłużej?")).toBeInTheDocument();
+    expect(screen.getByText("Który film jest starszy?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Film 3" })).toBeInTheDocument();
   });
 
