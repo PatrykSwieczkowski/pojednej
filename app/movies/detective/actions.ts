@@ -63,14 +63,18 @@ export async function openCase(
           (guess): guess is DetectiveGuess & { tmdbId: number } => guess !== null,
         )
       : [];
-    const guesses = savedGuesses.map(({ titleId, title, year, poster, correct, feedback }) => ({
-      titleId,
-      title,
-      year,
-      poster,
-      correct,
-      feedback,
-    }));
+    const guesses = savedGuesses.map(
+      ({ titleId, title, englishTitle, year, poster, englishPoster, correct, feedback }) => ({
+        titleId,
+        title,
+        englishTitle,
+        year,
+        poster,
+        englishPoster,
+        correct,
+        feedback,
+      }),
+    );
     const hints = progress
       ? progress.hints.flatMap((key) => {
           const value = hintValue(key, day.facts);
@@ -89,23 +93,25 @@ async function buildGuess(
 ): Promise<(DetectiveGuess & { tmdbId: number }) | null> {
   const title = await client.query(api.detective.title, { secret, id: titleId });
   if (!title) return null;
-  const base = { titleId: title._id as string, title: title.title, year: title.year };
+  const base = { titleId: title._id as string, title: title.title, englishTitle: title.englishTitle, year: title.year };
   if (title._id === day.titleId) {
     return {
       ...base,
       tmdbId: day.facts.id,
       poster: day.facts.poster,
+      englishPoster: day.facts.englishPoster,
       correct: true,
       feedback: solvedFeedback(day.facts),
     };
   }
-  const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+  const facts = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year, title.englishTitle);
   if (!facts) return null;
   const correct = facts.id === day.facts.id;
   return {
     ...base,
     tmdbId: facts.id,
     poster: facts.poster,
+    englishPoster: facts.englishPoster,
     correct,
     feedback: correct ? solvedFeedback(day.facts) : compareMovies(facts, day.facts),
   };
@@ -141,8 +147,10 @@ export async function guessMovie(date: string, titleId: string): Promise<Detecti
       data: {
         titleId: guess.titleId,
         title: guess.title,
+        englishTitle: guess.englishTitle,
         year: guess.year,
         poster: guess.poster,
+        englishPoster: guess.englishPoster,
         correct: guess.correct,
         feedback: guess.feedback,
       },
@@ -181,8 +189,10 @@ export async function revealCase(date: string): Promise<DetectiveResult<Detectiv
       ok: true,
       data: {
         title: title?.title ?? day.facts.title,
+        englishTitle: title?.englishTitle ?? day.facts.englishTitle,
         year: title?.year ?? day.facts.year,
         poster: day.facts.poster,
+        englishPoster: day.facts.englishPoster,
         facts: day.facts,
       },
     };

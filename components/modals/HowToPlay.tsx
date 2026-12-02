@@ -4,6 +4,7 @@ import { MAX_ATTEMPTS } from "@/lib/game";
 import { lineCount, startLines } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { Modal } from "./Modal";
+import { tr, useLocale } from "@/lib/i18n";
 
 export type HelpTopic = Mode | "duel" | "detective" | "grid";
 
@@ -142,7 +143,7 @@ function guide(topic: HelpTopic | undefined): Guide {
       };
     case "duel":
       return {
-        lead: "Który film jest starszy, dłuższy albo więcej zarobił? Gra bez limitu, tyle rund, ile dasz radę.",
+        lead: "Który film jest starszy albo więcej zarobił? Gra bez limitu, tyle rund, ile dasz radę.",
         picture: "duel",
         pictureLabel: "Dwa plakaty do wyboru",
         steps: [
@@ -225,6 +226,7 @@ const CLUE_TILES = [
 ] as const;
 
 function Clues({ label }: { label: string }) {
+  const locale = useLocale();
   return (
     <ol aria-label={label} className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
       {CLUE_TILES.map(([name, style]) => (
@@ -232,7 +234,7 @@ function Clues({ label }: { label: string }) {
           key={name}
           className={`grid h-10 place-items-center rounded-md px-1 text-center text-xs font-bold [@media(max-height:720px)]:h-8 ${style}`}
         >
-          {name}
+          {tr(name, locale)}
         </li>
       ))}
     </ol>
@@ -255,20 +257,21 @@ function Duel({ label }: { label: string }) {
 }
 
 export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () => void; mode?: HelpTopic }) {
+  const locale = useLocale();
   const content = guide(mode);
   const lines =
     content.picture === "lines" && mode && mode !== "duel" && mode !== "detective" && mode !== "grid" ? mode : null;
   return (
-    <Modal open={open} title="Jak grać" onClose={onClose}>
+    <Modal open={open} title={tr("Jak grać", locale)} onClose={onClose}>
       <div
         data-mode={mode === "duel" ? "movies" : (mode ?? "movies")}
         className="space-y-4 [@media(max-height:720px)]:space-y-3"
       >
-        <p className="text-text-soft [@media(max-height:720px)]:text-sm">{content.lead}</p>
-        {content.picture === "frames" && <Frames label={content.pictureLabel} />}
-        {lines && <Lines label={content.pictureLabel} total={lineCount(lines)} start={startLines(lines)} />}
-        {content.picture === "duel" && <Duel label={content.pictureLabel} />}
-        {content.picture === "clues" && <Clues label={content.pictureLabel} />}
+        <p className="text-text-soft [@media(max-height:720px)]:text-sm">{tr(content.lead, locale)}</p>
+        {content.picture === "frames" && <Frames label={tr(content.pictureLabel, locale)} />}
+        {lines && <Lines label={tr(content.pictureLabel, locale)} total={lineCount(lines)} start={startLines(lines)} />}
+        {content.picture === "duel" && <Duel label={tr(content.pictureLabel, locale)} />}
+        {content.picture === "clues" && <Clues label={tr(content.pictureLabel, locale)} />}
         <ol className="space-y-3">
           {content.steps.map(([title, body], index) => (
             <li key={title} className="grid grid-cols-[1.75rem_1fr] gap-x-3">
@@ -278,9 +281,9 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
               >
                 {index + 1}
               </span>
-              <p className="font-display text-xl leading-tight font-bold">{title}</p>
+              <p className="font-display text-xl leading-tight font-bold">{tr(title, locale)}</p>
               <p className="text-[0.9375rem] leading-snug text-text-soft">
-                {body}
+                {tr(body, locale)}
                 {content.share && index === content.steps.length - 1 && (
                   <span aria-hidden="true" className="ml-2 inline-flex translate-y-0.5 gap-1">
                     {RESULT.map((style, square) => (
@@ -294,7 +297,7 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
         </ol>
         {content.tip && (
           <p className="rounded-xl border border-dashed border-line px-3.5 py-2.5 text-[0.9375rem] leading-snug">
-            {content.tip}
+            {tr(content.tip, locale)}
           </p>
         )}
         <button
@@ -303,11 +306,13 @@ export function HowToPlay({ open, onClose, mode }: { open: boolean; onClose: () 
           autoFocus
           className="h-12 w-full rounded-full bg-accent font-display text-xl font-bold text-accent-ink transition-[filter] hover:brightness-110"
         >
-          Zaczynam
+          {tr("Zaczynam", locale)}
         </button>
         <p className="text-center text-[0.6875rem] leading-snug text-text-soft">
-          Dane i kadry filmów: TMDB. Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez
-          TMDB. Część zrzutów z gier:{" "}
+          {tr(
+            "Dane i kadry filmów: TMDB. Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB. Część zrzutów z gier: ",
+            locale,
+          )}
           <a href="https://rawg.io" target="_blank" rel="noopener" className="underline underline-offset-2">
             RAWG
           </a>

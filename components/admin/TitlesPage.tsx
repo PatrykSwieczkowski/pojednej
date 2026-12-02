@@ -27,7 +27,9 @@ export function TitlesPage({ mode }: { mode: TitleMode }) {
     const term = normalize(query);
     if (!term) return titles;
     return titles.filter((row) =>
-      normalize(`${row.title} ${row.originalTitle ?? ""} ${row.artist ?? ""} ${row.year}`).includes(term),
+      normalize(
+        `${row.title} ${row.originalTitle ?? ""} ${row.englishTitle ?? ""} ${row.artist ?? ""} ${row.year}`,
+      ).includes(term),
     );
   }, [titles, query]);
 

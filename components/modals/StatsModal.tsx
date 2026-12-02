@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { MAX_ATTEMPTS, visibleStreak, winRate } from "@/lib/game";
 import { warsawDate, puzzleNumber } from "@/lib/date";
-import { MODES, RELEASED_MODES } from "@/lib/modes";
+import { RELEASED_MODES } from "@/lib/modes";
 import type { Mode } from "@/lib/search";
 import { loadStats, playedState } from "@/lib/storage";
 import { Modal } from "./Modal";
+import { modeCopy, tr, useLocale } from "@/lib/i18n";
 
 function Figure({ value, label }: { value: string | number; label: string }) {
   return (
@@ -28,6 +29,7 @@ export function StatsModal({
   onClose: () => void;
   switchable?: boolean;
 }) {
+  const locale = useLocale();
   const [mode, setMode] = useState(initial);
   const stats = loadStats(mode);
   const today = warsawDate();
@@ -38,10 +40,10 @@ export function StatsModal({
   const losses = stats.played - stats.won;
 
   return (
-    <Modal open={open} title={`Statystyki: ${MODES[mode].label}`} onClose={onClose}>
+    <Modal open={open} title={`${tr("Statystyki: ", locale)}${modeCopy(mode, locale).label}`} onClose={onClose}>
       <div data-mode={mode}>
         {switchable && (
-          <div role="group" aria-label="Tryb statystyk" className="mb-5 flex gap-2">
+          <div role="group" aria-label={tr("Tryb statystyk", locale)} className="mb-5 flex gap-2">
             {RELEASED_MODES.map((key) => (
               <button
                 key={key}
@@ -52,27 +54,27 @@ export function StatsModal({
                   key === mode ? "bg-accent text-accent-ink" : "border border-line text-text-soft hover:text-text"
                 }`}
               >
-                {MODES[key].label}
+                {modeCopy(key, locale).label}
               </button>
             ))}
           </div>
         )}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          <Figure value={stats.played} label="Rozegrane" />
-          <Figure value={`${winRate(stats)}%`} label="Wygrane" />
-          <Figure value={visibleStreak(stats, todayNumber)} label="Seria" />
-          <Figure value={stats.maxStreak} label="Najdłuższa seria" />
+          <Figure value={stats.played} label={tr("Rozegrane", locale)} />
+          <Figure value={`${winRate(stats)}%`} label={tr("Wygrane", locale)} />
+          <Figure value={visibleStreak(stats, todayNumber)} label={tr("Seria", locale)} />
+          <Figure value={stats.maxStreak} label={tr("Najdłuższa seria", locale)} />
         </dl>
 
-        <h3 className="mt-7 mb-3 font-display text-xl font-bold">Wygrane według próby</h3>
+        <h3 className="mt-7 mb-3 font-display text-xl font-bold">{tr("Wygrane według próby", locale)}</h3>
         {stats.won === 0 ? (
-          <p className="text-text-soft">{MODES[mode].firstWin}</p>
+          <p className="text-text-soft">{modeCopy(mode, locale).firstWin}</p>
         ) : (
-          <ol className="space-y-1.5" aria-label="Rozkład wygranych według numeru próby">
+          <ol className="space-y-1.5" aria-label={tr("Rozkład wygranych według numeru próby", locale)}>
             {stats.distribution.slice(0, MAX_ATTEMPTS).map((count, index) => {
               const current = index === highlight;
               return (
-                <li key={index} className="flex items-center gap-3" title={`Próba ${index + 1}: ${count}`}>
+                <li key={index} className="flex items-center gap-3" title={tr(`Próba ${index + 1}: ${count}`, locale)}>
                   <span className="tabular w-4 shrink-0 text-right font-display text-lg font-bold text-text-soft">
                     {index + 1}
                   </span>
@@ -83,7 +85,10 @@ export function StatsModal({
                     />
                     <span className={`tabular text-sm ${current ? "font-bold text-text" : "text-text-soft"}`}>
                       {count}
-                      <span className="sr-only"> {count === 1 ? "wygrana" : "wygranych"}</span>
+                      <span className="sr-only">
+                        {" "}
+                        {locale === "en" ? (count === 1 ? "win" : "wins") : count === 1 ? "wygrana" : "wygranych"}
+                      </span>
                     </span>
                   </span>
                 </li>
@@ -93,11 +98,14 @@ export function StatsModal({
         )}
         {losses > 0 && (
           <p className="mt-3 text-sm text-text-soft">
-            Przegrane: <span className="tabular">{losses}</span>
+            {tr("Przegrane", locale)}: <span className="tabular">{losses}</span>
           </p>
         )}
         <p className="mt-6 text-sm text-text-soft">
-          Statystyki liczą tylko codzienne zagadki i zapisują się w tej przeglądarce. Archiwum nie zmienia serii.
+          {tr(
+            "Statystyki liczą tylko codzienne zagadki i zapisują się w tej przeglądarce. Archiwum nie zmienia serii.",
+            locale,
+          )}
         </p>
       </div>
     </Modal>

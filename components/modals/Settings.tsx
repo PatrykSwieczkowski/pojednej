@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { applySettings, loadSettings, saveSettings, type Motion, type Settings, type Theme } from "@/lib/storage";
 import { Modal } from "./Modal";
+import { tr, useLocale } from "@/lib/i18n";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "dark", label: "Ciemny" },
@@ -29,6 +30,7 @@ function Choice<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const locale = useLocale();
   return (
     <fieldset>
       <legend className="mb-2 font-display text-xl font-bold">{legend}</legend>
@@ -46,7 +48,7 @@ function Choice<T extends string>({
               onChange={() => onChange(option.value)}
               className="sr-only"
             />
-            {option.label}
+            {tr(option.label, locale)}
           </label>
         ))}
       </div>
@@ -55,6 +57,7 @@ function Choice<T extends string>({
 }
 
 export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const locale = useLocale();
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
 
   const update = (next: Settings) => {
@@ -64,23 +67,23 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
   };
 
   return (
-    <Modal open={open} title="Ustawienia" onClose={onClose}>
+    <Modal open={open} title={tr("Ustawienia", locale)} onClose={onClose}>
       <div className="space-y-6">
         <Choice
-          legend="Motyw"
+          legend={tr("Motyw", locale)}
           name="theme"
           options={THEMES}
           value={settings.theme}
           onChange={(theme) => update({ ...settings, theme })}
         />
         <Choice
-          legend="Animacje"
+          legend={tr("Animacje", locale)}
           name="motion"
           options={MOTIONS}
           value={settings.motion}
           onChange={(motion) => update({ ...settings, motion })}
         />
-        <p className="text-sm text-text-soft">Ustawienia zapisujemy tylko w tej przeglądarce.</p>
+        <p className="text-sm text-text-soft">{tr("Ustawienia zapisujemy tylko w tej przeglądarce.", locale)}</p>
       </div>
     </Modal>
   );

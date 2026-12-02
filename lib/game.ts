@@ -108,8 +108,8 @@ function squares(game: GameState) {
   }).join(" ");
 }
 
-export function shareText(mode: Mode, number: number, game: GameState, archive = false) {
-  const header = `pojednej.com ${MODE_EMOJI[mode]} #${number}${archive ? " (archiwum)" : ""}`;
+export function shareText(mode: Mode, number: number, game: GameState, archive = false, locale: "pl" | "en" = "pl") {
+  const header = `pojednej.com ${MODE_EMOJI[mode]} #${number}${archive ? (locale === "en" ? " (archive)" : " (archiwum)") : ""}`;
   return `${header}\n${squares(game)}${game.hints?.length ? `\n💡 ${game.hints.length}` : ""}`;
 }
 

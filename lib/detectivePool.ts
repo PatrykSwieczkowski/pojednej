@@ -21,11 +21,13 @@ export async function loadFacts(id: number): Promise<MovieFacts | null> {
   }
 }
 
-export async function loadTitleFacts(title: string, originalTitle: string | null, year: number) {
+export async function loadTitleFacts(title: string, originalTitle: string | null, year: number, englishTitle?: string) {
   "use cache: remote";
   const key = tmdbKey();
   try {
-    const id = key ? await findMovieId(key, { title, originalTitle: originalTitle ?? undefined, year }) : null;
+    const id = key
+      ? await findMovieId(key, { title, originalTitle: originalTitle ?? undefined, englishTitle, year })
+      : null;
     const facts = id === null ? null : await fetchFacts(key, id);
     if (facts) cacheLife("weeks");
     else cacheLife("minutes");

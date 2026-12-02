@@ -23,6 +23,7 @@ import { typewriter } from "@/lib/fonts";
 import type { TitleEntry } from "@/lib/search";
 import { loadCase, loadCaseStats, recordCase, saveCase, type CaseState, type CaseStats } from "@/lib/storage";
 import { GuessInput } from "../game/GuessInput";
+import { tr, useLocale } from "@/lib/i18n";
 
 const SHORT_COUNTRY: Record<string, string> = {
   "Stany Zjednoczone": "USA",
@@ -40,103 +41,166 @@ const MARK_LABEL: Record<Mark, string> = {
 
 const COLUMNS = ["Rok", "Gatunek", "Studio", "Obsada", "Kraj", "Typ filmu", "Zarobki"];
 
-function list(values: string[], limit = 2) {
-  if (!values.length) return "brak danych";
-  const shown = values.slice(0, limit).join(", ");
+const COUNTRY_EN: Record<string, string> = {
+  "Stany Zjednoczone": "United States",
+  "Wielka Brytania": "United Kingdom",
+  "Nowa Zelandia": "New Zealand",
+  Francja: "France",
+  Niemcy: "Germany",
+  Włochy: "Italy",
+  Hiszpania: "Spain",
+  Kanada: "Canada",
+  Australia: "Australia",
+  Japonia: "Japan",
+  Chiny: "China",
+  Indie: "India",
+  Polska: "Poland",
+  Meksyk: "Mexico",
+  Brazylia: "Brazil",
+  Korea: "Korea",
+};
+
+function list(values: string[], limit = 2, locale: "pl" | "en" = "pl") {
+  if (!values.length) return locale === "en" ? "no data" : "brak danych";
+  const shown = values
+    .slice(0, limit)
+    .map((value) => (locale === "en" ? (COUNTRY_EN[value] ?? value) : value))
+    .join(", ");
   return values.length > limit ? `${shown} +${values.length - limit}` : shown;
 }
 
 function Arrow({ direction, what }: { direction: Direction; what: string }) {
+  const locale = useLocale();
   if (!direction) return null;
   const Icon = direction === "up" ? ArrowUp : ArrowDown;
   return (
     <>
       <Icon aria-hidden="true" className="detective-arrow" />
-      <span className="sr-only">, szukany {direction === "up" ? `ma ${what} więcej` : `ma ${what} mniej`}</span>
+      <span className="sr-only">
+        {locale === "en"
+          ? `, the answer has ${direction === "up" ? "more" : "less"} ${what}`
+          : `, szukany ma ${what} ${direction === "up" ? "więcej" : "mniej"}`}
+      </span>
     </>
   );
 }
 
 function Cell({ label, mark, children }: { label: string; mark: Mark; children: ReactNode }) {
+  const locale = useLocale();
   return (
     <div className={`detective-cell is-${mark}`}>
       <span className="detective-cell-label">{label}</span>
       <span className="detective-cell-value">
         {children}
-        <span className="sr-only"> ({MARK_LABEL[mark]})</span>
+        <span className="sr-only">
+          {" "}
+          (
+          {locale === "en"
+            ? { match: "match", close: "close", partial: "partial match", none: "no match", unknown: "no data" }[mark]
+            : MARK_LABEL[mark]}
+          )
+        </span>
       </span>
     </div>
   );
 }
 
 function GuessRow({ guess, fresh }: { guess: DetectiveGuess; fresh: boolean }) {
+  const locale = useLocale();
   const { feedback } = guess;
   return (
     <li className={`detective-row ${guess.correct ? "is-solved" : ""} ${fresh ? "is-new" : ""}`}>
       <div className="detective-suspect">
         <span className="detective-photo">
-          {guess.poster && <Image src={guess.poster} alt="" fill unoptimized draggable={false} sizes="48px" />}
+          {(locale === "en" ? (guess.englishPoster ?? guess.poster) : guess.poster) && (
+            <Image
+              src={(locale === "en" ? (guess.englishPoster ?? guess.poster) : guess.poster)!}
+              alt=""
+              fill
+              unoptimized
+              draggable={false}
+              sizes="48px"
+            />
+          )}
         </span>
         <span className="detective-suspect-name">
-          {guess.title}
+          {locale === "en" ? (guess.englishTitle ?? guess.title) : guess.title}
           {guess.year ? <span className="tabular"> ({guess.year})</span> : null}
         </span>
       </div>
-      <Cell label="Rok" mark={feedback.year.mark}>
+      <Cell label={tr("Rok", locale)} mark={feedback.year.mark}>
         <span className="tabular">{feedback.year.value ?? "?"}</span>
-        <Arrow direction={feedback.year.direction} what="lat" />
+        <Arrow direction={feedback.year.direction} what={locale === "en" ? "years" : "lat"} />
       </Cell>
-      <Cell label="Gatunek" mark={feedback.genres.mark}>
-        {list(feedback.genres.value)}
+      <Cell label={tr("Gatunek", locale)} mark={feedback.genres.mark}>
+        {list(feedback.genres.value, 2, locale)}
       </Cell>
-      <Cell label="Studio" mark={feedback.studios.mark}>
-        {list(feedback.studios.value, 2)}
+      <Cell label={tr("Studio", locale)} mark={feedback.studios.mark}>
+        {list(feedback.studios.value, 2, locale)}
       </Cell>
-      <Cell label="Obsada" mark={feedback.cast.mark}>
+      <Cell label={tr("Obsada", locale)} mark={feedback.cast.mark}>
         {feedback.cast.shared.length
-          ? list(feedback.cast.shared)
+          ? list(feedback.cast.shared, 2, locale)
           : feedback.cast.mark === "unknown"
-            ? "brak danych"
-            : "nikt wspólny"}
+            ? locale === "en"
+              ? "no data"
+              : "brak danych"
+            : locale === "en"
+              ? "no shared cast"
+              : "nikt wspólny"}
       </Cell>
-      <Cell label="Kraj" mark={feedback.countries.mark}>
-        {list(feedback.countries.value.map((country) => SHORT_COUNTRY[country] ?? country))}
+      <Cell label={tr("Kraj", locale)} mark={feedback.countries.mark}>
+        {list(
+          feedback.countries.value.map((country) => SHORT_COUNTRY[country] ?? country),
+          2,
+          locale,
+        )}
       </Cell>
-      <Cell label="Typ filmu" mark={feedback.media.mark}>
+      <Cell label={locale === "en" ? "Type" : "Typ filmu"} mark={feedback.media.mark}>
         {feedback.media.value === "animated"
-          ? "Animowany"
+          ? locale === "en"
+            ? "Animated"
+            : "Animowany"
           : feedback.media.value === "liveAction"
-            ? "Aktorski"
-            : "brak danych"}
+            ? locale === "en"
+              ? "Live action"
+              : "Aktorski"
+            : locale === "en"
+              ? "no data"
+              : "brak danych"}
       </Cell>
-      <Cell label="Zarobki" mark={feedback.revenue.mark}>
+      <Cell label={tr("Zarobki", locale)} mark={feedback.revenue.mark}>
         <span className="tabular">{money(feedback.revenue.value)}</span>
-        <Arrow direction={feedback.revenue.direction} what="zarobków" />
+        <Arrow direction={feedback.revenue.direction} what={locale === "en" ? "revenue" : "zarobków"} />
       </Cell>
     </li>
   );
 }
 
 function Legend() {
+  const locale = useLocale();
   return (
-    <ul className="detective-legend" aria-label="Kolory wskazówek">
+    <ul className="detective-legend" aria-label={locale === "en" ? "Clue colors" : "Kolory wskazówek"}>
       <li>
-        <span className="detective-swatch is-match" aria-hidden="true" /> zgadza się
+        <span className="detective-swatch is-match" aria-hidden="true" /> {locale === "en" ? "match" : "zgadza się"}
       </li>
       <li>
-        <span className="detective-swatch is-close" aria-hidden="true" /> blisko albo częściowo
+        <span className="detective-swatch is-close" aria-hidden="true" />{" "}
+        {locale === "en" ? "close or partial match" : "blisko albo częściowo"}
       </li>
       <li>
-        <span className="detective-swatch is-none" aria-hidden="true" /> pudło
+        <span className="detective-swatch is-none" aria-hidden="true" /> {locale === "en" ? "no match" : "pudło"}
       </li>
       <li>
-        <ArrowUp aria-hidden="true" className="detective-arrow" /> szukany jest nowszy albo zarobił więcej
+        <ArrowUp aria-hidden="true" className="detective-arrow" />{" "}
+        {locale === "en" ? "the answer is newer or earned more" : "szukany jest nowszy albo zarobił więcej"}
       </li>
     </ul>
   );
 }
 
 export function Detective() {
+  const locale = useLocale();
   const [date] = useState(() => warsawDate());
   const [state, setState] = useState<CaseState>(() => loadCase(date));
   const [stats, setStats] = useState<CaseStats>(() => loadCaseStats());
@@ -226,7 +290,7 @@ export function Detective() {
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(detectiveShare(number, state.guesses, won, state.hints.length));
+      await navigator.clipboard.writeText(detectiveShare(number, state.guesses, won, state.hints.length, locale));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -240,26 +304,34 @@ export function Detective() {
     <div className="detective" data-mode="detective">
       <div aria-hidden="true" className="detective-scene" />
       <header className="detective-head">
-        <h1 className="detective-title font-display">Detektyw</h1>
+        <h1 className="detective-title font-display">{tr("Detektyw", locale)}</h1>
         <p className="detective-meta">
-          <span className="tabular">Sprawa #{number}</span>
-          <span className="tabular">{over ? `Próby: ${used}` : `Zostało prób: ${left} z ${DETECTIVE_ATTEMPTS}`}</span>
+          <span className="tabular">{locale === "en" ? `Case #${number}` : `Sprawa #${number}`}</span>
+          <span className="tabular">
+            {over
+              ? locale === "en"
+                ? `Guesses: ${used}`
+                : `Próby: ${used}`
+              : locale === "en"
+                ? `${left} of ${DETECTIVE_ATTEMPTS} guesses left`
+                : `Zostało prób: ${left} z ${DETECTIVE_ATTEMPTS}`}
+          </span>
         </p>
       </header>
 
       <section className={`detective-file ${typewriter.className}`} aria-labelledby="detective-file-title">
         <h2 id="detective-file-title" className="detective-file-title">
-          Akta sprawy: podejrzani
+          {locale === "en" ? "Case file: suspects" : "Akta sprawy: podejrzani"}
         </h2>
         <Legend />
         <div className="detective-known">
-          <p className="detective-known-title">Ustalone fakty</p>
+          <p className="detective-known-title">{locale === "en" ? "Known facts" : "Ustalone fakty"}</p>
           <ul className="detective-known-list">
             {CLUE_KEYS.map((key) => {
               const value = known.get(key);
               return (
                 <li key={key} className={`detective-known-item ${value ? "is-known" : ""}`}>
-                  <span className="detective-cell-label">{CLUE_LABEL[key]}</span>
+                  <span className="detective-cell-label">{tr(CLUE_LABEL[key], locale)}</span>
                   <span>{value ?? "?"}</span>
                 </li>
               );
@@ -273,14 +345,14 @@ export function Detective() {
               className="detective-hint"
             >
               <Lightbulb aria-hidden="true" />
-              Podpowiedź (zabiera 1 próbę)
+              {locale === "en" ? "Hint (uses 1 guess)" : "Podpowiedź (zabiera 1 próbę)"}
             </button>
           )}
         </div>
         <div className="detective-columns" aria-hidden="true">
-          <span>Film</span>
+          <span>{locale === "en" ? "Movie" : "Film"}</span>
           {COLUMNS.map((column) => (
-            <span key={column}>{column}</span>
+            <span key={column}>{tr(column, locale)}</span>
           ))}
         </div>
         {state.guesses.length ? (
@@ -291,7 +363,9 @@ export function Detective() {
           </ol>
         ) : (
           <p className="detective-empty">
-            Wpisz dowolny film. Każda próba pokaże, w czym zgadza się z szukanym, a w czym różni.
+            {locale === "en"
+              ? "Enter any movie. Each guess shows how it matches or differs from the answer."
+              : "Wpisz dowolny film. Każda próba pokaże, w czym zgadza się z szukanym, a w czym różni."}
           </p>
         )}
       </section>
@@ -301,42 +375,59 @@ export function Detective() {
           {state.answer ? (
             <>
               <span className="detective-verdict-photo">
-                {state.answer.poster && (
-                  <Image src={state.answer.poster} alt="" fill unoptimized draggable={false} sizes="96px" />
+                {(locale === "en" ? (state.answer.englishPoster ?? state.answer.poster) : state.answer.poster) && (
+                  <Image
+                    src={(locale === "en" ? (state.answer.englishPoster ?? state.answer.poster) : state.answer.poster)!}
+                    alt=""
+                    fill
+                    unoptimized
+                    draggable={false}
+                    sizes="96px"
+                  />
                 )}
               </span>
               <div className="detective-verdict-body">
                 <p className="detective-verdict-kicker">
-                  {won ? `Sprawa rozwiązana w ${used}. próbie` : "Sprawca się wymknął"}
+                  {locale === "en"
+                    ? won
+                      ? `Case solved in ${used} ${used === 1 ? "guess" : "guesses"}`
+                      : "The culprit got away"
+                    : won
+                      ? `Sprawa rozwiązana w ${used}. próbie`
+                      : "Sprawca się wymknął"}
                 </p>
                 <h2 className="detective-verdict-title font-display">
-                  {state.answer.title}
+                  {locale === "en" ? (state.answer.englishTitle ?? state.answer.title) : state.answer.title}
                   {state.answer.year ? <span className="tabular"> ({state.answer.year})</span> : null}
                 </h2>
                 <p className="detective-verdict-stats">
-                  Seria: <b className="tabular">{stats.streak}</b> Najlepsza: <b className="tabular">{stats.best}</b>{" "}
-                  Rozwiązane: <b className="tabular">{stats.won}</b> z <b className="tabular">{stats.played}</b>
+                  {locale === "en" ? "Streak:" : "Seria:"} <b className="tabular">{stats.streak}</b>{" "}
+                  {locale === "en" ? "Best:" : "Najlepsza:"} <b className="tabular">{stats.best}</b>{" "}
+                  {locale === "en" ? "Solved:" : "Rozwiązane:"} <b className="tabular">{stats.won}</b>{" "}
+                  {locale === "en" ? "of" : "z"} <b className="tabular">{stats.played}</b>
                 </p>
                 <div className="detective-verdict-actions">
                   <button type="button" onClick={() => void share()} className="detective-share font-display">
-                    {copied ? "Skopiowano" : "Kopiuj wynik"}
+                    {locale === "en" ? (copied ? "Copied" : "Copy result") : copied ? "Skopiowano" : "Kopiuj wynik"}
                   </button>
                   <Link href="/" className="detective-link">
-                    Wróć na pulpit
+                    {locale === "en" ? "Back to dashboard" : "Wróć na pulpit"}
                   </Link>
                 </div>
-                <p className="detective-next">Nowa sprawa o północy.</p>
+                <p className="detective-next">
+                  {locale === "en" ? "A new case at midnight." : "Nowa sprawa o północy."}
+                </p>
               </div>
             </>
           ) : (
-            <p role="status">Otwieram akta</p>
+            <p role="status">{locale === "en" ? "Opening case file" : "Otwieram akta"}</p>
           )}
         </section>
       )}
 
       {error && (
         <p role="alert" className="detective-error">
-          {error}
+          {tr(error, locale)}
         </p>
       )}
 
@@ -344,7 +435,7 @@ export function Detective() {
         <div className="detective-bar">
           <GuessInput
             titles={titles}
-            placeholder="Wpisz tytuł podejrzanego filmu"
+            placeholder={locale === "en" ? "Enter a movie title" : "Wpisz tytuł podejrzanego filmu"}
             disabled={busy || !ready}
             excluded={excluded}
             shakeKey={shake}

@@ -3,13 +3,15 @@
 import type { ReactNode } from "react";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import { RightIcon, SkipIcon, WrongIcon } from "../icons";
+import { useLocale } from "@/lib/i18n";
 
 export function AttemptMark({ attempt }: { attempt: Attempt }) {
+  const locale = useLocale();
   if (attempt.kind === "wrong")
     return (
       <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#b3261e] text-white">
         <WrongIcon size={16} />
-        <span className="sr-only">Źle:</span>
+        <span className="sr-only">{locale === "en" ? "Incorrect:" : "Źle:"}</span>
       </span>
     );
   if (attempt.kind === "skip")
@@ -19,13 +21,13 @@ export function AttemptMark({ attempt }: { attempt: Attempt }) {
         className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-ticket-ink/15 text-ticket-ink"
       >
         <SkipIcon size={16} />
-        <span className="sr-only">Pominięte</span>
+        <span className="sr-only">{locale === "en" ? "Skipped" : "Pominięte"}</span>
       </span>
     );
   return (
     <span className="attempt-mark grid size-5 shrink-0 place-items-center rounded-full lg:size-7 bg-[#1d7a45] text-white">
       <RightIcon size={16} />
-      <span className="sr-only">Dobrze:</span>
+      <span className="sr-only">{locale === "en" ? "Correct:" : "Dobrze:"}</span>
     </span>
   );
 }
@@ -47,9 +49,10 @@ export function Ticket({
   footer?: ReactNode;
   endedLabel: string;
 }) {
+  const locale = useLocale();
   return (
     <section
-      aria-label={`Bilet: ${show} numer ${number}`}
+      aria-label={`${locale === "en" ? "Ticket" : "Bilet"}: ${show} ${locale === "en" ? "number" : "numer"} ${number}`}
       className="ticket-notch relative overflow-hidden rounded-[14px] bg-ticket text-ticket-ink shadow-(--shadow)"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 px-4 pt-2.5 pb-2 lg:min-h-[4.25rem] lg:gap-y-1.5 lg:px-5 lg:pt-4 lg:pb-3">
@@ -65,7 +68,7 @@ export function Ticket({
               status === "won" ? "border-[#14582f] text-[#14582f]" : "border-[#8c1d17] text-[#8c1d17]"
             }`}
           >
-            {status === "won" ? "WYGRANA" : endedLabel}
+            {status === "won" ? (locale === "en" ? "WON" : "WYGRANA") : endedLabel}
           </p>
         )}
       </div>
@@ -81,17 +84,19 @@ export function Ticket({
               }`}
             >
               <span className="tabular shrink-0 font-display text-sm font-bold text-ticket-soft lg:w-14 lg:text-lg">
-                Rząd {index + 1}
+                {locale === "en" ? `Row ${index + 1}` : `Rząd ${index + 1}`}
               </span>
               {attempt ? (
                 <span className="flex min-w-0 items-center gap-1.5 text-xs lg:gap-3 lg:text-base">
                   <AttemptMark attempt={attempt} />
                   <span className={`min-w-0 truncate ${attempt.kind === "correct" ? "font-bold" : ""}`}>
-                    {attempt.kind === "skip" ? "pominięte" : attempt.label}
+                    {attempt.kind === "skip" ? (locale === "en" ? "skipped" : "pominięte") : attempt.label}
                   </span>
                 </span>
               ) : (
-                <span className="text-xs text-ticket-soft lg:text-sm">wolne miejsce</span>
+                <span className="text-xs text-ticket-soft lg:text-sm">
+                  {locale === "en" ? "empty slot" : "wolne miejsce"}
+                </span>
               )}
             </li>
           );

@@ -10,7 +10,7 @@ export type Candidate = { tmdbId: number; titleId: string };
 export function matchCandidates(pool: DuelMovie[], titles: TitleEntry[]): Candidate[] {
   const byName = new Map<string, TitleEntry[]>();
   for (const entry of titles) {
-    for (const name of [entry.title, entry.originalTitle]) {
+    for (const name of [entry.title, entry.originalTitle, entry.englishTitle]) {
       if (!name) continue;
       const key = normalize(name);
       byName.set(key, [...(byName.get(key) ?? []), entry]);

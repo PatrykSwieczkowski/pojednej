@@ -18,7 +18,7 @@ export type StockMatch = {
   plot?: PlotDraft;
 };
 
-export type StockQuery = { title: string; originalTitle?: string; year?: number };
+export type StockQuery = { title: string; originalTitle?: string; englishTitle?: string; year?: number };
 
 export const STOCK_SOURCES = {
   movies: {

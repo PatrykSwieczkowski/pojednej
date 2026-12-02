@@ -9,10 +9,13 @@ import { useNativeShare } from "@/lib/hooks";
 import { CopyIcon, RightIcon, ShareIcon, StatsIcon } from "../icons";
 import type { Frame } from "./FrameStage";
 import { OthersChart, type Distribution } from "./OthersChart";
+import { tr, useLocale } from "@/lib/i18n";
 
 export type PuzzleResult = {
   title: string;
   originalTitle?: string;
+  englishTitle?: string;
+  englishPoster?: string | null;
   year: number;
   platform?: string;
   artist?: string;
@@ -39,9 +42,12 @@ export function ResultPanel({
   others?: Distribution | null;
   next?: { href: string; label: string };
 }) {
+  const locale = useLocale();
   const [copied, setCopied] = useState(false);
 
   const native = useNativeShare() && FEATURES.nativeShare;
+  const answerTitle = result ? (locale === "en" ? (result.englishTitle ?? result.title) : result.title) : "";
+  const answerPoster = locale === "en" ? (result?.englishPoster ?? result?.poster?.url) : result?.poster?.url;
 
   const copy = async () => {
     if (native) {
@@ -61,24 +67,23 @@ export function ResultPanel({
     }
   };
 
-  const heading = status === "won" ? `Trafione w ${attemptsUsed}. próbie` : "Tym razem się nie udało";
-  const meta = result
-    ? [result.artist, result.year, result.originalTitle !== result.title ? result.originalTitle : null, result.platform]
-        .filter(Boolean)
-        .join(", ")
-    : "";
+  const heading =
+    status === "won" ? tr(`Trafione w ${attemptsUsed}. próbie`, locale) : tr("Tym razem się nie udało", locale);
+  const alternateTitle =
+    locale === "pl" && result && result.originalTitle !== result.title ? result.originalTitle : null;
+  const meta = result ? [result.artist, result.year, alternateTitle, result.platform].filter(Boolean).join(", ") : "";
 
   return (
     <section aria-live="polite">
       <div className="flex items-center gap-3 sm:gap-4">
         <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-md bg-raised sm:w-16">
-          {result?.poster && (
+          {answerPoster && (
             <Image
-              src={result.poster.url}
-              alt={`Plakat: ${result.title}`}
+              src={answerPoster}
+              alt={`${locale === "en" ? "Poster" : "Plakat"}: ${answerTitle}`}
               fill
               sizes="64px"
-              unoptimized={result.poster.svg}
+              unoptimized={Boolean(result?.poster?.svg) || answerPoster.startsWith("http")}
               className="object-cover"
             />
           )}
@@ -88,18 +93,18 @@ export function ResultPanel({
           {result ? (
             <>
               <h2 className="truncate font-display text-[1.75rem] leading-none font-black tracking-[-0.01em] sm:text-[2.125rem]">
-                {result.title}
+                {answerTitle}
               </h2>
               <p className="tabular mt-0.5 truncate text-xs text-text-soft sm:text-sm">{meta}</p>
             </>
           ) : (
             <p className="mt-1 font-display text-2xl font-bold" role="status">
-              Odsłaniam tytuł
+              {locale === "en" ? "Revealing the answer" : "Odsłaniam tytuł"}
             </p>
           )}
           {result?.source && (
             <p className="mt-0.5 truncate text-xs text-text-soft">
-              Fabuła:{" "}
+              {locale === "en" ? "Plot" : "Fabuła"}:{" "}
               <a
                 href={result.source.url}
                 target="_blank"
@@ -108,9 +113,13 @@ export function ResultPanel({
               >
                 {result.source.label}
               </a>
-              , licencja{" "}
+              {locale === "en" ? ", license " : ", licencja "}
               <a
-                href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl"
+                href={
+                  locale === "en"
+                    ? "https://creativecommons.org/licenses/by-sa/4.0/"
+                    : "https://creativecommons.org/licenses/by-sa/4.0/deed.pl"
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-2 hover:text-text"
@@ -125,7 +134,8 @@ export function ResultPanel({
               href={next.href}
               className="mt-0.5 inline-block text-sm font-bold text-accent underline-offset-2 hover:underline"
             >
-              Następna zagadka: {next.label}
+              {locale === "en" ? "Next puzzle: " : "Następna zagadka: "}
+              {next.label}
             </Link>
           )}
         </div>
@@ -133,17 +143,18 @@ export function ResultPanel({
           <button
             type="button"
             onClick={copy}
-            aria-label={copied ? "Skopiowano" : native ? "Udostępnij wynik" : "Kopiuj wynik"}
+            aria-label={tr(copied ? "Skopiowano" : native ? "Udostępnij wynik" : "Kopiuj wynik", locale)}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-4 font-display text-lg font-bold text-accent-ink transition-[filter] hover:brightness-110"
           >
             {copied ? <RightIcon size={18} /> : native ? <ShareIcon size={18} /> : <CopyIcon size={18} />}
             {copied ? (
-              "Skopiowano"
+              tr("Skopiowano", locale)
             ) : native ? (
-              <span className="max-[419px]:sr-only">Udostępnij</span>
+              <span className="max-[419px]:sr-only">{locale === "en" ? "Share" : "Udostępnij"}</span>
             ) : (
               <>
-                Kopiuj<span className="max-[419px]:sr-only"> wynik</span>
+                {locale === "en" ? "Copy" : "Kopiuj"}
+                <span className="max-[419px]:sr-only"> {locale === "en" ? "result" : "wynik"}</span>
               </>
             )}
           </button>
@@ -151,8 +162,8 @@ export function ResultPanel({
             <button
               type="button"
               onClick={onStats}
-              aria-label="Statystyki"
-              title="Statystyki"
+              aria-label={tr("Statystyki", locale)}
+              title={tr("Statystyki", locale)}
               className="hidden size-11 place-items-center rounded-full border-2 border-line text-text-soft transition-colors hover:border-text-soft hover:text-text sm:grid"
             >
               <StatsIcon size={20} />

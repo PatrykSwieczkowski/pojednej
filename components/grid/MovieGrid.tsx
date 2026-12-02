@@ -12,9 +12,62 @@ import { GRID_SIZE, categoryParts, gridShare, type Category, type GridCellSummar
 import type { TitleEntry } from "@/lib/search";
 import { loadGrid, saveGrid, type GridState } from "@/lib/storage";
 import { GuessInput } from "../game/GuessInput";
+import { tr, useLocale } from "@/lib/i18n";
+
+const CATEGORY_KIND_EN: Record<string, string> = {
+  Aktor: "Actor",
+  Reżyser: "Director",
+  "Typ filmu": "Movie type",
+  Studio: "Studio",
+  Dekada: "Decade",
+  Okres: "Era",
+  Gatunek: "Genre",
+  Produkcja: "Production",
+  "Box office": "Box office",
+  Nagroda: "Award",
+};
+
+const CATEGORY_TEXT_EN: Record<string, string> = {
+  "filmy animowane": "Animated movies",
+  "filmy aktorskie": "Live action movies",
+  "zdobył Oscara": "Oscar winner",
+  Dramat: "Drama",
+  Komedia: "Comedy",
+  Thriller: "Thriller",
+  Horror: "Horror",
+  Akcja: "Action",
+  Przygodowy: "Adventure",
+  Romans: "Romance",
+  "Science fiction": "Science fiction",
+  Fantasy: "Fantasy",
+  Kryminał: "Crime",
+  Familijny: "Family",
+  "Stany Zjednoczone": "United States",
+  "Wielka Brytania": "United Kingdom",
+  "Nowa Zelandia": "New Zealand",
+  Francja: "France",
+  Niemcy: "Germany",
+  Włochy: "Italy",
+  Hiszpania: "Spain",
+  Kanada: "Canada",
+  Japonia: "Japan",
+  Chiny: "China",
+  Indie: "India",
+  Polska: "Poland",
+  Meksyk: "Mexico",
+  Brazylia: "Brazil",
+};
+
+function categoryCopy(category: Category, locale: "pl" | "en") {
+  const parts = categoryParts(category);
+  if (locale === "pl") return parts;
+  const text = category.kind === "decade" ? `${category.value}s` : (CATEGORY_TEXT_EN[parts.text] ?? parts.text);
+  return { kind: CATEGORY_KIND_EN[parts.kind] ?? parts.kind, text };
+}
 
 function Header({ category, axis }: { category: Category; axis: "row" | "col" }) {
-  const { kind, text } = categoryParts(category);
+  const locale = useLocale();
+  const { kind, text } = categoryCopy(category, locale);
   const person = category.kind === "actor" || category.kind === "director";
   const studio = category.kind === "studio";
   return (
@@ -77,6 +130,7 @@ function share(summary: GridCellSummary | undefined) {
 }
 
 export function MovieGrid() {
+  const locale = useLocale();
   const [date] = useState(() => warsawDate());
   const [state, setState] = useState<GridState>(() => loadGrid(date));
   const [board, setBoard] = useState<{ rows: Category[]; cols: Category[] } | null>(null);
@@ -133,8 +187,10 @@ export function MovieGrid() {
           correct: true,
           tmdbId: attempt.tmdbId,
           title: attempt.title,
+          englishTitle: attempt.englishTitle,
           year: attempt.year,
           poster: attempt.poster,
+          englishPoster: attempt.englishPoster,
         })),
       summary: state.summary,
     };
@@ -171,7 +227,11 @@ export function MovieGrid() {
     };
     if (hit.correct) setSelected(null);
     else {
-      setNote(`${hit.title} (${hit.year}) nie pasuje do tej kratki.`);
+      setNote(
+        locale === "en"
+          ? `${hit.title} (${hit.year}) does not match this square.`
+          : `${hit.title} (${hit.year}) nie pasuje do tej kratki.`,
+      );
       setShake((value) => value + 1);
     }
     if (next.attempts >= cellsCount || next.hits.length >= cellsCount) {
@@ -182,7 +242,7 @@ export function MovieGrid() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(gridShare(number, filled.map(Boolean), state.attempts, size));
+      await navigator.clipboard.writeText(gridShare(number, filled.map(Boolean), state.attempts, size, locale));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -193,21 +253,23 @@ export function MovieGrid() {
     selected === null || !board
       ? null
       : {
-          row: categoryParts(board.rows[Math.floor(selected / size)]).text,
-          col: categoryParts(board.cols[selected % size]).text,
+          row: categoryCopy(board.rows[Math.floor(selected / size)], locale).text,
+          col: categoryCopy(board.cols[selected % size], locale).text,
         };
 
   return (
     <div className="movie-grid" data-mode="grid">
       <div aria-hidden="true" className="movie-grid-scene" />
       <header className="movie-grid-top">
-        <h1 className="movie-grid-title font-display">Filmowa siatka</h1>
+        <h1 className="movie-grid-title font-display">{locale === "en" ? "Movie Grid" : "Filmowa siatka"}</h1>
         <p className="movie-grid-meta">
-          <span className="tabular">Plansza #{number}</span>
+          <span className="tabular">{locale === "en" ? `Grid #${number}` : `Plansza #${number}`}</span>
           <span className="tabular">
-            Trafione: {state.hits.length}/{cellsCount}
+            {locale === "en" ? "Solved" : "Trafione"}: {state.hits.length}/{cellsCount}
           </span>
-          <span className="tabular">Zostało prób: {Math.max(0, attemptsLimit - state.attempts)}</span>
+          <span className="tabular">
+            {locale === "en" ? "Guesses left" : "Zostało prób"}: {Math.max(0, attemptsLimit - state.attempts)}
+          </span>
         </p>
       </header>
 
@@ -216,7 +278,11 @@ export function MovieGrid() {
           className="movie-grid-board"
           style={{ "--grid-size": size } as React.CSSProperties}
           role="grid"
-          aria-label="Plansza: w każdą kratkę wpisz film pasujący do wiersza i kolumny"
+          aria-label={
+            locale === "en"
+              ? "Grid: enter a movie matching the row and column in each square"
+              : "Plansza: w każdą kratkę wpisz film pasujący do wiersza i kolumny"
+          }
         >
           <div role="row" className="grid-row">
             <div className="grid-corner" aria-hidden="true" />
@@ -232,14 +298,30 @@ export function MovieGrid() {
                 const hit = filled[cell];
                 const summary = state.summary?.find((item) => item.cell === cell);
                 const percent = share(summary);
-                const label = `${categoryParts(row).text} i ${categoryParts(col).text}`;
+                const rowText = categoryCopy(row, locale).text;
+                const colText = categoryCopy(col, locale).text;
+                const label = locale === "en" ? `${rowText} and ${colText}` : `${rowText} i ${colText}`;
                 if (hit) {
                   return (
                     <div key={cell} role="gridcell" className="grid-cell is-hit" aria-label={`${label}: ${hit.title}`}>
-                      {hit.poster && <Image src={hit.poster} alt="" fill unoptimized draggable={false} sizes="160px" />}
-                      <span className="grid-cell-title">{hit.title}</span>
+                      {(locale === "en" ? (hit.englishPoster ?? hit.poster) : hit.poster) && (
+                        <Image
+                          src={(locale === "en" ? (hit.englishPoster ?? hit.poster) : hit.poster)!}
+                          alt=""
+                          fill
+                          unoptimized
+                          draggable={false}
+                          sizes="160px"
+                        />
+                      )}
+                      <span className="grid-cell-title">
+                        {locale === "en" ? (hit.englishTitle ?? hit.title) : hit.title}
+                      </span>
                       {percent !== null && (
-                        <span className="grid-cell-rarity tabular" title="Tyle graczy wybrało ten film">
+                        <span
+                          className="grid-cell-rarity tabular"
+                          title={locale === "en" ? "Players who picked this movie" : "Tyle graczy wybrało ten film"}
+                        >
                           {percent}%
                         </span>
                       )}
@@ -248,9 +330,16 @@ export function MovieGrid() {
                 }
                 if (over) {
                   return (
-                    <div key={cell} role="gridcell" className="grid-cell is-empty" aria-label={`${label}: pusto`}>
+                    <div
+                      key={cell}
+                      role="gridcell"
+                      className="grid-cell is-empty"
+                      aria-label={`${label}: ${locale === "en" ? "empty" : "pusto"}`}
+                    >
                       {summary?.examples.length ? (
-                        <span className="grid-cell-examples">np. {summary.examples.join(", ")}</span>
+                        <span className="grid-cell-examples">
+                          {locale === "en" ? "e.g." : "np."} {summary.examples.join(", ")}
+                        </span>
                       ) : null}
                     </div>
                   );
@@ -259,7 +348,7 @@ export function MovieGrid() {
                   <div key={cell} role="gridcell" className="grid-cell-slot">
                     <button
                       type="button"
-                      aria-label={`Wybierz kratkę: ${label}`}
+                      aria-label={`${locale === "en" ? "Choose square" : "Wybierz kratkę"}: ${label}`}
                       aria-pressed={selected === cell}
                       onClick={() => {
                         setSelected(cell);
@@ -279,29 +368,39 @@ export function MovieGrid() {
       ) : (
         !error && (
           <p className="movie-grid-loading" role="status">
-            Układam planszę
+            {locale === "en" ? "Setting up the grid" : "Układam planszę"}
           </p>
         )
       )}
 
       {error && (
         <p role="alert" className="movie-grid-error">
-          {error}
+          {tr(error, locale)}
         </p>
       )}
 
       {over && (
         <section className="movie-grid-end" aria-live="polite">
           <h2 className="font-display">
-            {state.hits.length === cellsCount ? "Cała siatka!" : `Trafione ${state.hits.length} z ${cellsCount}`}
+            {locale === "en"
+              ? state.hits.length === cellsCount
+                ? "Grid complete!"
+                : `Solved ${state.hits.length} of ${cellsCount}`
+              : state.hits.length === cellsCount
+                ? "Cała siatka!"
+                : `Trafione ${state.hits.length} z ${cellsCount}`}
           </h2>
-          <p>Procent przy filmie mówi, ilu graczy wybrało to samo. Im mniej, tym rzadszy wybór.</p>
+          <p>
+            {locale === "en"
+              ? "The percentage shows how many players picked the same movie. Lower percentages mean rarer picks."
+              : "Procent przy filmie mówi, ilu graczy wybrało to samo. Im mniej, tym rzadszy wybór."}
+          </p>
           <div className="movie-grid-actions">
             <button type="button" onClick={() => void copy()} className="movie-grid-share font-display">
-              {copied ? "Skopiowano" : "Kopiuj wynik"}
+              {locale === "en" ? (copied ? "Copied" : "Copy result") : copied ? "Skopiowano" : "Kopiuj wynik"}
             </button>
             <Link href="/" className="movie-grid-link">
-              Wróć na pulpit
+              {locale === "en" ? "Back to dashboard" : "Wróć na pulpit"}
             </Link>
           </div>
         </section>
@@ -313,9 +412,14 @@ export function MovieGrid() {
             <>
               <p className="movie-grid-target">
                 <span>
-                  Film: <b>{target.row}</b> i <b>{target.col}</b>
+                  {locale === "en" ? "Movie:" : "Film:"} <b>{target.row}</b> {locale === "en" ? "and" : "i"}{" "}
+                  <b>{target.col}</b>
                 </span>
-                <button type="button" aria-label="Zamknij wybór kratki" onClick={() => setSelected(null)}>
+                <button
+                  type="button"
+                  aria-label={locale === "en" ? "Close square selection" : "Zamknij wybór kratki"}
+                  onClick={() => setSelected(null)}
+                >
                   <X aria-hidden="true" />
                 </button>
               </p>
@@ -326,7 +430,7 @@ export function MovieGrid() {
               )}
               <GuessInput
                 titles={titles}
-                placeholder="Wpisz tytuł filmu"
+                placeholder={locale === "en" ? "Enter a movie title" : "Wpisz tytuł filmu"}
                 disabled={busy}
                 excluded={excluded}
                 shakeKey={shake}
@@ -334,7 +438,11 @@ export function MovieGrid() {
               />
             </>
           ) : (
-            <p className="movie-grid-hint">Wybierz kratkę, a potem wpisz film, który pasuje do wiersza i kolumny.</p>
+            <p className="movie-grid-hint">
+              {locale === "en"
+                ? "Choose a square, then enter a movie that matches its row and column."
+                : "Wybierz kratkę, a potem wpisz film, który pasuje do wiersza i kolumny."}
+            </p>
           )}
         </div>
       )}

@@ -23,6 +23,10 @@ export type DuelAnswer = {
 
 const BROKEN = "Nie udało się połączyć z grą. Spróbuj ponownie za chwilę.";
 
+export async function prepareDuelPools() {
+  await Promise.all([loadDuelPool("live"), loadDuelPool("animated")]);
+}
+
 function connect() {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL;
   const secret = process.env.ADMIN_SECRET;

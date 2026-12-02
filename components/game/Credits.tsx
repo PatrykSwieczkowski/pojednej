@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { typewriter } from "@/lib/fonts";
 import { MAX_ATTEMPTS } from "@/lib/game";
+import { tr, useLocale } from "@/lib/i18n";
 
 const HEADING = { cast: "Obsada", plot: "Fabuła" } as const;
 const CAPTION = { cast: "Napisy końcowe, odsłonięte role", plot: "Wskazówki o fabule, odsłonięte" } as const;
@@ -17,7 +18,7 @@ function CastLine({ text }: { text: string }) {
   return (
     <>
       <span className="credits-role">{text.slice(split + ROLE.length)}</span>
-      <span className="sr-only"> grana przez </span>
+      <span className="sr-only"> {text.includes(" jako ") ? "played by" : "grana przez"} </span>
       <span className="credits-actor">{text.slice(0, split)}</span>
     </>
   );
@@ -44,6 +45,7 @@ export function Credits({
   revealed: number;
   total?: number;
 }) {
+  const locale = useLocale();
   const shown = Math.min(revealed, lines.length);
   const box = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -88,9 +90,9 @@ export function Credits({
       data-total={total}
     >
       <figcaption className="credits-heading">
-        {HEADING[kind]}
+        {tr(HEADING[kind], locale)}
         <span className="sr-only">
-          . {CAPTION[kind]}: {shown} z {total}
+          . {tr(CAPTION[kind], locale)}: {shown} {locale === "en" ? "of" : "z"} {total}
         </span>
       </figcaption>
       <ol>
@@ -105,7 +107,7 @@ export function Credits({
                   <CastLine text={line} />
                 )
               ) : (
-                <span className="sr-only">jeszcze zakryte</span>
+                <span className="sr-only">{locale === "en" ? "still covered" : "jeszcze zakryte"}</span>
               )}
             </li>
           );

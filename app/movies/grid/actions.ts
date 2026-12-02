@@ -19,8 +19,10 @@ export type GridAttempt = {
   tmdbId: number;
   correct: boolean;
   title: string;
+  englishTitle?: string;
   year: number;
   poster: string | null;
+  englishPoster?: string | null;
 };
 export type GridBoard = { number: number; rows: Category[]; cols: Category[]; attempts: GridAttempt[] };
 
@@ -89,7 +91,7 @@ export async function guessCell(date: string, cell: number, titleId: string): Pr
     }
     const title = await client.query(api.detective.title, { secret, id: titleId });
     if (!title) return { ok: false, error: "Wybierz film z listy podpowiedzi." };
-    const found = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year);
+    const found = await loadTitleFacts(title.title, title.originalTitle ?? null, title.year, title.englishTitle);
     if (!found) return { ok: false, error: "Nie mamy danych o tym filmie. Wybierz inny." };
     const facts = { ...found, oscar: (await loadOscarWinners()).includes(found.id) };
     const correct = fits(facts, target.row) && fits(facts, target.col);
@@ -102,12 +104,23 @@ export async function guessCell(date: string, cell: number, titleId: string): Pr
       tmdbId: facts.id,
       correct,
       title: title.title,
+      englishTitle: found.englishTitle ?? title.englishTitle,
       year: title.year,
       poster: facts.poster,
+      englishPoster: facts.englishPoster,
     });
     return {
       ok: true,
-      data: { cell, correct, tmdbId: facts.id, title: title.title, year: title.year, poster: facts.poster },
+      data: {
+        cell,
+        correct,
+        tmdbId: facts.id,
+        title: title.title,
+        englishTitle: found.englishTitle ?? title.englishTitle,
+        year: title.year,
+        poster: facts.poster,
+        englishPoster: facts.englishPoster,
+      },
     };
   });
 }

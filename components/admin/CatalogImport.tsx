@@ -21,6 +21,7 @@ export function CatalogImport({
 
   const start = async () => {
     let added = 0;
+    let updated = 0;
     let skipped = 0;
     for (let step = 0; step < steps; step++) {
       setProgress(step);
@@ -31,11 +32,12 @@ export function CatalogImport({
         return;
       }
       added += result.data.added;
+      updated += result.data.updated ?? 0;
       skipped += result.data.skipped;
       if (result.data.done) break;
     }
     setProgress(null);
-    onDone(`Pobrano z ${source}: dodano ${added}, pominięto ${skipped} (już były w bazie lub się powtarzały).`);
+    onDone(`Pobrano z ${source}: dodano ${added}, zaktualizowano ${updated}, pomini\u0119to ${skipped}.`);
   };
 
   const busy = progress !== null;

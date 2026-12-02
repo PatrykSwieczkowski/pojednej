@@ -3,17 +3,18 @@ import { getJson, imageUrl, isImagePath } from "./admin/tmdb";
 export type DuelMovie = {
   id: number;
   title: string;
+  englishTitle?: string;
   year: number;
   rating: number;
   votes: number;
   poster: string;
+  englishPoster?: string;
   popularity?: number;
-  runtime?: number;
   budget?: number;
   revenue?: number;
 };
 
-type Numeric = "year" | "rating" | "votes" | "runtime" | "budget" | "revenue" | "profit" | "roi" | "popularity";
+type Numeric = "year" | "rating" | "votes" | "budget" | "revenue" | "profit" | "roi" | "popularity";
 
 export type DuelQuestion =
   | "older"
@@ -22,8 +23,6 @@ export type DuelQuestion =
   | "ratingLow"
   | "votes"
   | "votesLow"
-  | "longer"
-  | "shorter"
   | "revenue"
   | "revenueLow"
   | "budget"
@@ -41,7 +40,6 @@ const GAP: Record<Numeric, (a: number, b: number) => boolean> = {
   year: (a, b) => a !== b,
   rating: (a, b) => Math.abs(a - b) >= 0.3,
   votes: relative(0.15),
-  runtime: (a, b) => Math.abs(a - b) >= 5,
   budget: relative(0.15),
   revenue: relative(0.15),
   profit: relative(0.2),
@@ -56,8 +54,6 @@ export const QUESTIONS: Record<DuelQuestion, QuestionSpec> = {
   ratingLow: { text: "Który film ma niższą ocenę widzów?", field: "rating", pick: "lower" },
   votes: { text: "Który film oceniło więcej widzów?", field: "votes", pick: "higher" },
   votesLow: { text: "Który film oceniło mniej widzów?", field: "votes", pick: "lower" },
-  longer: { text: "Który film trwa dłużej?", field: "runtime", pick: "higher" },
-  shorter: { text: "Który film jest krótszy?", field: "runtime", pick: "lower" },
   revenue: { text: "Który film zarobił więcej w kinach?", field: "revenue", pick: "higher" },
   revenueLow: { text: "Który film zarobił mniej w kinach?", field: "revenue", pick: "lower" },
   budget: { text: "Który film miał większy budżet?", field: "budget", pick: "higher" },
@@ -108,9 +104,11 @@ type DiscoverResult = {
   poster_path?: string | null;
 };
 
-type DetailResult = { runtime?: number | null; budget?: number | null; revenue?: number | null };
+type EnglishDiscoverResult = { id?: number; title?: string; poster_path?: string | null };
 
-export function toDuelMovie(result: DiscoverResult): DuelMovie | null {
+type DetailResult = { budget?: number | null; revenue?: number | null };
+
+export function toDuelMovie(result: DiscoverResult, english?: EnglishDiscoverResult): DuelMovie | null {
   const year = Number(result.release_date?.slice(0, 4));
   if (!result.id || !result.title?.trim()) return null;
   if (!Number.isInteger(year) || year < 1900) return null;
@@ -119,10 +117,14 @@ export function toDuelMovie(result: DiscoverResult): DuelMovie | null {
   return {
     id: result.id,
     title: result.title.trim(),
+    ...(english?.title?.trim() ? { englishTitle: english.title.trim() } : {}),
     year,
     rating: Math.round(result.vote_average * 10) / 10,
     votes: Math.max(0, Math.round(result.vote_count ?? 0)),
     poster: imageUrl(result.poster_path, "w780"),
+    ...(english?.poster_path && isImagePath(english.poster_path)
+      ? { englishPoster: imageUrl(english.poster_path, "w780") }
+      : {}),
     ...(typeof result.popularity === "number" && result.popularity > 0
       ? { popularity: Math.round(result.popularity * 10) / 10 }
       : {}),
@@ -135,10 +137,8 @@ function positive(value: number | null | undefined) {
 
 export function withDetails(movie: DuelMovie, details: DetailResult): DuelMovie {
   const extra: Partial<DuelMovie> = {};
-  const runtime = positive(details.runtime);
   const budget = positive(details.budget);
   const revenue = positive(details.revenue);
-  if (runtime) extra.runtime = runtime;
   if (budget && budget >= 100_000) extra.budget = budget;
   if (revenue && revenue >= 100_000) extra.revenue = revenue;
   return { ...movie, ...extra };
@@ -152,15 +152,21 @@ export async function fetchDuelPool(
 ) {
   const seen = new Map<number, DuelMovie>();
   for (let page = 1; page <= pages; page++) {
-    const found = await getJson<{ results?: DiscoverResult[] }>(fetcher, key, "/discover/movie", {
-      language: "pl-PL",
+    const query = {
       sort_by: "vote_count.desc",
       include_adult: "false",
       ...DUEL_KINDS[kind].filter,
       page: String(page),
-    });
+    };
+    const [found, localized] = await Promise.all([
+      getJson<{ results?: DiscoverResult[] }>(fetcher, key, "/discover/movie", { ...query, language: "pl-PL" }),
+      getJson<{ results?: EnglishDiscoverResult[] }>(fetcher, key, "/discover/movie", { ...query, language: "en-US" }),
+    ]);
+    const english = new Map(
+      (localized.results ?? []).flatMap((movie) => (movie.id ? [[movie.id, movie] as const] : [])),
+    );
     for (const result of found.results ?? []) {
-      const movie = toDuelMovie(result);
+      const movie = toDuelMovie(result, result.id ? english.get(result.id) : undefined);
       if (movie && !seen.has(movie.id)) seen.set(movie.id, movie);
     }
   }
@@ -194,7 +200,6 @@ export function formatValue(question: DuelQuestion, movie: DuelMovie) {
   if (field === "year") return String(value);
   if (field === "rating") return `${value.toFixed(1).replace(".", ",")} / 10`;
   if (field === "votes") return `${new Intl.NumberFormat("pl-PL").format(value)} ocen`;
-  if (field === "runtime") return `${Math.floor(value / 60)} h ${value % 60} min`;
   if (field === "roi") return `${value.toFixed(1).replace(".", ",")}× budżetu`;
   if (field === "popularity") return `${new Intl.NumberFormat("pl-PL").format(Math.round(value))} pkt`;
   return money(value);

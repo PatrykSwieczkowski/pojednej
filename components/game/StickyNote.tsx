@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import { AttemptMark } from "./Ticket";
+import { useLocale } from "@/lib/i18n";
 
 export function StickyNote({
   show,
@@ -21,8 +22,12 @@ export function StickyNote({
   endedLabel: string;
   footer?: ReactNode;
 }) {
+  const locale = useLocale();
   return (
-    <section aria-label={`Karteczka: ${show} numer ${number}`} className="sticky-note">
+    <section
+      aria-label={`${locale === "en" ? "Note" : "Karteczka"}: ${show} ${locale === "en" ? "number" : "numer"} ${number}`}
+      className="sticky-note"
+    >
       <div className="sticky-note-head">
         <p className="font-display leading-none font-black whitespace-nowrap">
           {show} <span className="tabular">#{number}</span>
@@ -36,7 +41,7 @@ export function StickyNote({
             status === "won" ? "border-[#14582f] text-[#14582f]" : "border-[#8c1d17] text-[#8c1d17]"
           }`}
         >
-          {status === "won" ? "WYGRANA" : endedLabel}
+          {status === "won" ? (locale === "en" ? "WON" : "WYGRANA") : endedLabel}
         </p>
       )}
       <ol>
@@ -49,11 +54,11 @@ export function StickyNote({
                 <>
                   <AttemptMark attempt={attempt} />
                   <span className={`min-w-0 truncate ${attempt.kind === "correct" ? "font-bold" : ""}`}>
-                    {attempt.kind === "skip" ? "pominięte" : attempt.label}
+                    {attempt.kind === "skip" ? (locale === "en" ? "skipped" : "pominięte") : attempt.label}
                   </span>
                 </>
               ) : (
-                <span className="sr-only">jeszcze wolna</span>
+                <span className="sr-only">{locale === "en" ? "empty" : "jeszcze wolna"}</span>
               )}
             </li>
           );

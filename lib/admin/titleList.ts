@@ -4,6 +4,8 @@ export type ImportedTitle = {
   title: string;
   year: number;
   originalTitle?: string;
+  englishTitle?: string;
+  englishPoster?: string;
   platform?: string;
   artist?: string;
 };

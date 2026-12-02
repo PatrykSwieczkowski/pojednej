@@ -10,6 +10,7 @@ import { MAX_ATTEMPTS, type Attempt, type GameStatus } from "@/lib/game";
 import type { Mode } from "@/lib/search";
 import { playedState } from "@/lib/storage";
 import type { PuzzleResult } from "./ResultPanel";
+import { useLocale } from "@/lib/i18n";
 
 export type EndingProps = {
   mode: Mode;
@@ -24,11 +25,12 @@ export type EndingProps = {
   onClose: () => void;
 };
 
-export function days(count: number) {
-  return count === 1 ? "1 dzień" : `${count} dni`;
+export function days(count: number, locale: "pl" | "en" = "pl") {
+  return locale === "en" ? `${count} ${count === 1 ? "day" : "days"}` : count === 1 ? "1 dzień" : `${count} dni`;
 }
 
-function waitingLabel(count: number) {
+function waitingLabel(count: number, locale: "pl" | "en") {
+  if (locale === "en") return `${count} ${count === 1 ? "unplayed puzzle" : "unplayed puzzles"} still in the archive`;
   if (count === 1) return "W archiwum czeka jeszcze 1 zagadka";
   const tens = count % 100;
   const ones = count % 10;
@@ -37,6 +39,7 @@ function waitingLabel(count: number) {
 }
 
 export function useEnding({ mode, date, archive, status, attempts, onClose }: EndingProps) {
+  const locale = useLocale();
   const past = useQuery(api.game.archive, { mode });
   const today = warsawDate();
   const waiting = (past ?? []).filter((row) => row.date !== date && row.date !== today && !playedState(mode, row.date));
@@ -63,18 +66,36 @@ export function useEnding({ mode, date, archive, status, attempts, onClose }: En
     info: {
       titleId,
       won,
-      heading: won ? "Brawo!" : "Tym razem nie wyszło",
-      verdict: won ? `Trafione w ${attempts.length}. próbie` : "Tym razem bez trafienia",
-      score: `Twój wynik: ${won ? `${attempts.length} z ${MAX_ATTEMPTS}` : "bez trafienia"}`,
+      heading: locale === "en" ? (won ? "Well done!" : "Not this time") : won ? "Brawo!" : "Tym razem nie wyszło",
+      verdict:
+        locale === "en"
+          ? won
+            ? `Solved on attempt ${attempts.length}`
+            : "No correct guess this time"
+          : won
+            ? `Trafione w ${attempts.length}. próbie`
+            : "Tym razem bez trafienia",
+      score:
+        locale === "en"
+          ? `Your result: ${won ? `${attempts.length} of ${MAX_ATTEMPTS}` : "not solved"}`
+          : `Twój wynik: ${won ? `${attempts.length} z ${MAX_ATTEMPTS}` : "bez trafienia"}`,
       archiveHref: archive && nextArchive ? `/archive/${mode}/${nextArchive.number}` : `/archive/${mode}`,
       archiveLabel:
-        archive && nextArchive ? `Następna z archiwum: #${nextArchive.number}` : "Nadrób zaległe w archiwum",
+        archive && nextArchive
+          ? locale === "en"
+            ? `Next from the archive: #${nextArchive.number}`
+            : `Następna z archiwum: #${nextArchive.number}`
+          : locale === "en"
+            ? "Play an older puzzle"
+            : "Nadrób zaległe w archiwum",
       archiveNote:
         past === undefined
           ? null
           : waiting.length
-            ? waitingLabel(waiting.length)
-            : "Wszystkie wcześniejsze zagadki masz za sobą",
+            ? waitingLabel(waiting.length, locale)
+            : locale === "en"
+              ? "You've played every older puzzle"
+              : "Wszystkie wcześniejsze zagadki masz za sobą",
       number: puzzleNumber(date),
       slots: waiting.slice(0, 3),
       waitingCount: past === undefined ? null : waiting.length,
@@ -125,11 +146,13 @@ function Actions({
   backClass: string;
   backLabel: string;
 }) {
+  const locale = useLocale();
   return (
-    <nav aria-label="Co dalej" className="flex flex-col items-center gap-[0.6em]">
+    <nav aria-label={locale === "en" ? "What's next" : "Co dalej"} className="flex flex-col items-center gap-[0.6em]">
       {next && (
         <Link ref={primaryRef} href={next.href} className={primaryClass}>
-          Zagraj teraz: {next.label}
+          {locale === "en" ? "Play now: " : "Zagraj teraz: "}
+          {next.label}
         </Link>
       )}
       <Link
@@ -140,7 +163,12 @@ function Actions({
         {ending.archiveLabel}
         {ending.archiveNote && <span className="block text-[0.7em] font-normal opacity-75">{ending.archiveNote}</span>}
       </Link>
-      <button type="button" onClick={onClose} aria-label="Wróć do zagadki" className={backClass}>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={locale === "en" ? "Back to puzzle" : "Wróć do zagadki"}
+        className={backClass}
+      >
         {backLabel}
       </button>
     </nav>
@@ -148,6 +176,7 @@ function Actions({
 }
 
 export function CurtainEnding(props: EndingProps) {
+  const locale = useLocale();
   const { primary, info: ending } = useEnding(props);
   const { mode, result, attempts, streak, archive, next, onClose } = props;
 
@@ -159,12 +188,22 @@ export function CurtainEnding(props: EndingProps) {
         <h2 id={ending.titleId} className="ending-curtain-heading">
           {ending.heading}
         </h2>
-        <p className="ending-curtain-sub">{ending.won ? "To był" : "Odpowiedź to"}</p>
-        <p className="ending-curtain-title">{result?.title ?? "Odsłaniam tytuł"}</p>
+        <p className="ending-curtain-sub">
+          {locale === "en" ? (ending.won ? "It was" : "The answer is") : ending.won ? "To był" : "Odpowiedź to"}
+        </p>
+        <p className="ending-curtain-title">
+          {result
+            ? locale === "en"
+              ? (result.englishTitle ?? result.title)
+              : result.title
+            : locale === "en"
+              ? "Revealing the answer"
+              : "Odsłaniam tytuł"}
+        </p>
         {result && <p className="ending-curtain-year">{result.year}</p>}
         <p className="ending-curtain-sub">
           {ending.verdict}
-          {!archive && streak > 0 ? `, seria ${days(streak)}` : ""}
+          {!archive && streak > 0 ? (locale === "en" ? `, ${streak}-day streak` : `, seria ${days(streak)}`) : ""}
         </p>
         <Squares attempts={attempts} label={ending.score} className={mode === "movies" ? FILM_SQUARE : PAPER_SQUARE} />
         <Actions
@@ -175,7 +214,7 @@ export function CurtainEnding(props: EndingProps) {
           primaryClass="ending-curtain-primary"
           secondaryClass="ending-curtain-secondary"
           backClass="ending-curtain-back"
-          backLabel="Wróć do zagadki"
+          backLabel={locale === "en" ? "Back to puzzle" : "Wróć do zagadki"}
         />
       </div>
     </section>

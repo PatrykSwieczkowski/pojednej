@@ -8,12 +8,14 @@ type Fetcher = typeof fetch;
 type FactsResponse = {
   id: number;
   title?: string;
+  translations?: { translations?: { iso_639_1?: string; data?: { title?: string } }[] };
   release_date?: string;
   poster_path?: string | null;
   revenue?: number | null;
   genres?: { id?: number; name?: string }[];
   production_countries?: { iso_3166_1?: string; name?: string }[];
   production_companies?: { id?: number; name?: string; logo_path?: string | null }[];
+  images?: { posters?: { file_path?: string; iso_639_1?: string | null; vote_count?: number }[] };
   credits?: {
     cast?: { id?: number; name?: string; order?: number; profile_path?: string | null }[];
     crew?: { job?: string; name?: string; profile_path?: string | null }[];
@@ -53,11 +55,25 @@ export function toFacts(details: FactsResponse): MovieFacts {
       name: (studio.name as string).trim(),
       logo: studio.logo_path && isImagePath(studio.logo_path) ? imageUrl(studio.logo_path, "w300") : null,
     }));
+  const english = details.translations?.translations
+    ?.find((translation) => translation.iso_639_1 === "en" && translation.data?.title?.trim())
+    ?.data?.title?.trim();
+  const englishPoster = [...(details.images?.posters ?? [])]
+    .filter(
+      (poster) =>
+        poster.file_path && isImagePath(poster.file_path) && (poster.iso_639_1 === "en" || poster.iso_639_1 === null),
+    )
+    .sort(
+      (a, b) =>
+        Number(a.iso_639_1 !== "en") - Number(b.iso_639_1 !== "en") || (b.vote_count ?? 0) - (a.vote_count ?? 0),
+    )[0]?.file_path;
   return {
     id: details.id,
     title: details.title?.trim() ?? "",
+    ...(english ? { englishTitle: english } : {}),
     year: Number.isInteger(year) && year > 0 ? year : null,
     poster: details.poster_path && isImagePath(details.poster_path) ? imageUrl(details.poster_path, "w500") : null,
+    ...(englishPoster ? { englishPoster: imageUrl(englishPoster, "w500") } : {}),
     genres: (details.genres ?? []).flatMap((genre) => (genre.name?.trim() ? [genre.name.trim().toLowerCase()] : [])),
     ...(details.genres?.length
       ? {
@@ -78,7 +94,8 @@ export function toFacts(details: FactsResponse): MovieFacts {
 export async function fetchFacts(key: string, id: number, fetcher: Fetcher = fetch) {
   const details = await getJson<FactsResponse>(fetcher, key, `/movie/${id}`, {
     language: "pl-PL",
-    append_to_response: "credits",
+    append_to_response: "credits,images,translations",
+    include_image_language: "en,null",
   });
   return toFacts(details);
 }

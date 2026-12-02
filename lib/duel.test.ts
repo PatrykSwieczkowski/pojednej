@@ -58,14 +58,13 @@ describe("toDuelMovie", () => {
 });
 
 describe("withDetails", () => {
-  it("adds runtime and money only when TMDB knows them", () => {
+  it("adds money only when TMDB knows it", () => {
     const base = movie(1, 2000, 7);
-    expect(withDetails(base, { runtime: 136, budget: 63_000_000, revenue: 463_517_383 })).toMatchObject({
-      runtime: 136,
+    expect(withDetails(base, { budget: 63_000_000, revenue: 463_517_383 })).toMatchObject({
       budget: 63_000_000,
       revenue: 463_517_383,
     });
-    expect(withDetails(base, { runtime: 0, budget: 1, revenue: null })).toEqual(base);
+    expect(withDetails(base, { budget: 1, revenue: null })).toEqual(base);
   });
 });
 
@@ -75,7 +74,7 @@ describe("fetchDuelPool", () => {
       const address = new URL(url);
       if (address.pathname.startsWith("/3/movie/")) {
         if (address.pathname.endsWith("/3")) return new Response("{}", { status: 500 });
-        return new Response(JSON.stringify({ runtime: 120, revenue: 5_000_000 }), { status: 200 });
+        return new Response(JSON.stringify({ revenue: 5_000_000 }), { status: 200 });
       }
       const page = address.searchParams.get("page");
       const one = { id: 1, title: "A", release_date: "2000-01-01", vote_average: 7, poster_path: "/a.jpg" };
@@ -86,8 +85,7 @@ describe("fetchDuelPool", () => {
     });
     const pool = await fetchDuelPool("key", "live", fetcher as unknown as typeof fetch, 2);
     expect(pool.map((item) => item.id)).toEqual([1, 3]);
-    expect(pool[0]).toMatchObject({ runtime: 120, revenue: 5_000_000 });
-    expect(pool[1].runtime).toBeUndefined();
+    expect(pool[0]).toMatchObject({ revenue: 5_000_000 });
     expect(String(fetcher.mock.calls[0][0])).toContain("sort_by=vote_count.desc");
     expect(String(fetcher.mock.calls[0][0])).toContain("without_genres=16");
   });
@@ -122,8 +120,8 @@ describe("fetchDuelPool", () => {
 });
 
 describe("questions", () => {
-  const old = movie(1, 1990, 8.5, { runtime: 95, revenue: 2_500_000_000, budget: 200_000_000 });
-  const fresh = movie(2, 2010, 6.1, { runtime: 136, revenue: 80_000_000, budget: 20_000_000 });
+  const old = movie(1, 1990, 8.5, { revenue: 2_500_000_000, budget: 200_000_000 });
+  const fresh = movie(2, 2010, 6.1, { revenue: 80_000_000, budget: 20_000_000 });
 
   it("checks the answer for every question", () => {
     const winners: Record<string, DuelMovie> = {
@@ -131,8 +129,6 @@ describe("questions", () => {
       newer: fresh,
       rating: old,
       votes: fresh,
-      longer: fresh,
-      shorter: old,
       revenue: old,
       budget: old,
     };
@@ -147,7 +143,6 @@ describe("questions", () => {
     expect(formatValue("older", old)).toBe("1990");
     expect(formatValue("rating", fresh)).toBe("6,1 / 10");
     expect(formatValue("votes", fresh)).toMatch(/^200 ocen$/);
-    expect(formatValue("longer", fresh)).toBe("2 h 16 min");
     expect(formatValue("revenue", old)).toBe("2,50 mld $");
     expect(formatValue("budget", fresh)).toBe("20 mln $");
     expect(formatValue("budget", movie(3, 2000, 5))).toBe("0 mln $");
@@ -182,8 +177,6 @@ describe("money questions", () => {
 
 describe("farEnough", () => {
   it("asks only about differences a player can tell", () => {
-    expect(farEnough("longer", movie(1, 2000, 7, { runtime: 93 }), movie(2, 2000, 7, { runtime: 91 }))).toBe(false);
-    expect(farEnough("longer", movie(1, 2000, 7, { runtime: 98 }), movie(2, 2000, 7, { runtime: 91 }))).toBe(true);
     expect(farEnough("rating", movie(1, 2000, 7.1), movie(2, 2000, 7.3))).toBe(false);
     expect(farEnough("votes", movie(10, 2000, 7), movie(11, 2000, 7))).toBe(false);
     expect(farEnough("revenue", movie(1, 2000, 7, { revenue: 100 }), movie(2, 2000, 7))).toBe(false);
@@ -194,12 +187,7 @@ describe("farEnough", () => {
 
 describe("nextRound", () => {
   it("asks only what both movies know, with different answers and a new question each time", () => {
-    const pool = [
-      movie(1, 1990, 7, { runtime: 100 }),
-      movie(2, 1990, 8, { runtime: 120 }),
-      movie(3, 2000, 7),
-      movie(4, 2005, 9),
-    ];
+    const pool = [movie(1, 1990, 7), movie(2, 1990, 8), movie(3, 2000, 7), movie(4, 2005, 9)];
     let previous: ReturnType<typeof nextRound> = null;
     const asked = new Set<string>();
     for (let i = 0; i < 200; i++) {
@@ -214,7 +202,7 @@ describe("nextRound", () => {
       asked.add(round!.question);
       previous = round;
     }
-    expect(asked).toEqual(new Set(["older", "newer", "rating", "ratingLow", "votes", "votesLow", "longer", "shorter"]));
+    expect(asked).toEqual(new Set(["older", "newer", "rating", "ratingLow", "votes", "votesLow"]));
   });
 
   it("gives up when no pair can be told apart", () => {

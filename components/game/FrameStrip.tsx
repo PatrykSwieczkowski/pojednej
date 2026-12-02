@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_ATTEMPTS } from "@/lib/game";
+import { useLocale } from "@/lib/i18n";
 
 export function FrameStrip({
   revealed,
@@ -11,8 +12,9 @@ export function FrameStrip({
   active: number;
   onSelect: (index: number) => void;
 }) {
+  const locale = useLocale();
   return (
-    <div role="group" aria-label="Odsłonięte kadry" className="flex gap-2">
+    <div role="group" aria-label={locale === "en" ? "Revealed stills" : "Odsłonięte kadry"} className="flex gap-2">
       {Array.from({ length: MAX_ATTEMPTS }, (_, index) => {
         const open = index < revealed;
         const current = index === active;
@@ -22,7 +24,15 @@ export function FrameStrip({
             type="button"
             disabled={!open}
             aria-pressed={current}
-            aria-label={open ? `Pokaż kadr ${index + 1}` : `Kadr ${index + 1} jeszcze zakryty`}
+            aria-label={
+              locale === "en"
+                ? open
+                  ? `Show still ${index + 1}`
+                  : `Still ${index + 1} is still covered`
+                : open
+                  ? `Pokaż kadr ${index + 1}`
+                  : `Kadr ${index + 1} jeszcze zakryty`
+            }
             onClick={() => onSelect(index)}
             className={`tabular h-11 flex-1 rounded-lg font-display text-xl font-bold transition-[background-color,color,transform] sm:max-w-16 ${
               current

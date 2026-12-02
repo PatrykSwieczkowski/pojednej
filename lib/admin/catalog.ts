@@ -16,7 +16,13 @@ export function catalogSteps(mode: CatalogMode) {
 
 type Fetcher = typeof fetch;
 
-type MovieResult = { title?: string; original_title?: string; release_date?: string };
+type MovieResult = {
+  id?: number;
+  title?: string;
+  original_title?: string;
+  release_date?: string;
+  poster_path?: string | null;
+};
 
 type GameResult = { name?: string; released?: string | null; platforms?: { platform?: { name?: string } }[] | null };
 
@@ -25,12 +31,23 @@ function yearOf(date: string | null | undefined) {
   return Number.isInteger(year) && year >= 1880 && year <= 2100 ? year : null;
 }
 
-export function movieTitle(result: MovieResult): ImportedTitle | null {
+export function movieTitle(result: MovieResult, english?: MovieResult): ImportedTitle | null {
   const title = result.title?.trim();
   const year = yearOf(result.release_date);
   if (!title || !year) return null;
   const original = result.original_title?.trim();
-  return { title, year, originalTitle: original && original !== title ? original : undefined };
+  const englishTitle = english?.title?.trim();
+  const englishPoster =
+    english?.poster_path && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(english.poster_path)
+      ? english.poster_path
+      : undefined;
+  return {
+    title,
+    year,
+    originalTitle: original && original !== title ? original : undefined,
+    ...(englishTitle ? { englishTitle } : {}),
+    ...(englishPoster ? { englishPoster } : {}),
+  };
 }
 
 export function gameTitle(result: GameResult): ImportedTitle | null {
@@ -53,13 +70,17 @@ function pagesFor(mode: CatalogMode, step: number) {
 }
 
 async function moviePage(key: string, page: number, fetcher: Fetcher) {
-  const found = await getJson<{ results?: MovieResult[] }>(fetcher, key, "/discover/movie", {
-    language: "pl-PL",
-    sort_by: "vote_count.desc",
-    include_adult: "false",
-    page: String(page),
-  });
-  return (found.results ?? []).map(movieTitle).filter((item): item is ImportedTitle => item !== null);
+  const query = { sort_by: "vote_count.desc", include_adult: "false", page: String(page) };
+  const [polish, english] = await Promise.all([
+    getJson<{ results?: MovieResult[] }>(fetcher, key, "/discover/movie", { ...query, language: "pl-PL" }),
+    getJson<{ results?: MovieResult[] }>(fetcher, key, "/discover/movie", { ...query, language: "en-US" }),
+  ]);
+  const englishById = new Map(
+    (english.results ?? []).flatMap((movie) => (movie.id ? [[movie.id, movie] as const] : [])),
+  );
+  return (polish.results ?? [])
+    .map((movie) => movieTitle(movie, movie.id ? englishById.get(movie.id) : undefined))
+    .filter((item): item is ImportedTitle => item !== null);
 }
 
 async function gamePage(key: string, page: number, fetcher: Fetcher) {

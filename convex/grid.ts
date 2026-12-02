@@ -103,10 +103,15 @@ export const recordAttempt = mutation({
     tmdbId: v.number(),
     correct: v.boolean(),
     title: v.string(),
+    englishTitle: v.optional(v.string()),
     year: v.number(),
     poster: v.union(v.string(), v.null()),
+    englishPoster: v.optional(v.union(v.string(), v.null())),
   },
-  handler: async (ctx, { secret, date, session, cell, titleId, tmdbId, correct, title, year, poster }) => {
+  handler: async (
+    ctx,
+    { secret, date, session, cell, titleId, tmdbId, correct, title, englishTitle, year, poster, englishPoster },
+  ) => {
     assertSecret(secret);
     const board = await ctx.db
       .query("gridDays")
@@ -127,7 +132,20 @@ export const recordAttempt = mutation({
     if (attempts.some((attempt) => attempt.cell === cell && attempt.correct)) {
       throw new ConvexError("Ta kratka jest już wypełniona.");
     }
-    const next = [...attempts, { cell, titleId, tmdbId, correct, title, year, poster }];
+    const next = [
+      ...attempts,
+      {
+        cell,
+        titleId,
+        tmdbId,
+        correct,
+        title,
+        ...(englishTitle ? { englishTitle } : {}),
+        year,
+        poster,
+        ...(englishPoster ? { englishPoster } : {}),
+      },
+    ];
     if (progress) await ctx.db.patch(progress._id, { attempts: next });
     else await ctx.db.insert("gridProgress", { date, session, attempts: next });
     if (!correct) return next;

@@ -5,6 +5,8 @@ export type TitleEntry = {
   id: string;
   title: string;
   originalTitle?: string;
+  englishTitle?: string;
+  englishPoster?: string;
   year: number;
   platform?: string;
   artist?: string;
@@ -80,6 +82,7 @@ export function createIndex(entries: TitleEntry[]): IndexedTitle[] {
     const texts = [
       entry.title,
       entry.originalTitle,
+      entry.englishTitle,
       entry.artist ? `${entry.title} ${entry.artist}` : undefined,
     ].filter((text, index, all): text is string => Boolean(text) && all.indexOf(text) === index);
     return {
@@ -143,7 +146,8 @@ export function search(index: IndexedTitle[], query: string, limit = 8): TitleEn
     .map((result) => result.entry);
 }
 
-export function formatTitle(entry: TitleEntry) {
-  if (entry.artist) return `${entry.title} (${entry.artist}, ${entry.year})`;
-  return `${entry.title} (${entry.year})`;
+export function formatTitle(entry: TitleEntry, locale: "pl" | "en" = "pl") {
+  const title = locale === "en" ? (entry.englishTitle ?? entry.title) : entry.title;
+  if (entry.artist) return `${title} (${entry.artist}, ${entry.year})`;
+  return `${title} (${entry.year})`;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { dateForNumber, warsawDate } from "@/lib/date";
 import { useMounted } from "@/lib/hooks";
 import { MODES } from "@/lib/modes";
@@ -18,6 +18,8 @@ import { SettingsModal } from "./modals/Settings";
 import { StatsModal } from "./modals/StatsModal";
 import { SiteHeader } from "./SiteHeader";
 import Link from "next/link";
+import { tr, useLocale } from "@/lib/i18n";
+import { prepareDuelPoolsInBackground } from "@/lib/duelWarmup";
 
 type Panel = "help" | "settings" | "stats" | null;
 
@@ -36,10 +38,11 @@ function Shell({
   className?: string;
   children: (open: (panel: Panel) => void) => ReactNode;
 }) {
-  const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp() ? null : "help"));
+  const helpStorageTopic = help === "duel" ? "duel" : undefined;
+  const [panel, setPanel] = useState<Panel>(() => (hasSeenHelp(helpStorageTopic) ? null : "help"));
 
   const close = () => {
-    if (panel === "help") markHelpSeen();
+    if (panel === "help") markHelpSeen(helpStorageTopic);
     setPanel(null);
   };
 
@@ -79,6 +82,9 @@ function DailyGame({ mode, onStats }: { mode: Mode; onStats: () => void }) {
 
 export function HomePage() {
   const mounted = useMounted();
+  useEffect(() => {
+    void prepareDuelPoolsInBackground();
+  }, []);
   return <Shell fill>{() => (mounted ? <Dashboard /> : <DashboardSkeleton />)}</Shell>;
 }
 
@@ -129,13 +135,14 @@ export function DuelPage() {
 
 export function ArchiveGamePage({ mode, number }: { mode: Mode; number: number }) {
   const mounted = useMounted();
+  const locale = useLocale();
   return (
     <Shell mode={mode} fit>
       {(open) => (
         <>
           <div className="mx-auto w-full max-w-6xl flex-none px-4 pb-2 sm:px-6 lg:absolute lg:top-[3.4rem] lg:left-5 lg:z-30 lg:mx-0 lg:w-auto lg:px-0 lg:[text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">
             <Link href={`/archive/${mode}`} className="text-text-soft hover:text-text">
-              Wróć do archiwum
+              {tr("Wróć do archiwum", locale)}
             </Link>
           </div>
           {mounted ? (

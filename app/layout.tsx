@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { Suspense } from "react";
 import { Atkinson_Hyperlegible_Next, Big_Shoulders } from "next/font/google";
 import { AdScript } from "@/components/AdScript";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
+import { LocaleProvider } from "@/lib/i18n";
 import { openGraphBase, siteUrl } from "@/lib/site";
 import { settingsScript } from "@/lib/storage";
 import "./globals.css";
@@ -42,6 +45,11 @@ export const viewport: Viewport = {
   ],
 };
 
+async function RequestLocale({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = (await headers()).get("x-locale") === "en" ? "en" : "pl";
+  return <LocaleProvider locale={locale}>{children}</LocaleProvider>;
+}
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pl" data-theme="dark" suppressHydrationWarning className={`${marquee.variable} ${body.variable}`}>
@@ -49,7 +57,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: settingsScript }} />
       </head>
       <body>
-        <ConvexClientProvider>{children}</ConvexClientProvider>
+        <Suspense
+          fallback={
+            <LocaleProvider locale="pl">
+              <ConvexClientProvider>{children}</ConvexClientProvider>
+            </LocaleProvider>
+          }
+        >
+          <RequestLocale>
+            <ConvexClientProvider>{children}</ConvexClientProvider>
+          </RequestLocale>
+        </Suspense>
         <AdScript />
       </body>
     </html>

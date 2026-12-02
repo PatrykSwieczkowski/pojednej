@@ -25,8 +25,10 @@ export const categoryValidator = v.object({
 export const factsValidator = v.object({
   id: v.number(),
   title: v.string(),
+  englishTitle: v.optional(v.string()),
   year: v.union(v.number(), v.null()),
   poster: v.union(v.string(), v.null()),
+  englishPoster: v.optional(v.union(v.string(), v.null())),
   genres: v.array(v.string()),
   countries: v.array(v.string()),
   directors: v.array(v.string()),
@@ -58,8 +60,10 @@ const gridAttemptValidator = v.object({
   tmdbId: v.number(),
   correct: v.boolean(),
   title: v.string(),
+  englishTitle: v.optional(v.string()),
   year: v.number(),
   poster: v.union(v.string(), v.null()),
+  englishPoster: v.optional(v.union(v.string(), v.null())),
 });
 
 export const sourceValidator = v.object({ label: v.string(), url: v.string() });
@@ -69,7 +73,9 @@ export const duelKind = v.union(v.literal("live"), v.literal("animated"));
 export const duelSlot = v.object({
   id: v.number(),
   title: v.string(),
+  englishTitle: v.optional(v.string()),
   poster: v.string(),
+  englishPoster: v.optional(v.string()),
   value: v.number(),
   label: v.string(),
 });
@@ -87,6 +93,8 @@ export default defineSchema({
     mode: titleModeValidator,
     title: v.string(),
     originalTitle: v.optional(v.string()),
+    englishTitle: v.optional(v.string()),
+    englishPoster: v.optional(v.string()),
     year: v.number(),
     platform: v.optional(v.string()),
     artist: v.optional(v.string()),
